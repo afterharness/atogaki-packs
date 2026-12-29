@@ -1,0 +1,20 @@
+{
+  "id": "terminal",
+  "start": { "sky": "#13141d", "horizon": "#13141d", "ground": "#16171f", "line": "#3b4066" },
+  "finish": { "sky": "#1a1b26", "horizon": "#1a1b26", "ground": "#1c1e2b", "line": "#565f99" },
+  "colors": {
+    "panel": "#1a1b26",
+    "onPanel": "#c8d0f4",
+    "mutedOnPanel": "#8189b3",
+    "agent": "#ffb86b",
+    "look": "#7dcfff",
+    "good": "#9ece6a",
+    "bad": "#f7768e",
+    "files": ["#7aa2f7", "#bb9af7", "#a5d676", "#ff9e64", "#7dcfff", "#e6b673", "#73daca", "#f28fad"]
+  },
+  "fonts": { "display": "JetBrains Mono", "code": "JetBrains Mono" },
+  "files": [
+    { "family": "JetBrains Mono", "weight": 500, "file": "@fontsource/jetbrains-mono/files/jetbrains-mono-latin-500-normal.woff2" },
+    { "family": "JetBrains Mono", "weight": 800, "file": "@fontsource/jetbrains-mono/files/jetbrains-mono-latin-800-normal.woff2" }
+  ]
+}

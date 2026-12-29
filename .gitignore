@@ -1,0 +1,8 @@
+node_modules/
+dist/
+tsconfig.local.json
+packs/*/tsconfig.json
+.DS_Store
+.env
+.atogaki/
+pictures/

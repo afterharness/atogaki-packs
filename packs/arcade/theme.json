@@ -1,0 +1,60 @@
+{
+  "id": "arcade",
+  "start": {
+    "sky": "#1a0f3c",
+    "horizon": "#3d1d63",
+    "ground": "#2b1a4f",
+    "line": "#7a5cc0"
+  },
+  "finish": {
+    "sky": "#3fa7e8",
+    "horizon": "#b6ecff",
+    "ground": "#6fc04a",
+    "line": "#2f7a3a"
+  },
+  "colors": {
+    "panel": "#140a2b",
+    "onPanel": "#fff4d6",
+    "mutedOnPanel": "#b9a8e6",
+    "agent": "#ffcf3f",
+    "look": "#6fe3ff",
+    "good": "#5cf2a5",
+    "bad": "#ff6b81",
+    "files": [
+      "#d9713c",
+      "#4f86e0",
+      "#c9518f",
+      "#3fa86b",
+      "#e0a93a",
+      "#8a63d2",
+      "#4bb5b8",
+      "#b0593f"
+    ]
+  },
+  "fonts": {
+    "display": "Silkscreen",
+    "code": "JetBrains Mono"
+  },
+  "files": [
+    {
+      "family": "Silkscreen",
+      "weight": 400,
+      "file": "@fontsource/silkscreen/files/silkscreen-latin-400-normal.woff2"
+    },
+    {
+      "family": "Silkscreen",
+      "weight": 700,
+      "file": "@fontsource/silkscreen/files/silkscreen-latin-700-normal.woff2"
+    },
+    {
+      "family": "JetBrains Mono",
+      "weight": 500,
+      "file": "@fontsource/jetbrains-mono/files/jetbrains-mono-latin-500-normal.woff2"
+    },
+    {
+      "family": "JetBrains Mono",
+      "weight": 800,
+      "file": "@fontsource/jetbrains-mono/files/jetbrains-mono-latin-800-normal.woff2"
+    }
+  ]
+}

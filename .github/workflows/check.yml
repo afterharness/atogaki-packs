@@ -1,0 +1,80 @@
+name: check
+
+# Pull requests run code of people nobody here knows. So this has no secrets,
+# may only read, and must never run on pull_request_target.
+on: pull_request
+
+permissions:
+  contents: read
+
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  changed:
+    runs-on: ubuntu-latest
+    outputs:
+      packs: ${{ steps.packs.outputs.packs }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: packs
+        run: |
+          packs=$(node scripts/changed.mjs "$BASE")
+          echo "packs=$packs" >> "$GITHUB_OUTPUT"
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+
+  code:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/atogaki
+      - run: npm run check
+      - run: npm test
+      - run: npm run build
+
+  # Tests the archive and not the folder, as the archive is what people get.
+  pack:
+    needs: changed
+    if: needs.changed.outputs.packs != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        pack: ${{ fromJSON(needs.changed.outputs.packs) }}
+    env:
+      PACK: ${{ matrix.pack }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/atogaki
+      - run: node scripts/build.mjs "$PACK"
+      - run: node .atogaki/packages/cli/bin/atogaki.js pack install dist/"$PACK"-*.tgz
+      - run: node .atogaki/packages/cli/bin/atogaki.js pack test "$PACK" --stills dist/stills
+      - run: node scripts/preview.mjs "$PACK"
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pictures-${{ matrix.pack }}
+          path: |
+            dist/stills
+            dist/*.mp4
+            dist/*.jpg
+          if-no-files-found: ignore
+
+  # The one check that main asks for, whatever packs there are.
+  checks:
+    needs: [changed, code, pack]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - run: exit 1
+        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')

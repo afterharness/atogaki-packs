@@ -1,0 +1,26 @@
+{
+  "name": "terminal",
+  "version": "1.0.0",
+  "description": "A code editor with a file tree, tabs, and a shell. Subagents get windows of their own",
+  "author": "AfterHarness",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "atogaki": {
+    "api": 1,
+    "entry": "src/index.ts",
+    "theme": "theme.json",
+    "sounds": "sounds.json",
+    "animations": {
+      "prompt": ["ask"],
+      "read": ["skim", "finder"],
+      "search": ["grep", "radar"],
+      "edit": ["insert", "zen"],
+      "run": ["ticks", "progress", "alarm"],
+      "web": ["notify"],
+      "commit": ["log", "push"],
+      "spawn": ["split"],
+      "end": ["stat"]
+    }
+  }
+}

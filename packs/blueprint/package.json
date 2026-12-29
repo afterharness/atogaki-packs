@@ -1,0 +1,26 @@
+{
+  "name": "blueprint",
+  "version": "1.0.0",
+  "description": "A floor plan. Every file is a room, filled in line by line with pencil strokes and stamps",
+  "author": "AfterHarness",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "atogaki": {
+    "api": 1,
+    "entry": "src/index.ts",
+    "theme": "theme.json",
+    "sounds": "sounds.json",
+    "animations": {
+      "prompt": ["brief"],
+      "read": ["measure", "lens"],
+      "search": ["sweep"],
+      "edit": ["detail", "hatch", "revision"],
+      "run": ["circuit", "reject"],
+      "web": ["off-sheet"],
+      "commit": ["stamp"],
+      "spawn": ["fan"],
+      "end": ["sign-off"]
+    }
+  }
+}
