@@ -1,0 +1,23 @@
+{
+  "name": "atogaki-packs",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=22.19.0"
+  },
+  "scripts": {
+    "postinstall": "node scripts/link.mjs",
+    "check": "tsc --noEmit",
+    "test": "vitest run",
+    "build": "node scripts/build.mjs"
+  },
+  "devDependencies": {
+    "@fontsource/jetbrains-mono": "^6.0.1",
+    "@fontsource/saira-condensed": "^6.0.0",
+    "@fontsource/silkscreen": "^6.0.0",
+    "@types/node": "^22.20.8",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
+  }
+}
