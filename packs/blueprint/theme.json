@@ -1,0 +1,60 @@
+{
+  "id": "blueprint",
+  "start": {
+    "sky": "#0c2a63",
+    "horizon": "#0f3273",
+    "ground": "#143c85",
+    "line": "#6f97d8"
+  },
+  "finish": {
+    "sky": "#1450a8",
+    "horizon": "#1c62bd",
+    "ground": "#1f68c4",
+    "line": "#a9cdfb"
+  },
+  "colors": {
+    "panel": "#081d47",
+    "onPanel": "#f2f7ff",
+    "mutedOnPanel": "#a9c4f2",
+    "agent": "#ffe08a",
+    "look": "#8fe3ff",
+    "good": "#a4f5cd",
+    "bad": "#ff9f8c",
+    "files": [
+      "#f2f7ff",
+      "#cfe3ff",
+      "#ffe9b0",
+      "#bff3e0",
+      "#e3d4ff",
+      "#ffd3c4",
+      "#d3f0ff",
+      "#e4f7bd"
+    ]
+  },
+  "fonts": {
+    "display": "Saira Condensed",
+    "code": "JetBrains Mono"
+  },
+  "files": [
+    {
+      "family": "Saira Condensed",
+      "weight": 600,
+      "file": "@fontsource/saira-condensed/files/saira-condensed-latin-600-normal.woff2"
+    },
+    {
+      "family": "Saira Condensed",
+      "weight": 700,
+      "file": "@fontsource/saira-condensed/files/saira-condensed-latin-700-normal.woff2"
+    },
+    {
+      "family": "JetBrains Mono",
+      "weight": 500,
+      "file": "@fontsource/jetbrains-mono/files/jetbrains-mono-latin-500-normal.woff2"
+    },
+    {
+      "family": "JetBrains Mono",
+      "weight": 800,
+      "file": "@fontsource/jetbrains-mono/files/jetbrains-mono-latin-800-normal.woff2"
+    }
+  ]
+}
