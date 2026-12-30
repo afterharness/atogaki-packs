@@ -132,6 +132,7 @@ export const bricks = defineAnimation<"edit">({
 export const screen = defineAnimation<"edit">({
   id: "arcade/screen",
   handles: "edit",
+  abstract: false,
   needs: ["lines"],
   draw(g, { visits, data, p, out, scene, theme, frame }) {
     const file = visits[0]?.file;
@@ -160,6 +161,7 @@ export const screen = defineAnimation<"edit">({
 export const powerUp = defineAnimation<"edit">({
   id: "arcade/power-up",
   handles: "edit",
+  abstract: false,
   spotlight: true,
   needs: ["lines"],
   draw(g, { visits, data, p, out, scene, theme, frame, rng, agent }) {
@@ -353,6 +355,7 @@ export const finish = defineAnimation<"end">({
 export const quest = defineAnimation<"prompt">({
   id: "arcade/quest",
   handles: "prompt",
+  abstract: false,
   draw(g, { data, p, out, age, scene, theme, frame }) {
     const { colors } = theme;
     const first = scene.t - age < 0.01;

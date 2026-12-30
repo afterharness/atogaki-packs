@@ -1,4 +1,5 @@
 import { definePack } from "@atogaki/stage";
+import * as draft from "./draft.js";
 import * as marks from "./marks.js";
 import { plan } from "./plan.js";
 
@@ -8,10 +9,11 @@ export default definePack({
   name: "Blueprint",
   world: plan,
   animations: [
-    marks.brief,
+    marks.brief, draft.plot,
     marks.measure, marks.lens,
     marks.sweep,
     marks.detail, marks.hatch, marks.revision,
+    draft.survey, draft.redraw,
     marks.circuit, marks.reject,
     marks.offSheet, marks.stamp, marks.fan, marks.signOff,
   ],

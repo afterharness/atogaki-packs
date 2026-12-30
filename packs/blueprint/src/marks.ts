@@ -1,7 +1,7 @@
 import { besideFile, clamp, codeBeside, defineAnimation, diff, easeBack, easeInOut, easeOut, fade, glow, middle, panel, part, pulse, roomySide, shortName, tag, terminal, wrap, write, type Box, type Brush, type Point, type Shot } from "@atogaki/stage";
 
 /** Strokes the current path as far as a pen has got, from 0 to 1. */
-function pen(g: Brush, length: number, p: number, width: number, color: string): void {
+export function pen(g: Brush, length: number, p: number, width: number, color: string): void {
   if (p <= 0) return;
   g.setLineDash([length * clamp(p), length * 2]);
   g.lineWidth = width;
@@ -19,7 +19,7 @@ function label(g: Brush, scene: Shot["scene"], text: string, view: Box, alpha: n
 }
 
 /** A line with an arrowhead at both ends, drawn from the middle outwards. */
-function dimension(g: Brush, a: Point, b: Point, k: number, color: string): void {
+export function dimension(g: Brush, a: Point, b: Point, k: number, color: string): void {
   if (k <= 0) return;
   const at = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
   const [dx, dy] = [(b.x - a.x) / 2, (b.y - a.y) / 2];
@@ -131,6 +131,7 @@ export const sweep = defineAnimation<"search">({
 export const detail = defineAnimation<"edit">({
   id: "blueprint/detail",
   handles: "edit",
+  abstract: false,
   needs: ["lines"],
   draw(g, { visits, data, p, out, scene, theme, frame }) {
     const file = visits[0]?.file;
@@ -199,7 +200,7 @@ export const hatch = defineAnimation<"edit">({
 });
 
 /** The scalloped outline that marks a change or a problem on a drawing. */
-function cloud(g: Brush, { x, y, w, h }: Box): number {
+export function cloud(g: Brush, { x, y, w, h }: Box): number {
   const [nx, ny] = [Math.max(2, Math.round(w / 48)), Math.max(2, Math.round(h / 48))];
   const [dx, dy] = [w / nx, h / ny];
   const turn = Math.PI;
@@ -216,6 +217,7 @@ function cloud(g: Brush, { x, y, w, h }: Box): number {
 export const revision = defineAnimation<"edit">({
   id: "blueprint/revision",
   handles: "edit",
+  abstract: false,
   spotlight: true,
   needs: ["lines"],
   draw(g, { visits, data, p, out, scene, theme, frame }) {
@@ -425,6 +427,7 @@ export const signOff = defineAnimation<"end">({
 export const brief = defineAnimation<"prompt">({
   id: "blueprint/brief",
   handles: "prompt",
+  abstract: false,
   draw(g, { data, p, out, age, scene, theme, frame }) {
     const { colors } = theme;
     const first = scene.t - age < 0.01;
