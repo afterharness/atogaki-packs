@@ -1,6 +1,7 @@
 import { definePack } from "@atogaki/stage";
 import { level } from "./level.js";
 import * as moves from "./moves.js";
+import * as tiles from "./tiles.js";
 
 /** Arcade: a session as a run through an old platform game. */
 export default definePack({
@@ -8,10 +9,10 @@ export default definePack({
   name: "Arcade",
   world: level,
   animations: [
-    moves.quest,
+    moves.quest, tiles.puzzle,
     moves.coin, moves.chest,
     moves.scout,
-    moves.bricks, moves.screen, moves.powerUp,
+    moves.bricks, moves.screen, moves.powerUp, tiles.smash,
     moves.boss, moves.clear,
     moves.pipe, moves.flag, moves.party, moves.finish,
   ],
