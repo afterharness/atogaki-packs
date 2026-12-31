@@ -1,0 +1,20 @@
+{
+  "id": "graph",
+  "start": { "sky": "#07090d", "horizon": "#0c1117", "ground": "#141b23", "line": "#5f7183" },
+  "finish": { "sky": "#0c1a1f", "horizon": "#15303a", "ground": "#1c3b45", "line": "#8fb0bd" },
+  "colors": {
+    "panel": "#0b1016",
+    "onPanel": "#eef4f6",
+    "mutedOnPanel": "#93a5b3",
+    "agent": "#eaff5c",
+    "look": "#62cbff",
+    "good": "#54eda0",
+    "bad": "#ff6a5c",
+    "files": ["#ff9f5a", "#7ea6ff", "#f283b6", "#4fd6c2", "#c7a0ff", "#ffd267", "#8fdc6a", "#e6ecef"]
+  },
+  "fonts": { "display": "JetBrains Mono", "code": "JetBrains Mono" },
+  "files": [
+    { "family": "JetBrains Mono", "weight": 500, "file": "@fontsource/jetbrains-mono/files/jetbrains-mono-latin-500-normal.woff2" },
+    { "family": "JetBrains Mono", "weight": 800, "file": "@fontsource/jetbrains-mono/files/jetbrains-mono-latin-800-normal.woff2" }
+  ]
+}
