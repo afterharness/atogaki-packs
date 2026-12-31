@@ -1,5 +1,5 @@
-import { clamp, defineAnimation, easeBack, easeInOut, easeOut, fade, glow, middle, mix, part, pulse, ring, tag, terminal, type Brush, type FileState, type Point, type Scene } from "@atogaki/stage";
-import { command, isCheck, noise, totals } from "./kit.js";
+import { clamp, defineAnimation, easeInOut, easeOut, fade, glow, middle, mix, part, pulse, ring, tag, terminal, type Brush, type FileState, type Point, type Scene } from "@atogaki/stage";
+import { command, isCheck, noise, pop, totals } from "./kit.js";
 import { closest, dot, on, packet, shape, sizeOf, strand, wave, wires } from "./wires.js";
 
 /** Commands, the web, commits, subagents, and the end: what goes through the network as a whole. */
@@ -47,7 +47,7 @@ export const propagate = defineAnimation<"run">({
       const size = sizeOf(file);
       ring(g, at, size * (1 + 0.7 * easeOut(k)), 7 * (1 - k) * (k > 0 ? 1 : 0), fade(color, alpha));
       if (isCheck(data.class)) {
-        dot(g, at, size * 0.8 * easeBack(k), fade(theme.colors.panel, 0.8 * alpha));
+        dot(g, at, size * 0.8 * pop(k), fade(theme.colors.panel, 0.8 * alpha));
         tick(g, at, size * 0.8, k, fade(color, alpha));
       }
     }
@@ -68,7 +68,7 @@ export const heartbeat = defineAnimation<"run">({
     const hum = part(p, 0, 0.3) * (1 - part(p, 0.8, 1));
     for (const [index, wire] of wires(scene).entries()) {
       if (wire.reach < 1) continue;
-      strand(g, wire, 0, 1, 2 + 8 * beat, fade(color, (0.25 * hum + 0.6 * beat) * alpha));
+      strand(g, wire, 0, 1, 2 + 4.5 * beat, fade(color, (0.25 * hum + 0.5 * beat) * alpha));
       const k = part(p, 0.36 + noise(index, 1) * 0.1, 0.7 + noise(index, 1) * 0.1);
       packet(g, wire, index % 2 ? k : 1 - k, 6, color, alpha);
     }
@@ -139,7 +139,7 @@ export const cascade = defineAnimation<"run">({
         ring(g, at, size + 230 * easeOut(k), 14 * (1 - k) * (k > 0 ? 1 : 0), fade(bad, alpha));
       }
       glow(g, at, size * 4.5, bad, part(p, 0.42, 0.46) * alpha);
-      const arm = size * 0.5 * easeBack(part(p, 0.44, 0.56));
+      const arm = size * 0.5 * pop(part(p, 0.44, 0.56));
       g.beginPath();
       g.moveTo(at.x - arm, at.y - arm);
       g.lineTo(at.x + arm, at.y + arm);
@@ -240,7 +240,7 @@ export const remote = defineAnimation<"web">({
     const { look, panel, onPanel } = theme.colors;
     const alpha = 1 - out;
     const { x, y, way: side } = outside(scene, agent, 0.32);
-    const come = easeBack(part(p, 0.02, 0.24));
+    const come = pop(part(p, 0.02, 0.24));
     const at = { x: x + side * 260 * (1 - come), y };
     const size = 62 * come;
     const bow = { x: (agent.x + at.x) / 2, y: Math.min(agent.y, at.y) - 120 };
@@ -407,7 +407,7 @@ export const snapshot = defineAnimation<"commit">({
       glow(g, at, 70, good, alpha);
       dot(g, at, 13, fade(good, alpha));
     }
-    const seal = easeBack(part(p, 0.46, 0.62));
+    const seal = pop(part(p, 0.46, 0.62));
     if (seal > 0) {
       const done = part(p, 0.5, 0.9);
       ring(g, center, 90 + 330 * easeOut(done), 14 * (1 - done), fade(color, alpha));
@@ -435,8 +435,10 @@ export const chain = defineAnimation<"commit">({
     const gap = frame.width * 0.24;
     const shift = easeInOut(part(p, 0.6, 0.85)) * gap * 0.35;
     const goal = { x: frame.width * 0.62 - shift, y };
-    g.fillStyle = fade(panel, 0.72 * show);
-    g.fillRect(0, y - 150, frame.width, 270);
+    const shade = g.createLinearGradient(0, y - 230, 0, y + 190);
+    for (const [stop, strength] of [[0, 0], [0.3, 0.84], [0.72, 0.84], [1, 0]] as const) shade.addColorStop(stop, fade(panel, strength * show));
+    g.fillStyle = shade;
+    g.fillRect(0, y - 230, frame.width, 420);
     const spot = (back: number): Point => ({ x: goal.x - back * gap, y });
     g.lineWidth = 9;
     g.lineCap = "round";
@@ -465,7 +467,7 @@ export const chain = defineAnimation<"commit">({
     const buds = Math.min(6, changedFiles(scene).length);
     for (let bud = 0; bud < buds; bud++) {
       const share = (bud + 1) / (buds + 1);
-      dot(g, bough(share), 12 * easeBack(part(grown, share, share + 0.12)), fade(good, show));
+      dot(g, bough(share), 12 * pop(part(grown, share, share + 0.12)), fade(good, show));
     }
     for (let back = 1; back <= Math.max(1, Math.min(3, earlier)); back++) {
       dot(g, spot(back), 30, fade(panel, show));
@@ -476,7 +478,7 @@ export const chain = defineAnimation<"commit">({
       const done = part(p, 0.54, 0.9);
       glow(g, goal, 230, color, land * alpha);
       ring(g, goal, 46 + 190 * easeOut(done), 12 * (1 - done), fade(color, alpha));
-      dot(g, goal, 46 * easeBack(land), fade(color, alpha));
+      dot(g, goal, 46 * pop(land), fade(color, alpha));
       tick(g, goal, 38, part(p, 0.58, 0.72), fade(panel, alpha));
     }
     terminal(g, scene, data.subject, part(p, 0, 0.35), { alpha, from: "●", mark: color });
@@ -522,8 +524,8 @@ export const fork = defineAnimation<"spawn">({
       const there = part(p, from + 0.26, from + 0.42);
       glow(g, at, 110, color, there * alpha);
       ring(g, at, 26 + 60 * easeOut(there), 7 * (1 - there) * (there > 0 ? 1 : 0), fade(color, alpha));
-      dot(g, at, 22 * easeBack(there), fade(colors.panel, alpha));
-      ring(g, at, 20 * easeBack(there), 7, fade(color, alpha));
+      dot(g, at, 22 * pop(there), fade(colors.panel, alpha));
+      ring(g, at, 20 * pop(there), 7, fade(color, alpha));
       if (item.name) tag(g, scene, item.name, { x: at.x, y: at.y + 32 }, { size: 24, anchor: "top", alpha: there * alpha });
     }
     ring(g, agent, 40 + 30 * pulse(part(p, 0, 0.3)), 6, fade(colors.agent, alpha * part(p, 0, 0.08)));
@@ -590,7 +592,7 @@ export const overview = defineAnimation<"end">({
     const each = 0.45 / far;
     for (const { wire, step } of paths) {
       const k = part(p, 0.1 + step * each, 0.1 + (step + 1) * each);
-      strand(g, wire, 0, k, 5, fade(main, 0.6));
+      strand(g, wire, 0, k, 3.5, fade(main, 0.45));
       packet(g, wire, k, 9, main);
       if (p > 0.6) packet(g, wire, (scene.t * 0.5 + noise(wire.a.index, wire.b.index)) % 1, 5, main, part(p, 0.6, 0.75) * 0.8);
     }
@@ -604,7 +606,7 @@ export const overview = defineAnimation<"end">({
       if (file.touch !== "edit") continue;
       const color = data.ok ? colors.good : colors.bad;
       glow(g, at, size * 3.4, color, 0.8 * k);
-      ring(g, at, (size + 13) * easeBack(k), 6, color);
+      ring(g, at, (size + 13) * pop(k), 6, color);
     }
     totals(g, shot);
   },
@@ -653,7 +655,7 @@ export const constellation = defineAnimation<"end">({
         g.strokeStyle = fade(color, 0.9);
         g.stroke();
       }
-      const lit = easeBack(part(p, from - 0.06, from + 0.08));
+      const lit = pop(part(p, from - 0.06, from + 0.08));
       glow(g, at, sizeOf(file) * 3.6, color, lit);
       dot(g, at, sizeOf(file) * 0.7 * lit, color);
       dot(g, at, sizeOf(file) * 0.3 * lit, "#ffffff");

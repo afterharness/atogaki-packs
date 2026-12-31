@@ -1,4 +1,5 @@
-import { clamp, createRng, crewStrip, easeBack, easeOut, fade, glow, mix, part, rounded, shortName, stripRoom, typeOnly, write, type AgentState, type Box, type Brush, type Crew, type FileState, type Point, type Scene, type World } from "@atogaki/stage";
+import { clamp, createRng, crewStrip, easeOut, fade, glow, mix, part, rounded, shortName, stripRoom, typeOnly, write, type AgentState, type Box, type Brush, type Crew, type FileState, type Point, type Scene, type World } from "@atogaki/stage";
+import { pop } from "./kit.js";
 import { along, Network, radius, type Link } from "./network.js";
 import { dot, shape } from "./wires.js";
 
@@ -84,9 +85,9 @@ function ground(g: Brush, scene: Scene): void {
 
 /** One link. It is a hairline until somebody has been at both ends, and stays lit where agents went. */
 function connection(g: Brush, scene: Scene, network: Network, link: Link): void {
-  const reach = network.reach(link, scene.t);
   const [from, to] = [spot(scene, network, link.a), spot(scene, network, link.b)];
   const [a, b] = [scene.file(link.a), scene.file(link.b)];
+  const reach = Math.min(from.grown, to.grown) > 0 ? network.reach(link, scene.t) : 0;
   if (reach <= 0 || !a || !b) return;
   const { colors } = scene.theme;
   const known = Math.min(a.seen, b.seen);
@@ -133,7 +134,7 @@ function node(g: Brush, scene: Scene, network: Network, file: FileState): void {
   const { colors } = theme;
   const at = { x, y };
   const known = Math.max(file.seen, file.created ? grown : 0);
-  const r = radius(file.lines) * easeBack(grown);
+  const r = radius(file.lines) * pop(grown);
   const own = mix(paint(scene, file), colors.bad, 0.85 * file.bad);
   const corners = CORNERS[file.group % CORNERS.length] as number;
   const hot = file.touch === "edit" ? colors.good : colors.look;
@@ -202,14 +203,14 @@ function spark(g: Brush, agent: AgentState, scene: Scene): void {
     g.beginPath();
     g.moveTo(last.x, last.y);
     g.lineTo(point.x, point.y);
-    g.lineWidth = size * 1.5 * (1 - back / 17);
-    g.strokeStyle = fade(color, 0.75 * (1 - back / 17) * agent.presence);
+    g.lineWidth = size * 0.85 * (1 - back / 17);
+    g.strokeStyle = fade(color, 0.6 * (1 - back / 17) * agent.presence);
     g.stroke();
     last = point;
   }
   glow(g, agent, size * 6.5, color, 0.95);
   g.beginPath();
-  shape(g, agent, size * 1.25, 4, scene.t * 3);
+  shape(g, agent, size * 1.1, 0);
   g.fillStyle = color;
   g.fill();
   dot(g, agent, size * 0.55, "#ffffff");

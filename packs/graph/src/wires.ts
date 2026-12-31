@@ -31,8 +31,9 @@ export function wires(scene: Scene): Wire[] {
     const network = scene.course;
     return network.links.flatMap((link) => {
       const [a, b] = [scene.file(link.a), scene.file(link.b)];
+      if (!a || !b || Math.min(a.born, b.born) < 0.5) return [];
       const reach = network.reach(link, scene.t);
-      return a && b && reach > 0 ? [wire(a, b, link.bend, reach)] : [];
+      return reach > 0 ? [wire(a, b, link.bend, reach)] : [];
     });
   }
   const files = scene.files.filter((file) => file.born > 0.5);

@@ -1,5 +1,8 @@
-import { middle, part, shortName, tag, terminal, type Brush, type FileState, type Scene, type Shot } from "@atogaki/stage";
+import { easeBack, middle, part, shortName, tag, terminal, type Brush, type FileState, type Scene, type Shot } from "@atogaki/stage";
 import { sizeOf } from "./wires.js";
+
+/** `easeBack` for sizes: rounding can put its start a hair below zero, which no circle can have. */
+export const pop = (k: number): number => Math.max(0, easeBack(k));
 
 /** A small, stable number from 0 to 1 for a pair of whole numbers. */
 export const noise = (a: number, b: number): number => ((Math.imul(a * 7919 + 13, b * 104729 + 7) >>> 0) % 1000) / 1000;

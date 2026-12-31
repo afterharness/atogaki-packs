@@ -1,5 +1,5 @@
-import { clamp, contrast, defineAnimation, easeBack, easeInOut, easeOut, fade, glow, glyph, middle, mix, part, pulse, ring, tag, type Point, type Shot, type Theme } from "@atogaki/stage";
-import { summary } from "./kit.js";
+import { clamp, contrast, defineAnimation, easeInOut, easeOut, fade, glow, glyph, middle, mix, part, pulse, ring, tag, type Point, type Shot, type Theme } from "@atogaki/stage";
+import { pop, summary } from "./kit.js";
 import { dot, packet, shape, sizeOf, strand, wave, wiresOf } from "./wires.js";
 
 /**
@@ -67,7 +67,7 @@ export const genesis = defineAnimation<"prompt">({
       }
     }
     for (const { x, y, near, key, there } of [...points].sort((a, b) => a.near - b.near)) {
-      const large = (first ? 22 : 13) + (first ? 26 : 13) * near;
+      const large = (first ? 26 : 19) + (first ? 26 : 17) * near;
       glyph(g, { x, y }, large * there * (1 - 0.7 * fold), key, fade(palette[key % palette.length] as string, (0.25 + 0.75 * near) * there));
     }
   },
@@ -95,7 +95,7 @@ export const bloom = defineAnimation<"edit">({
       const k = part(p, from, from + 0.3);
       if (k <= 0) continue;
       // Petals: the further out, the more signs there are.
-      const goal = size + 26 + 26 * Math.sqrt(index * 1.1);
+      const goal = size + 34 + 29 * Math.sqrt(index * 1.1);
       const angle = index * GOLDEN + scene.t * 0.35 + (1 - easeOut(k)) * 4;
       const far = goal + 190 * (1 - easeOut(k)) * (0.5 + own);
       const spot = { x: at.x + Math.cos(angle) * far, y: at.y + Math.sin(angle) * far };
@@ -105,7 +105,7 @@ export const bloom = defineAnimation<"edit">({
       g.lineWidth = 1.8;
       g.strokeStyle = fade(colors.good, 0.28 * k * alpha);
       g.stroke();
-      glyph(g, spot, 26 + 26 * (1 - easeOut(k)), key, fade(mix(index % 3 ? colors.good : (palette[key % palette.length] as string), "#ffffff", 0.7 * (1 - k)), k * alpha));
+      glyph(g, spot, 38 + 22 * (1 - easeOut(k)), key, fade(mix(index % 3 ? colors.good : (palette[key % palette.length] as string), "#ffffff", 0.7 * (1 - k)), k * alpha));
     }
     for (let index = 0; index < clamp(Math.round(2 * Math.sqrt(data.removed)), data.removed ? 2 : 0, 18); index++) {
       const [key, own] = [Math.floor(rng() * 10000), rng()];
@@ -115,7 +115,7 @@ export const bloom = defineAnimation<"edit">({
     }
     ring(g, at, size + 9, 6, fade(colors.good, alpha));
     const k = easeInOut(part(p, 0.05, 0.8));
-    tag(g, scene, summary(file.path, { added: data.added * k, removed: data.removed * k }), { x: at.x, y: at.y + size + 200 }, { size: 40, anchor: "top", color: colors.good, alpha: part(p, 0.05, 0.18) * alpha });
+    tag(g, scene, summary(file.path, { added: data.added * k, removed: data.removed * k }), { x: at.x, y: at.y + size + 230 }, { size: 40, anchor: "top", color: colors.good, alpha: part(p, 0.05, 0.18) * alpha });
   },
 });
 
@@ -175,7 +175,7 @@ export const rebuild = defineAnimation<"edit">({
     }
     const done = part(p, 0.7, 1);
     for (const late of [0, 0.14]) ring(g, at, size + 340 * easeOut(done - late), 14 * (1 - done) * (done > late ? 1 : 0), fade(colors.good, alpha));
-    ring(g, at, size * 1.28 * easeBack(part(p, 0.66, 0.8)), 8, fade(colors.good, alpha));
+    ring(g, at, size * 1.28 * pop(part(p, 0.66, 0.8)), 8, fade(colors.good, alpha));
     tag(g, scene, summary(file.path, data), { x: at.x, y: at.y + size + 210 }, { size: 52, anchor: "top", color: colors.good, alpha: part(p, 0.2, 0.32) * alpha });
   },
   affect: ({ p }) => ({ shake: 16 * part(p, 0.1, 0.12) * (1 - part(p, 0.16, 0.34)), dark: 0.4 * part(p, 0, 0.12) * (1 - part(p, 0.6, 0.8)) }),

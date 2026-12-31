@@ -1,5 +1,5 @@
-import { clamp, defineAnimation, easeBack, easeInOut, easeOut, fade, glow, middle, mix, part, pulse, ring, rounded, shortName, terminal, wrap, write, type Brush, type Point, type Shot } from "@atogaki/stage";
-import { label, noise } from "./kit.js";
+import { clamp, defineAnimation, easeInOut, easeOut, fade, glow, middle, mix, part, pulse, ring, rounded, shortName, terminal, wrap, write, type Brush, type Point, type Shot } from "@atogaki/stage";
+import { label, noise, pop } from "./kit.js";
 import { closest, dot, packet, sizeOf, strand, wave, way, wiresOf } from "./wires.js";
 
 /** The prompts, and how an agent finds its way: reading and searching. */
@@ -35,13 +35,19 @@ export const query = defineAnimation<"prompt">({
     const files = scene.files.filter((file) => file.born > 0.5).sort((a, b) => a.index - b.index).slice(0, 8);
     for (const [index, file] of files.entries()) {
       const to = middle(file.view);
-      const isLeft = to.x < frame.width / 2;
-      const from = { x: isLeft ? x : x + wide, y: y + high * (0.2 + 0.6 * ((index * 0.37) % 1)) };
+      const isBeside = to.x < x - 60 || to.x > x + wide + 60;
+      // A file behind the card would have its link come out for nothing.
+      if (!isBeside && to.y > y - 30 && to.y < y + high + 30) continue;
+      const side = isBeside ? Math.sign(to.x - x - wide / 2) : 0;
+      const down = isBeside ? 0 : Math.sign(to.y - y - high / 2);
+      const from = isBeside
+        ? { x: side < 0 ? x : x + wide, y: clamp(to.y, y + 30, y + high - 30) }
+        : { x: clamp(to.x + (index % 2 ? 40 : -40), x + 40, x + wide - 40), y: down < 0 ? y : y + high };
       const k = easeInOut(part(p, 0.12 + index * 0.05, 0.6 + index * 0.05));
-      const pull = isLeft ? -110 : 110;
+      const pull = Math.min(110, Math.hypot(to.x - from.x, to.y - from.y) * 0.5);
       g.beginPath();
       g.moveTo(from.x, from.y);
-      g.bezierCurveTo(from.x + pull, from.y, to.x - pull, to.y, to.x, to.y);
+      g.bezierCurveTo(from.x + side * pull, from.y + down * pull, to.x - side * pull, to.y - down * pull, to.x, to.y);
       g.setLineDash([1600 * k, 4000]);
       g.lineWidth = 3;
       g.strokeStyle = fade(colors.agent, 0.7);
@@ -179,7 +185,7 @@ export const unfold = defineAnimation<"read">({
   draw(g, { visits, scene, theme, out }) {
     const { colors } = theme;
     for (const { file, p } of visits) {
-      const open = easeBack(part(p, 0.2, 0.6)) * (1 - easeInOut(part(p, 1, 1.45)));
+      const open = pop(part(p, 0.2, 0.6)) * (1 - easeInOut(part(p, 1, 1.45)));
       const alpha = 1 - out;
       if (open <= 0.01 || alpha <= 0) continue;
       const at = middle(file.view);

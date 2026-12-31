@@ -228,7 +228,7 @@ export class Network implements Course {
       return { x: (left + right) / 2, y: (up + down) / 2, w: right - left, h: down - up };
     };
     const { w, h } = extent();
-    const stretch = Math.sqrt(clamp((aspect > 1 ? 1.6 : 0.95) / (w / h), 0.6, 1.7));
+    const stretch = Math.sqrt(clamp((aspect > 1 ? 2 : 0.98) / (w / h), 0.5, 2.4));
     for (const node of nodes) {
       node.x *= stretch;
       node.y /= stretch;
@@ -501,7 +501,7 @@ export class Network implements Course {
     const isWide = width > height;
     const around = (nodes: Node[]) => {
       const [left, right] = [Math.min(...nodes.map((node) => node.x - node.r - RIM)), Math.max(...nodes.map((node) => node.x + node.r + RIM))];
-      const [up, down] = [Math.min(...nodes.map((node) => node.y - node.r - RIM)), Math.max(...nodes.map((node) => node.y + node.r + RIM + 14))];
+      const [up, down] = [Math.min(...nodes.map((node) => node.y - node.r - RIM - 34)), Math.max(...nodes.map((node) => node.y + node.r + RIM + 14))];
       return { x: (left + right) / 2, y: (up + down) / 2, w: right - left, h: down - up };
     };
     const fit = ({ w, h }: { w: number; h: number }, room: number) => Math.min((width * room) / w, ((height - inset) * room) / h);
@@ -509,7 +509,7 @@ export class Network implements Course {
     const here = [...this.nodes.values()].filter((node) => node.born <= t + 0.3);
     if (here.length === 0) return { x: 0, y: 0, zoom: 1.2 };
     const all = around(here);
-    const wide = clamp(fit(all, 0.82), 0.3, 1.5);
+    const wide = clamp(fit(all, 0.86), 0.3, 1.5);
     const active = steps.flatMap((slot, index) => (slot.start <= t && t < slot.end ? [{ ...slot, index }] : []));
     const visits = stops.filter((stop) => (stop.kind === "read" || stop.kind === "edit") && stop.end > t && active.some((slot) => slot.index === stop.step));
     if (visits.length === 0) {
@@ -527,7 +527,13 @@ export class Network implements Course {
     const center = [...this.nodes.values()].reduce((sum, node) => sum + node.x, 0) / this.nodes.size;
     const aside = edit && isWide ? (box.x > center ? -1 : 1) * width * 0.17 : 0;
     const above = edit && !isWide ? height * 0.22 : 0;
-    return { x: box.x + aside / zoom, y: box.y + (above - inset / 2) / zoom, zoom };
+    // Otherwise it leans towards the rest of the network, as there is nothing to see beyond its edge.
+    const lean = (from: number, to: number, most: number) => clamp(to - from, -most / zoom, most / zoom);
+    return {
+      x: box.x + (aside ? aside / zoom : lean(box.x, all.x, width * 0.2)),
+      y: box.y + (above ? above / zoom : lean(box.y, all.y, height * 0.17)) - inset / 2 / zoom,
+      zoom,
+    };
   }
 
   /** Works out the camera's path: a spring that follows what is going on, and looks a little ahead. */

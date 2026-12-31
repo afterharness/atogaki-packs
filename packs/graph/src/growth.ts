@@ -1,5 +1,5 @@
-import { besideFile, clamp, codeBeside, defineAnimation, diff, easeBack, easeInOut, easeOut, fade, glow, middle, mix, panel, part, pulse, ring, roomySide, type Brush, type FileState, type Point, type Scene, type Shot } from "@atogaki/stage";
-import { label, noise, summary } from "./kit.js";
+import { besideFile, clamp, codeBeside, defineAnimation, diff, easeInOut, easeOut, fade, glow, middle, mix, panel, part, pulse, ring, roomySide, type Brush, type FileState, type Point, type Scene, type Shot } from "@atogaki/stage";
+import { label, noise, pop, summary } from "./kit.js";
 import { dot, on, packet, shape, sizeOf, strand, wave, wiresOf } from "./wires.js";
 
 /** Edits: what an agent builds grows out of the network. */
@@ -56,10 +56,10 @@ export const sprout = defineAnimation<"edit">({
         g.lineTo(end.x, end.y);
         g.lineWidth = 3;
         g.stroke();
-        dot(g, end, 6 * easeBack(leaf), fade(good, alpha));
+        dot(g, end, 6 * pop(leaf), fade(good, alpha));
       }
       const fresh = 1 - part(p, from + 0.2, from + 0.4);
-      dot(g, tip, 10 * easeBack(k), fade(mix(good, "#ffffff", fresh), alpha));
+      dot(g, tip, 10 * pop(k), fade(mix(good, "#ffffff", fresh), alpha));
       if (fresh > 0) glow(g, tip, 60, agent, fresh * alpha);
     }
     for (let index = 0; index < clamp(Math.round(Math.sqrt(data.removed) * 1.5), data.removed ? 1 : 0, 9); index++) {
@@ -202,7 +202,7 @@ export const keystone = defineAnimation<"edit">({
       const far = size + 18 + circle * 20;
       const turn = scene.t * (circle % 2 ? -1.3 : 1) * (1 + circle * 0.3);
       g.beginPath();
-      g.arc(at.x, at.y, far * easeBack(part(p, 0.04 + circle * 0.05, 0.24 + circle * 0.05)), turn, turn + Math.PI * (1.7 - circle * 0.35));
+      g.arc(at.x, at.y, far * pop(part(p, 0.04 + circle * 0.05, 0.24 + circle * 0.05)), turn, turn + Math.PI * (1.7 - circle * 0.35));
       g.lineWidth = 7 - circle * 2;
       g.lineCap = "round";
       g.strokeStyle = fade(circle === 1 ? colors.good : colors.agent, alpha);
@@ -255,7 +255,7 @@ export const lattice = defineAnimation<"edit">({
       const fresh = 1 - part(p, from + 0.08, from + 0.3);
       const place = { x: at.x + spot.x * (1.5 - 0.5 * easeOut(k)), y: at.y + spot.y * (1.5 - 0.5 * easeOut(k)) };
       g.beginPath();
-      shape(g, place, cell * easeBack(k), 6);
+      shape(g, place, cell * pop(k), 6);
       g.fillStyle = fade(mix(good, "#ffffff", 0.6 * fresh), (0.16 + 0.5 * fresh) * alpha);
       g.fill();
       g.lineWidth = 3;
