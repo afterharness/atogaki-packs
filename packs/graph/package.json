@@ -9,6 +9,11 @@
   "atogaki": {
     "api": 2,
     "entry": "src/index.ts",
-    "theme": "theme.json"
+    "theme": "theme.json",
+    "animations": {
+      "prompt": ["query", "tokens"],
+      "read": ["visit", "unfold", "gather"],
+      "search": ["ripple", "routes"]
+    }
   }
 }
