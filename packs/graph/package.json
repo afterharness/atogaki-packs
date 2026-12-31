@@ -14,7 +14,12 @@
       "prompt": ["query", "tokens"],
       "read": ["visit", "unfold", "gather"],
       "search": ["ripple", "routes"],
-      "edit": ["sprout", "rewire", "readout", "keystone", "lattice", "converge"]
+      "edit": ["sprout", "rewire", "readout", "keystone", "lattice", "converge"],
+      "run": ["propagate", "heartbeat", "cascade", "short-circuit"],
+      "web": ["remote", "handshake"],
+      "commit": ["snapshot", "chain"],
+      "spawn": ["fork", "hive"],
+      "end": ["overview", "constellation"]
     }
   }
 }
