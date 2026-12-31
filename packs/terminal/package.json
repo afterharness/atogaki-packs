@@ -1,6 +1,6 @@
 {
   "name": "terminal",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "A code editor with a file tree, tabs, and a shell. Subagents get windows of their own",
   "author": "AfterHarness",
   "license": "MIT",
@@ -12,15 +12,15 @@
     "theme": "theme.json",
     "sounds": "sounds.json",
     "animations": {
-      "prompt": ["ask"],
-      "read": ["skim", "finder"],
-      "search": ["grep", "radar"],
-      "edit": ["insert", "zen"],
-      "run": ["ticks", "progress", "alarm"],
-      "web": ["notify"],
-      "commit": ["log", "push"],
-      "spawn": ["split"],
-      "end": ["stat"]
+      "prompt": ["ask", "palette"],
+      "read": ["skim", "finder", "tab-run"],
+      "search": ["grep", "radar", "index"],
+      "edit": ["insert", "zen", "gutter", "patchbay", "loupe"],
+      "run": ["ticks", "progress", "alarm", "traceback", "spool"],
+      "web": ["notify", "duplex"],
+      "commit": ["log", "push", "journal"],
+      "spawn": ["split", "multiplex"],
+      "end": ["stat", "history"]
     }
   }
 }

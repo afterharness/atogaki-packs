@@ -1,4 +1,5 @@
 import { definePack } from "@atogaki/stage";
+import * as paper from "./paper.js";
 import * as draft from "./draft.js";
 import * as marks from "./marks.js";
 import { plan } from "./plan.js";
@@ -16,5 +17,8 @@ export default definePack({
     draft.survey, draft.redraw,
     marks.circuit, marks.reject,
     marks.offSheet, marks.stamp, marks.fan, marks.signOff,
+    paper.vellum, paper.shear, paper.plumb, paper.register,
+    paper.maquette, paper.rubbing, paper.unroll, paper.inlay,
+    paper.bind, paper.foundation, paper.foldout, paper.dividers,
   ],
 });
