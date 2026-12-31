@@ -67,12 +67,12 @@ export function trace(g: Brush, item: Wire, start = 0, end = 1): void {
   g.quadraticCurveTo(mid("x"), mid("y"), last.x, last.y);
 }
 
-/** Draws a part of a wire. */
+/** Draws a part of a wire. Widths are those for one wire alone, and come out finer as there are many. */
 export function strand(g: Brush, item: Wire, start: number, end: number, width: number, color: string): void {
   if (end <= start) return;
   g.beginPath();
   trace(g, item, start, end);
-  g.lineWidth = width;
+  g.lineWidth = width * 0.62;
   g.lineCap = "round";
   g.strokeStyle = color;
   g.stroke();
@@ -83,8 +83,8 @@ export function packet(g: Brush, item: Wire, k: number, size: number, color: str
   if (k <= 0 || k >= 1 || alpha <= 0) return;
   for (let back = 3; back > 0; back--) strand(g, item, k - back * 0.09, k, size * (1.1 - back * 0.25), fade(color, alpha * (0.6 - back * 0.13)));
   const at = on(item, k);
-  glow(g, at, size * 5, color, alpha);
-  dot(g, at, size, fade("#ffffff", alpha));
+  glow(g, at, size * 3.2, color, alpha * 0.9);
+  dot(g, at, size * 0.6, fade("#ffffff", alpha));
 }
 
 export function dot(g: Brush, at: Point, radius: number, color: string): void {
@@ -96,7 +96,7 @@ export function dot(g: Brush, at: Point, radius: number, color: string): void {
 }
 
 /** How large the node of a file is on screen, whatever shape it has in the world it is in. */
-export const sizeOf = ({ view }: { view: Box }): number => clamp(Math.min(view.w, view.h) / 2, 14, 150);
+export const sizeOf = ({ view }: { view: Box }): number => clamp(Math.min(view.w, view.h) / 2, 10, 90);
 
 /** Adds a closed shape with a number of corners to the current path. Fewer than three make a circle. */
 export function shape(g: Brush, at: Point, radius: number, corners: number, turn = 0): void {

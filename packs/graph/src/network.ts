@@ -1,13 +1,16 @@
 import { clamp, createRng, easeInOut, part, stripRoom, type Box, type Course, type CoursePlan, type FileInfo, type Point, type Rng } from "@atogaki/stage";
 
-/** Room between the rim of a node and the agent that circles it, which the symbols of a file take up too. */
-export const RIM = 16;
+/** Room between the rim of a node and the agent that circles it. */
+export const RIM = 12;
 
 /** Radius of a node. Grows ever slower, so that long files stay in the picture. */
-export const radius = (lines: number) => 15 + Math.min(34, 1.7 * Math.sqrt(Math.max(0, lines)));
+export const radius = (lines: number) => 9 + Math.min(17, 0.85 * Math.sqrt(Math.max(0, lines)));
 
 /** Seconds that a node takes to come out of its parent. */
-const SPROUT = 0.55;
+const SPROUT = 0.45;
+
+/** Share of the opening prompt after which it has been read, and makes way for the network. */
+export const ASKED = 0.7;
 
 /** How far apart the camera's path is worked out, per second. */
 const RATE = 60;
@@ -115,11 +118,14 @@ export class Network implements Course {
   private readonly view: (Point & { zoom: number })[] = [];
   private readonly deepest: number;
   private readonly hidden: boolean;
+  /** Whether the film opens with a prompt, which the network waits for. */
+  private readonly asked: boolean;
 
   constructor(private readonly plan: CoursePlan) {
     const { steps, files, rng } = plan;
     const first = steps[0];
-    this.opening = first?.step.action === "prompt" ? first.end : 0.6;
+    this.asked = first?.step.action === "prompt";
+    this.opening = first && this.asked ? first.end : 0.6;
     this.hidden = files.some(({ path }) => path.includes("█"));
     const habit: Habit = { chain: rng.between(0.05, 0.8), curl: rng.between(-0.7, 0.7), aim: rng.between(0, Math.PI * 2), mesh: rng.between(0.1, 0.45) };
     this.grow(habit, rng);
@@ -163,7 +169,7 @@ export class Network implements Course {
         ? base + nth * 2.4 + habit.curl
         : base + habit.curl + (nth % 2 ? 1 : -1) * Math.ceil(nth / 2) * 0.7 + (turn - 0.5) * 0.5;
       const r = radius(Math.max(file.before, file.after));
-      const reach = parent ? parent.r + r + (parent.group === file.group ? 60 : 130) : 0;
+      const reach = parent ? parent.r + r + (parent.group === file.group ? 84 : 150) : 0;
       const node: Node = {
         path: file.path, group: file.group, r, depth: parent ? parent.depth + 1 : 0, born: birth?.start ?? 0,
         x: (parent?.x ?? 0) + Math.cos(angle) * reach, y: (parent?.y ?? 0) + Math.sin(angle) * reach,
@@ -210,7 +216,7 @@ export class Network implements Course {
           const [dx, dy] = [b.x - a.x || 0.1 * (i - j), b.y - a.y || 0.1];
           const far = Math.max(8, Math.hypot(dx, dy));
           let force = -((a.group === b.group ? 9500 : 17000) / (far * far)) * 8;
-          if (b.parent === a.path || a.parent === b.path) force += (far - a.r - b.r - (a.group === b.group ? 62 : 120)) * 0.16;
+          if (b.parent === a.path || a.parent === b.path) force += (far - a.r - b.r - (a.group === b.group ? 86 : 144)) * 0.16;
           const other = push[j] as Point;
           own.x += (dx / far) * force;
           own.y += (dy / far) * force;
@@ -251,7 +257,7 @@ export class Network implements Course {
       for (const [i, a] of nodes.entries()) {
         for (let j = i + 1; j < nodes.length; j++) {
           const b = nodes[j] as Node;
-          const room = a.r + b.r + 48;
+          const room = a.r + b.r + 62;
           const far = distance(a, b) || 1;
           if (far >= room) continue;
           const [dx, dy] = [((b.x - a.x) / far || 0.7) * (room - far) * 0.5, ((b.y - a.y) / far || 0.7) * (room - far) * 0.5];
@@ -465,7 +471,7 @@ export class Network implements Course {
     return { x: x - r, y: y - r, w: r * 2, h: r * 2 };
   }
 
-  /** How far a node has come out of its parent during the opening, from 0 to 1. Part of the network is there at once, for the cover. */
+  /** How far a node has come out of its parent during the opening, from 0 to 1. */
   risen(path: string, t: number): number {
     const node = this.nodes.get(path);
     if (!node || node.born > 0) return 1;
@@ -483,7 +489,8 @@ export class Network implements Course {
 
   /** When a node starts to come out in the opening: the further from the root, the later. */
   private sprouts(node: Node): number {
-    return -0.4 + (node.depth / this.deepest) * Math.max(0.3, this.opening * 0.55);
+    const start = this.asked ? this.opening * ASKED : -0.2;
+    return start + (node.depth / this.deepest) * Math.max(0.15, this.opening + 0.15 - SPROUT - start);
   }
 
   /** How far a link has grown at a moment. */
@@ -525,7 +532,7 @@ export class Network implements Course {
     const here = [...this.nodes.values()].filter((node) => node.born <= t + 0.3);
     if (here.length === 0) return { x: 0, y: 0, zoom: 1.2 };
     const all = around(here);
-    const wide = clamp(fit(all, 0.86), 0.3, 1.5);
+    const wide = clamp(fit(all, 0.8), 0.3, 1.25);
     const active = steps.flatMap((slot, index) => (slot.start <= t && t < slot.end ? [{ ...slot, index }] : []));
     const visits = stops.filter((stop) => (stop.kind === "read" || stop.kind === "edit") && stop.end > t && active.some((slot) => slot.index === stop.step));
     if (visits.length === 0) {
@@ -536,7 +543,7 @@ export class Network implements Course {
     const nodes = [...new Set(visits.slice(0, active.length > 1 ? 4 : 3).map((stop) => stop.path))].map((path) => this.nodes.get(path) as Node);
     const box = around(nodes);
     const edits = active.filter(({ step }) => step.action === "edit");
-    const close = edits.some(({ step }) => step.spotlight) ? 2 : edits.length > 0 ? 1.55 : 1.3;
+    const close = edits.some(({ step }) => step.spotlight) ? 1.6 : edits.length > 0 ? 1.35 : 1.15;
     const zoom = Math.max(wide, Math.min(close, fit({ w: box.w + 160, h: box.h + 160 }, 0.62)));
     const edit = edits.length === 1 && !this.hidden && edits[0]?.step.action === "edit" && edits[0].step.data.lines.length > 0;
     // The code goes beside the node, or below it in a square frame, so the node makes room.
