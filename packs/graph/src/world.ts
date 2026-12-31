@@ -62,7 +62,8 @@ function ground(g: Brush, scene: Scene): void {
       for (const { a, b } of network.links) {
         if (!inside.has(a) || !inside.has(b)) continue;
         const [from, to] = [spot(scene, network, a), spot(scene, network, b)];
-        if (from.grown <= 0 || to.grown <= 0) continue;
+        // Files far from their folder are not worth a band across everything else.
+        if (from.grown <= 0 || to.grown <= 0 || Math.hypot(to.x - from.x, to.y - from.y) > 240) continue;
         g.moveTo(from.x, from.y);
         g.lineTo(to.x, to.y);
       }
