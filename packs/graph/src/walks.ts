@@ -1,5 +1,5 @@
 import { clamp, defineAnimation, easeInOut, easeOut, fade, glow, middle, mix, part, pulse, ring, rounded, shortName, terminal, wrap, write, type Brush, type Point, type Shot } from "@atogaki/stage";
-import { label, noise, pop } from "./kit.js";
+import { folded, label, noise, origin, pop } from "./kit.js";
 import { closest, dot, packet, sizeOf, strand, wave, way, wiresOf } from "./wires.js";
 
 /** The prompts, and how an agent finds its way: reading and searching. */
@@ -7,32 +7,52 @@ import { closest, dot, packet, sizeOf, strand, wave, way, wiresOf } from "./wire
 /** Size and place of the text of a prompt. The first one has the frame to itself, and later ones leave the work in view. */
 function sheet({ data, age, scene, frame }: Shot<"prompt">, roomy: number) {
   const first = scene.t - age < 0.01;
-  const size = (first ? (data.text.length < 90 ? 50 : data.text.length < 170 ? 42 : 34) : 28) * Math.min(1, frame.width / 1500);
-  const wide = frame.width * (first ? 0.78 : 0.64);
+  const size = Math.max(24, (first ? (data.text.length < 90 ? 38 : data.text.length < 170 ? 34 : 29) : 25) * Math.min(1, frame.width / 1500));
+  const wide = frame.width * (first ? (frame.width > frame.height ? 0.6 : 0.8) : 0.56);
   const lines = wrap(data.text, Math.floor((wide - size * 2.6) / (size * roomy)));
-  return { first, size: Math.max(20, size), wide, lines, x: (frame.width - wide) / 2 };
+  return { first, size, wide, lines, x: (frame.width - wide) / 2 };
 }
 
-/** The prompt as a node of its own, with ports from which links reach into the network. */
+/** Draws what follows smaller and closer to where it goes, as far as it is folded up. */
+function shrink(g: Brush, from: Point, to: Point, fold: number): void {
+  if (fold <= 0) return;
+  const size = 1 - 0.94 * fold;
+  g.translate(from.x + (to.x - from.x) * fold, from.y + (to.y - from.y) * fold);
+  g.scale(size, size);
+  g.translate(-from.x, -from.y);
+}
+
+/** The light that a prompt folds up into, which stays until the first node is there. */
+function collapse(g: Brush, from: Point, to: Point, fold: number, alpha: number, color: string): void {
+  const at = { x: from.x + (to.x - from.x) * fold, y: from.y + (to.y - from.y) * fold };
+  glow(g, at, 40 + 50 * pulse(fold), color, part(fold, 0.3, 0.8) * alpha * (fold < 1 ? 1 : 0));
+  dot(g, at, 6 * part(fold, 0.5, 0.9) * (fold < 1 ? 1 : 0), fade(color, alpha));
+}
+
+/**
+ * The prompt as a node of its own. The first one has the frame to itself, and
+ * then folds up into the point that the network grows from. Later ones send
+ * links into what is there.
+ */
 export const query = defineAnimation<"prompt">({
   id: "graph/query",
   handles: "prompt",
   abstract: false,
   draw(g, shot) {
-    const { data, p, out, scene, theme, frame } = shot;
+    const { data, p, out, scene, theme, frame, agent } = shot;
     const { colors } = theme;
     const { first, size, wide, lines, x } = sheet(shot, 0.602);
     const row = size * 1.55;
     const head = data.commit ? row : 0;
     const high = lines.length * row + size * 1.8 + head;
     const y = first ? (frame.height - high) / 2 : Math.max(46, scene.inset);
-    const alpha = (first ? 1 : part(p, 0, 0.12)) * (1 - out);
+    const fold = first ? folded(p) : 0;
+    if (fold > 0) collapse(g, { x: frame.width / 2, y: y + high / 2 }, origin(scene, agent), fold, 1 - out, colors.agent);
+    if (fold >= 1) return;
+    const alpha = (first ? 1 - part(fold, 0.55, 1) : part(p, 0, 0.12)) * (1 - out);
     g.globalAlpha = alpha;
-    if (first) {
-      g.fillStyle = fade(colors.panel, 0.15);
-      g.fillRect(0, 0, frame.width, frame.height);
-    }
-    const files = scene.files.filter((file) => file.born > 0.5).sort((a, b) => a.index - b.index).slice(0, 8);
+    shrink(g, { x: frame.width / 2, y: y + high / 2 }, origin(scene, agent), fold);
+    const files = first ? [] : scene.files.filter((file) => file.born > 0.5).sort((a, b) => a.index - b.index).slice(0, 8);
     for (const [index, file] of files.entries()) {
       const to = middle(file.view);
       const isBeside = to.x < x - 60 || to.x > x + wide + 60;
@@ -49,22 +69,22 @@ export const query = defineAnimation<"prompt">({
       g.moveTo(from.x, from.y);
       g.bezierCurveTo(from.x + side * pull, from.y + down * pull, to.x - side * pull, to.y - down * pull, to.x, to.y);
       g.setLineDash([1600 * k, 4000]);
-      g.lineWidth = 3;
+      g.lineWidth = 2;
       g.strokeStyle = fade(colors.agent, 0.7);
       g.stroke();
       g.setLineDash([]);
-      dot(g, from, 9, colors.agent);
-      if (k > 0.75) ring(g, to, sizeOf(file) * (1 + 0.8 * part(k, 0.75, 1)), 5 * (1 - part(k, 0.75, 1)) + 1.5, colors.agent);
+      dot(g, from, 6, colors.agent);
+      if (k > 0.75) ring(g, to, sizeOf(file) * (1 + 0.8 * part(k, 0.75, 1)), 3 * (1 - part(k, 0.75, 1)) + 1.5, colors.agent);
     }
     const box = { x, y, w: wide, h: high };
     g.fillStyle = fade(colors.panel, 0.95);
-    rounded(g, box, 26);
+    rounded(g, box, 20);
     g.fill();
-    g.lineWidth = 4;
+    g.lineWidth = 2.5;
     g.strokeStyle = colors.agent;
     g.stroke();
     if (data.commit) write(g, scene, data.commit, x + size * 1.3, y + size * 0.9 + row / 2, { size: Math.max(20, size * 0.8), color: colors.agent, weight: 800 });
-    let typed = Math.round(lines.join("").length * clamp(0.12 + part(p, 0, 0.72)));
+    let typed = Math.round(lines.join("").length * clamp(0.2 + part(p, 0, 0.46)));
     for (const [index, line] of lines.entries()) {
       const at = y + size * 0.9 + head + (index + 0.5) * row;
       const shown = line.slice(0, Math.max(0, typed));
@@ -84,18 +104,21 @@ export const tokens = defineAnimation<"prompt">({
   handles: "prompt",
   abstract: false,
   draw(g, shot) {
-    const { data, p, out, scene, theme, frame } = shot;
+    const { data, p, out, scene, theme, frame, agent } = shot;
     const { colors } = theme;
     const { first, size, wide, lines, x } = sheet(shot, 0.8);
     const row = size * 2.15;
     const all = data.commit ? [data.commit, ...lines] : lines;
     const high = all.length * row;
     const y = first ? (frame.height - high) / 2 : Math.max(46, scene.inset);
-    const alpha = (first ? 1 : part(p, 0, 0.12)) * (1 - out);
+    const fold = first ? folded(p) : 0;
+    if (fold > 0) collapse(g, { x: frame.width / 2, y: y + high / 2 }, origin(scene, agent), fold, 1 - out, colors.agent);
+    if (fold >= 1) return;
+    const alpha = (first ? 1 - part(fold, 0.55, 1) : part(p, 0, 0.12)) * (1 - out);
     g.globalAlpha = alpha;
-    g.fillStyle = fade(colors.panel, first ? 0.35 : 0.9);
-    if (first) g.fillRect(0, 0, frame.width, frame.height);
-    else {
+    shrink(g, { x: frame.width / 2, y: y + high / 2 }, origin(scene, agent), fold);
+    g.fillStyle = fade(colors.panel, 0.9);
+    if (!first) {
       rounded(g, { x, y: y - 10, w: wide, h: high + 20 }, 22);
       g.fill();
     }
@@ -111,7 +134,7 @@ export const tokens = defineAnimation<"prompt">({
       });
     });
     // Some of it is there at once, as the first frame is the cover.
-    const reached = chips.length * clamp((first ? 0.2 : 0) + part(p, 0, 0.74));
+    const reached = chips.length * clamp((first ? 0.25 : 0) + part(p, 0, 0.46));
     for (const [index, { box }] of chips.entries()) {
       const next = chips[index + 1]?.box;
       const k = clamp(reached - index - 0.5);
@@ -126,22 +149,22 @@ export const tokens = defineAnimation<"prompt">({
         g.moveTo(from.x, box.y + box.h);
         g.lineTo(from.x + (to.x - from.x) * k, box.y + box.h + (next.y - box.y - box.h) * k);
       }
-      g.lineWidth = 3;
-      g.strokeStyle = fade(colors.agent, 0.8);
+      g.lineWidth = 2;
+      g.strokeStyle = fade(colors.agent, 0.6);
       g.stroke();
     }
     for (const [index, { word, box, head }] of chips.entries()) {
       const k = clamp(reached - index);
       if (k <= 0) continue;
       const hot = 1 - part(reached - index, 1, 3.5);
-      const grow = 1 + 0.12 * hot * k;
-      if (hot > 0) glow(g, middle(box), box.w * 0.9 + 30, colors.agent, 0.6 * hot);
+      const grow = 1 + 0.06 * hot * k;
+      if (hot > 0) glow(g, middle(box), box.w * 0.6 + 16, colors.agent, 0.45 * hot);
       const own = head ? colors.agent : (colors.files[word.length % colors.files.length] as string);
       g.globalAlpha = alpha * k;
       rounded(g, { x: box.x - (box.w * (grow - 1)) / 2, y: box.y - (box.h * (grow - 1)) / 2, w: box.w * grow, h: box.h * grow }, size * 0.5);
       g.fillStyle = colors.panel;
       g.fill();
-      g.lineWidth = 2.5;
+      g.lineWidth = 2;
       g.strokeStyle = mix(own, colors.agent, hot);
       g.stroke();
       write(g, scene, word, box.x + size * 0.35, box.y + box.h / 2 + 1, { size, color: head ? colors.agent : colors.onPanel, weight: head ? 800 : 500 });
@@ -166,13 +189,13 @@ export const visit = defineAnimation<"read">({
         strand(g, link, k * 0.7, k, 7, fade(look, 0.85 * alpha));
         strand(g, link, 0, k, 3, fade(look, 0.6 * alpha));
         const answer = part(p, 0.8, 1.25);
-        ring(g, link.to, sizeOf(link.b) * (1 + 0.5 * easeOut(answer)), 5 * pulse(answer), fade(look, alpha));
+        ring(g, link.to, sizeOf(link.b) * (1 + 0.5 * easeOut(answer)), 3 * pulse(answer), fade(look, alpha));
       }
       for (const late of [0, 0.18]) {
         const wide = easeOut(part(p, 0.24 + late, 0.8 + late));
-        ring(g, at, size * (1 + 1.5 * wide), 9 * (1 - wide), fade(look, alpha));
+        ring(g, at, size * (1 + 1.2 * wide), 5 * (1 - wide), fade(look, alpha));
       }
-      ring(g, at, size + 9, 4, fade(onPanel, alpha * part(p, 0.24, 0.4)));
+      ring(g, at, size + 6, 2.5, fade(onPanel, alpha * part(p, 0.24, 0.4)));
       label(g, scene, shortName(file.path), file, alpha * part(p, 0.2, 0.42));
     }
   },
@@ -192,21 +215,21 @@ export const unfold = defineAnimation<"read">({
       const size = sizeOf(file);
       const own = colors.files[file.group % colors.files.length] as string;
       const count = clamp(Math.round(file.lines / 14), 7, 20);
-      const far = size + clamp(size * 0.9, 42, 84) * open;
-      glow(g, at, far * 1.7, colors.look, 0.5 * open * alpha);
+      const far = size + clamp(size * 0.9, 24, 48) * open;
+      glow(g, at, far * 1.4, colors.look, 0.35 * open * alpha);
       for (let index = 0; index < count; index++) {
         const angle = (index / count) * Math.PI * 2 - Math.PI / 2 + (1 - open) * 1.5;
-        const reach = far + (index % 2 ? 0 : 16 * open);
+        const reach = far + (index % 2 ? 0 : 9 * open);
         const tip = { x: at.x + Math.cos(angle) * reach, y: at.y + Math.sin(angle) * reach };
         g.beginPath();
         g.moveTo(at.x + Math.cos(angle) * size, at.y + Math.sin(angle) * size);
         g.lineTo(tip.x, tip.y);
-        g.lineWidth = 3;
-        g.strokeStyle = fade(colors.look, 0.7 * alpha);
+        g.lineWidth = 1.8;
+        g.strokeStyle = fade(colors.look, 0.6 * alpha);
         g.stroke();
         // One after another they are looked at.
         const lit = pulse(part(p, 0.4 + (index / count) * 0.4, 0.55 + (index / count) * 0.4));
-        dot(g, tip, 6 + 5 * lit, fade(mix(index % 2 ? colors.look : own, "#ffffff", lit), alpha));
+        dot(g, tip, 3.2 + 2.6 * lit, fade(mix(index % 2 ? colors.look : own, "#ffffff", lit), alpha));
       }
       label(g, scene, shortName(file.path), file, Math.min(part(p, 0.2, 0.45), 1 - part(p, 1.2, 1.7)) * alpha);
     }
@@ -233,12 +256,12 @@ export const gather = defineAnimation<"read">({
       for (const side of [0, 1, 2]) {
         const from = side * ((Math.PI * 2) / 3) + p * 1.6;
         g.beginPath();
-        g.arc(at.x, at.y, size + 40 - 28 * closed, from, from + ((Math.PI * 2) / 3) * (0.25 + 0.75 * closed));
-        g.lineWidth = 6;
+        g.arc(at.x, at.y, size + 26 - 18 * closed, from, from + ((Math.PI * 2) / 3) * (0.25 + 0.75 * closed));
+        g.lineWidth = 3.5;
         g.strokeStyle = fade(mix(look, onPanel, pulse(part(p, 0.8, 1.2))), alpha);
         g.stroke();
       }
-      glow(g, at, size * 3, look, pulse(part(p, 0.7, 1.3)) * alpha);
+      glow(g, at, size * 2.4, look, 0.7 * pulse(part(p, 0.7, 1.3)) * alpha);
       label(g, scene, shortName(file.path), file, alpha * part(p, 0.2, 0.42));
     }
   },
@@ -253,15 +276,15 @@ function asked(g: Brush, { data, p, out, scene, theme }: Shot<"search">): void {
 /** Crosshairs that close in on a match. */
 function target(g: Brush, at: Point, size: number, k: number, color: string): void {
   if (k <= 0) return;
-  const far = size + 12 + 60 * (1 - easeOut(k));
-  ring(g, at, far, 6, color);
+  const far = size + 9 + 34 * (1 - easeOut(k));
+  ring(g, at, far, 3.5, color);
   g.beginPath();
   for (let side = 0; side < 4; side++) {
     const angle = (side * Math.PI) / 2 + (1 - k);
-    g.moveTo(at.x + Math.cos(angle) * (far - 10), at.y + Math.sin(angle) * (far - 10));
-    g.lineTo(at.x + Math.cos(angle) * (far + 16), at.y + Math.sin(angle) * (far + 16));
+    g.moveTo(at.x + Math.cos(angle) * (far - 6), at.y + Math.sin(angle) * (far - 6));
+    g.lineTo(at.x + Math.cos(angle) * (far + 10), at.y + Math.sin(angle) * (far + 10));
   }
-  g.lineWidth = 6;
+  g.lineWidth = 3.5;
   g.lineCap = "round";
   g.strokeStyle = color;
   g.stroke();
@@ -288,7 +311,7 @@ export const ripple = defineAnimation<"search">({
       const step = steps.get(file.path);
       if (step === undefined) continue;
       const k = part(p, 0.06 + step * each, 0.36 + step * each);
-      ring(g, middle(file.view), sizeOf(file) * (1 + 0.9 * easeOut(k)), 6 * (1 - k) * (k > 0 ? 1 : 0), fade(look, alpha));
+      ring(g, middle(file.view), sizeOf(file) * (1 + 0.7 * easeOut(k)), 3.5 * (1 - k) * (k > 0 ? 1 : 0), fade(look, alpha));
     }
     for (const { file, p: own } of visits) {
       target(g, middle(file.view), sizeOf(file), part(own, 0, 0.5) * alpha, fade(look, alpha));
@@ -329,18 +352,18 @@ export const routes = defineAnimation<"search">({
           g.lineTo(at.x + arm, at.y + arm);
           g.moveTo(at.x + arm, at.y - arm);
           g.lineTo(at.x - arm, at.y + arm);
-          g.lineWidth = 6;
+          g.lineWidth = 3.5;
           g.lineCap = "round";
           g.strokeStyle = fade(color, alpha);
           if (arm > 0) g.stroke();
         }
       }
-      ring(g, middle(start.view), sizeOf(start) + 14, 5, fade(look, alpha * part(p, 0, 0.1)));
+      ring(g, middle(start.view), sizeOf(start) + 9, 3, fade(look, alpha * part(p, 0, 0.1)));
     }
     for (const { file } of visits) {
       const k = part(p, 0.52, 0.68);
       target(g, middle(file.view), sizeOf(file), k * alpha, fade(look, alpha));
-      glow(g, middle(file.view), sizeOf(file) * 3.4, look, k * alpha * 0.8);
+      glow(g, middle(file.view), sizeOf(file) * 2.6, look, k * alpha * 0.6);
       label(g, scene, shortName(file.path), file, k * alpha);
     }
     asked(g, shot);
