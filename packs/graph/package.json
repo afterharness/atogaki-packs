@@ -13,7 +13,8 @@
     "animations": {
       "prompt": ["query", "tokens"],
       "read": ["visit", "unfold", "gather"],
-      "search": ["ripple", "routes"]
+      "search": ["ripple", "routes"],
+      "edit": ["sprout", "rewire", "readout", "keystone", "lattice", "converge"]
     }
   }
 }
