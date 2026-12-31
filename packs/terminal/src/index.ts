@@ -1,4 +1,5 @@
 import { definePack } from "@atogaki/stage";
+import * as tools from "./tools.js";
 import * as floats from "./floats.js";
 import * as passes from "./passes.js";
 import { screen } from "./screen.js";
@@ -15,5 +16,8 @@ export default definePack({
     floats.insert, floats.zen,
     floats.ticks, passes.progress, floats.alarm,
     floats.notify, floats.log, passes.push, floats.split, floats.stat,
+    tools.gutter, tools.patchbay, tools.tabRun, tools.traceback,
+    tools.history, tools.palette, tools.loupe, tools.spool,
+    tools.index, tools.journal, tools.duplex, tools.multiplex,
   ],
 });

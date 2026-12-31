@@ -1,6 +1,58 @@
 {
   "bed": { "voice": "cabinet", "gain": 1 },
   "voices": {
+    "snap": { "vary": { "pitch": 0.045, "gain": 0.16 }, "room": 0.04, "layers": [
+      { "wave": "square", "hz": 140, "to": 720, "decay": 0.076, "gain": 0.09 },
+      { "wave": "noise", "attack": 0.002, "decay": 0.04, "gain": 0.17, "filter": { "kind": "band", "hz": 3400, "to": 780, "q": 1.5 } }
+    ] },
+    "shatter": { "vary": { "pitch": 0.045, "gain": 0.16 }, "room": 0.04, "layers": [
+      { "wave": "noise", "attack": 0.002, "decay": 0.18, "gain": 0.44, "filter": { "kind": "band", "hz": 4800, "to": 900, "q": 1.5 } },
+      { "wave": "square", "hz": 460, "to": 92, "decay": 0.2, "gain": 0.12 },
+      { "wave": "noise", "attack": 0.002, "decay": 0.32, "gain": 0.38, "filter": { "kind": "band", "hz": 860, "to": 280, "q": 1.5 }, "tremolo": { "hz": 24, "depth": 0.7 } }
+    ] },
+    "dash": { "vary": { "pitch": 0.045, "gain": 0.16 }, "room": 0.04, "layers": [
+      { "wave": "noise", "attack": 0.01, "decay": 0.09, "gain": 0.32, "filter": { "kind": "band", "hz": 2600, "to": 530, "q": 1.5 } },
+      { "wave": "square", "hz": 680, "to": 140, "decay": 0.07, "gain": 0.065 }
+    ] },
+    "bounce": { "vary": { "pitch": 0.045, "gain": 0.16 }, "room": 0.04, "layers": [
+      { "wave": "square", "hz": 540, "to": 240, "decay": 0.1, "gain": 0.055, "tremolo": { "hz": 13, "depth": 0.7 } },
+      { "wave": "noise", "attack": 0.002, "decay": 0.09, "gain": 0.13, "filter": { "kind": "band", "hz": 1200, "to": 3100, "q": 1.5 }, "tremolo": { "hz": 19, "depth": 0.7 } }
+    ] },
+    "stop": { "vary": { "pitch": 0.045, "gain": 0.16 }, "room": 0.04, "layers": [
+      { "wave": "square", "hz": 260, "to": 154, "decay": 0.065, "gain": 0.09 },
+      { "wave": "noise", "attack": 0.002, "decay": 0.05, "gain": 0.16, "filter": { "kind": "band", "hz": 920, "to": 400, "q": 1.5 } }
+    ] },
+    "confetti": { "vary": { "pitch": 0.045, "gain": 0.16 }, "room": 0.04, "layers": [
+      { "wave": "noise", "attack": 0.02, "decay": 0.52, "gain": 0.21, "filter": { "kind": "band", "hz": 2700, "to": 850, "q": 1.5 }, "tremolo": { "hz": 16, "depth": 0.7 } },
+      { "wave": "square", "hz": 990, "to": 210, "decay": 0.16, "gain": 0.05 },
+      { "wave": "noise", "at": 0.44, "attack": 0.002, "decay": 0.58, "gain": 0.22, "filter": { "kind": "band", "hz": 3500, "to": 1380, "q": 1.5 }, "tremolo": { "hz": 23, "depth": 0.7 } }
+    ] },
+    "pluck": { "vary": { "pitch": 0.045, "gain": 0.16 }, "room": 0.04, "layers": [
+      { "wave": "square", "hz": 410, "to": 1120, "decay": 0.07, "gain": 0.09 },
+      { "wave": "triangle", "hz": 980, "to": 970, "at": 0.052, "decay": 0.175, "gain": 0.095 }
+    ] },
+    "latch": { "vary": { "pitch": 0.045, "gain": 0.16 }, "room": 0.04, "layers": [
+      { "wave": "noise", "attack": 0.002, "decay": 0.03, "gain": 0.24, "filter": { "kind": "band", "hz": 3100, "to": 800, "q": 1.5 } },
+      { "wave": "square", "hz": 146, "to": 120, "decay": 0.05, "gain": 0.075 },
+      { "wave": "square", "hz": 390, "to": 365, "at": 0.052, "decay": 0.08, "gain": 0.055 }
+    ] },
+    "charge": { "vary": { "pitch": 0.045, "gain": 0.16 }, "room": 0.04, "layers": [
+      { "wave": "square", "hz": 140, "to": 770, "decay": 0.14, "gain": 0.09 },
+      { "wave": "noise", "attack": 0.002, "decay": 0.11, "gain": 0.2, "filter": { "kind": "band", "hz": 1300, "to": 4200, "q": 1.5 } },
+      { "wave": "triangle", "hz": 1210, "to": 1200, "at": 0.1, "decay": 0.22, "gain": 0.08 }
+    ] },
+    "shell": { "vary": { "pitch": 0.045, "gain": 0.16 }, "room": 0.04, "layers": [
+      { "wave": "noise", "attack": 0.002, "decay": 0.06, "gain": 0.28, "filter": { "kind": "band", "hz": 4100, "to": 940, "q": 1.5 } },
+      { "wave": "noise", "at": 0.056, "attack": 0.002, "decay": 0.05, "gain": 0.22, "filter": { "kind": "band", "hz": 2900, "to": 1100, "q": 1.5 } }
+    ] },
+    "tunnel": { "vary": { "pitch": 0.045, "gain": 0.16 }, "room": 0.04, "layers": [
+      { "wave": "square", "hz": 550, "to": 100, "decay": 0.22, "gain": 0.084, "tremolo": { "hz": 18, "depth": 0.7 } },
+      { "wave": "triangle", "hz": 128, "to": 410, "at": 0.12, "decay": 0.16, "gain": 0.11 }
+    ] },
+    "button": { "vary": { "pitch": 0.045, "gain": 0.16 }, "room": 0.04, "layers": [
+      { "wave": "noise", "attack": 0.002, "decay": 0.05, "gain": 0.24, "filter": { "kind": "band", "hz": 1870, "to": 720, "q": 1.5 } },
+      { "wave": "square", "hz": 360, "to": 480, "decay": 0.08, "gain": 0.075 }
+    ] },
     "cabinet": { "layers": [
       { "wave": "triangle", "hz": 110, "attack": 1, "decay": 0.4, "gain": 0.012, "tremolo": { "hz": 0.25, "depth": 0.6 } },
       { "wave": "noise", "attack": 1, "decay": 0.4, "gain": 0.03, "filter": { "kind": "low", "hz": 300, "q": 0.6 }, "tremolo": { "hz": 0.17, "depth": 0.5 } }
@@ -134,55 +186,57 @@
   },
   "cues": {
     "prompt": [
-      { "voice": ["blip", "blip-low", "blip-high"], "enter": "ok", "follow": "text", "from": 0, "to": 0.63, "every": 0.085, "gain": 0.75 }
+      { "voice": ["blip", "button", "blip-high"], "enter": "ok", "follow": "text", "from": 0, "to": 0.63, "every": 0.085, "gain": 0.75 }
     ],
     "read": [
       { "voice": "jump", "follow": "paths", "every": 0.14, "gain": 0.8 },
-      { "voice": "coin", "follow": "paths", "into": 0.45, "every": 0.1, "climb": [0, 2, 4, 5, 7, 9, 11, 12], "gain": 0.9 }
+      { "voice": ["coin", "pluck"], "follow": "paths", "into": 0.45, "every": 0.1, "climb": [0, 2, 4, 5, 7, 9, 11, 12], "gain": 0.9 }
     ],
     "search": [
       { "voice": ["blip", "blip-low"], "enter": "ok", "follow": "text", "from": 0, "to": 0.35, "every": 0.07, "gain": 0.6 },
       { "voice": "leap", "follow": "pace", "from": 0.08, "to": 0.92, "into": 0.2, "gain": 0.7 },
-      { "voice": "flap", "from": 0, "to": 1, "stretch": true },
-      { "voice": "find", "follow": "paths", "from": 0.4, "to": 1, "into": 0.2, "climb": [0, 2, 4, 7, 9, 12], "every": 0.09 }
+      { "voice": ["flap", "bounce"], "from": 0, "to": 1, "stretch": true },
+      { "voice": "find", "follow": "paths", "from": 0.4, "to": 1, "into": 0.2, "climb": [0, 2, 4, 7, 9, 12], "every": 0.09 },
+      { "voice": "stop", "when": { "hits": 0 }, "from": 0.6, "gain": 0.62 }
     ],
     "edit": [
       { "voice": "leap", "follow": "pace", "from": 0.08, "to": 0.92, "into": 0.2, "climb": [0, 2, 0, 4], "gain": 0.8 },
-      { "voice": "pow", "follow": "pace", "from": 0.08, "to": 0.92, "into": 0.5, "climb": [0, -2, 3, 1], "gain": 0.7 },
+      { "voice": ["pow", "snap"], "follow": "pace", "from": 0.08, "to": 0.92, "into": 0.5, "climb": [0, -2, 3, 1], "gain": 0.7 },
       { "voice": "fall", "spotlight": true, "from": 0, "to": 0.22, "stretch": true },
-      { "voice": "star", "spotlight": true, "from": 0.22 },
+      { "voice": ["star", "charge"], "spotlight": true, "from": 0.22 },
       { "voice": ["blip", "blip-low", "blip-high"], "spotlight": false, "enter": "brick", "erase": "crumble", "follow": "text", "from": 0.13, "to": 0.83, "every": 0.1, "gain": 0.55 },
       { "voice": ["blip", "blip-low", "blip-high"], "spotlight": true, "enter": "brick", "erase": "crumble", "follow": "text", "from": 0.28, "to": 0.8, "every": 0.1, "gain": 0.55 },
       { "voice": "pickup", "follow": "also", "from": 0.1, "to": 0.6, "climb": [0, 2, 4, 7, 9, 12, 14, 16], "every": 0.08 },
-      { "voice": "ok", "spotlight": false, "from": 0.87, "gain": 0.9 }
+      { "voice": "ok", "spotlight": false, "from": 0.87, "gain": 0.9 },
+      { "voice": "shell", "when": { "created": true }, "from": 0.2, "gain": 0.6 }
     ],
     "run": [
       { "voice": ["blip", "blip-low"], "enter": "ok", "follow": "text", "from": 0, "to": 0.3, "every": 0.07, "gain": 0.6 },
-      { "voice": "load", "when": { "ok": true }, "from": 0.31, "to": 0.4, "stretch": true },
+      { "voice": ["load", "dash"], "when": { "ok": true }, "from": 0.31, "to": 0.4, "stretch": true },
       { "voice": "clear", "when": { "ok": true, "class": ["test", "build", "lint"] }, "from": 0.42 },
       { "voice": "pickup", "when": { "ok": true, "class": ["test", "build", "lint"] }, "follow": "files", "from": 0.44, "to": 0.74, "climb": [0, 4, 7, 12, 16, 19], "every": 0.055, "gain": 0.7 },
       { "voice": "coin", "when": { "ok": true, "class": ["format", "install", "git", "run", "other"] }, "from": 0.42 },
       { "voice": "fall", "when": { "ok": false }, "from": 0.25, "to": 0.45, "stretch": true },
-      { "voice": "boom", "when": { "ok": false }, "from": 0.46, "gain": 0.72 },
+      { "voice": ["boom", "shatter"], "when": { "ok": false }, "from": 0.46, "gain": 0.72 },
       { "voice": "hurt", "when": { "ok": false }, "from": 0.58, "gain": 1.3 }
     ],
     "web": [
       { "voice": "jump", "from": 0.16 },
-      { "voice": "warp", "from": 0.42 },
+      { "voice": ["warp", "tunnel"], "from": 0.42 },
       { "voice": "coin", "from": 0.62 }
     ],
     "commit": [
       { "voice": ["blip", "blip-low"], "enter": "ok", "follow": "text", "from": 0, "to": 0.35, "every": 0.07, "gain": 0.5 },
       { "voice": "hoist", "from": 0.2, "to": 0.57, "stretch": true },
-      { "voice": "save", "from": 0.6 }
+      { "voice": ["save", "latch"], "from": 0.6 }
     ],
     "spawn": [
       { "voice": "jump", "follow": "agents", "from": 0.05, "to": 0.45, "every": 0.05, "gain": 0.8 },
-      { "voice": "join", "follow": "agents", "from": 0.35, "to": 0.75, "climb": [0, 2, 4, 5, 7, 9, 11, 12], "every": 0.05 }
+      { "voice": ["join", "button"], "follow": "agents", "from": 0.35, "to": 0.75, "climb": [0, 2, 4, 5, 7, 9, 11, 12], "every": 0.05 }
     ],
     "end": [
       { "voice": "win", "when": { "ok": true }, "from": 0.14, "gain": 0.8 },
-      { "voice": "fireworks", "when": { "ok": true } },
+      { "voice": ["fireworks", "confetti"], "when": { "ok": true } },
       { "voice": "hurt", "when": { "ok": false }, "from": 0.2, "gain": 1.1 },
       { "voice": "boom", "when": { "ok": false }, "from": 0.12, "gain": 0.6 }
     ]

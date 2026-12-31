@@ -1,4 +1,5 @@
 import { definePack } from "@atogaki/stage";
+import * as bonus from "./bonus.js";
 import { level } from "./level.js";
 import * as moves from "./moves.js";
 import * as tiles from "./tiles.js";
@@ -15,5 +16,8 @@ export default definePack({
     moves.bricks, moves.screen, moves.powerUp, tiles.smash,
     moves.boss, moves.clear,
     moves.pipe, moves.flag, moves.party, moves.finish,
+    bonus.magnet, bonus.shieldBreak, bonus.afterimage, bonus.sonar,
+    bonus.parade, bonus.yoYo, bonus.cartridge, bonus.combo,
+    bonus.saveSlot, bonus.hatchling, bonus.subway, bonus.select,
   ],
 });
