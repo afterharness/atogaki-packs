@@ -1,0 +1,26 @@
+{
+  "name": "graph",
+  "version": "1.0.0",
+  "description": "A living network. Every file is a node, the agent travels along the links between them, and new files sprout from where it was",
+  "author": "AfterHarness",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "atogaki": {
+    "api": 2,
+    "entry": "src/index.ts",
+    "theme": "theme.json",
+    "sounds": "sounds.json",
+    "animations": {
+      "prompt": ["query", "tokens", "genesis"],
+      "read": ["visit", "unfold", "gather"],
+      "search": ["ripple", "routes"],
+      "edit": ["sprout", "rewire", "readout", "keystone", "lattice", "converge", "bloom", "rebuild"],
+      "run": ["propagate", "heartbeat", "cascade", "short-circuit"],
+      "web": ["remote", "handshake"],
+      "commit": ["snapshot", "chain"],
+      "spawn": ["fork", "hive"],
+      "end": ["overview", "constellation"]
+    }
+  }
+}

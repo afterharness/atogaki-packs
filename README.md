@@ -8,6 +8,7 @@ See them all move in the [gallery](https://atogaki.dev/gallery/).
 | --- | --- |
 | [`arcade`](packs/arcade) | A side scrolling game. Files are blocks to hit, edits are obstacles and enemies, and a failing test lets the boss in |
 | [`blueprint`](packs/blueprint) | A floor plan. Every file is a room, filled in line by line with pencil strokes and stamps |
+| [`graph`](packs/graph) | A living network. Every file is a node, the agent travels along the links between them, and new files sprout from where it was |
 | [`terminal`](packs/terminal) | A code editor with a file tree, tabs, and a shell. Subagents get windows of their own |
 
 ## Use one
