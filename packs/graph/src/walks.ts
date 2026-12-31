@@ -29,7 +29,7 @@ export const query = defineAnimation<"prompt">({
     const alpha = (first ? 1 : part(p, 0, 0.12)) * (1 - out);
     g.globalAlpha = alpha;
     if (first) {
-      g.fillStyle = fade(colors.panel, 0.3);
+      g.fillStyle = fade(colors.panel, 0.15);
       g.fillRect(0, 0, frame.width, frame.height);
     }
     const files = scene.files.filter((file) => file.born > 0.5).sort((a, b) => a.index - b.index).slice(0, 8);
@@ -43,7 +43,7 @@ export const query = defineAnimation<"prompt">({
       const from = isBeside
         ? { x: side < 0 ? x : x + wide, y: clamp(to.y, y + 30, y + high - 30) }
         : { x: clamp(to.x + (index % 2 ? 40 : -40), x + 40, x + wide - 40), y: down < 0 ? y : y + high };
-      const k = easeInOut(part(p, 0.12 + index * 0.05, 0.6 + index * 0.05));
+      const k = easeInOut(part(p, 0.3 + index * 0.03, 0.72 + index * 0.03));
       const pull = Math.min(110, Math.hypot(to.x - from.x, to.y - from.y) * 0.5);
       g.beginPath();
       g.moveTo(from.x, from.y);
@@ -93,7 +93,7 @@ export const tokens = defineAnimation<"prompt">({
     const y = first ? (frame.height - high) / 2 : Math.max(46, scene.inset);
     const alpha = (first ? 1 : part(p, 0, 0.12)) * (1 - out);
     g.globalAlpha = alpha;
-    g.fillStyle = fade(colors.panel, first ? 0.6 : 0.9);
+    g.fillStyle = fade(colors.panel, first ? 0.35 : 0.9);
     if (first) g.fillRect(0, 0, frame.width, frame.height);
     else {
       rounded(g, { x, y: y - 10, w: wide, h: high + 20 }, 22);

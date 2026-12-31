@@ -6,6 +6,9 @@ export const RIM = 16;
 /** Radius of a node. Grows ever slower, so that long files stay in the picture. */
 export const radius = (lines: number) => 15 + Math.min(34, 1.7 * Math.sqrt(Math.max(0, lines)));
 
+/** Seconds that a node takes to come out of its parent. */
+const SPROUT = 0.55;
+
 /** How far apart the camera's path is worked out, per second. */
 const RATE = 60;
 
@@ -466,8 +469,21 @@ export class Network implements Course {
   risen(path: string, t: number): number {
     const node = this.nodes.get(path);
     if (!node || node.born > 0) return 1;
-    const from = -0.4 + (node.depth / this.deepest) * Math.max(0.3, this.opening * 0.75);
-    return part(t, from, from + 0.55);
+    const from = this.sprouts(node);
+    return part(t, from, from + SPROUT);
+  }
+
+  /** The light of a node that has just come out during the opening, from 1 down to 0. */
+  waking(path: string, t: number): number {
+    const node = this.nodes.get(path);
+    if (!node || node.born > 0) return 0;
+    const from = this.sprouts(node);
+    return t < from ? 0 : 1 - part(t, from + SPROUT, from + SPROUT + 0.9);
+  }
+
+  /** When a node starts to come out in the opening: the further from the root, the later. */
+  private sprouts(node: Node): number {
+    return -0.4 + (node.depth / this.deepest) * Math.max(0.3, this.opening * 0.55);
   }
 
   /** How far a link has grown at a moment. */

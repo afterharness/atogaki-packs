@@ -110,6 +110,8 @@ function connection(g: Brush, scene: Scene, network: Network, link: Link): void 
   if (link.kind === "import") g.setLineDash([9, 7]);
   stroke(0, reach, 1.6 + 1.1 * known + 1.2 * bad, fade(color, 0.3 + 0.35 * known + 0.3 * bad));
   g.setLineDash([]);
+  const growing = network.waking(link.b, scene.t);
+  if (growing > 0) stroke(0, reach, 1.6 + 3 * growing, fade(colors.agent, 0.8 * growing));
   if (used > 0) {
     stroke(0, reach, 9 * used, fade(colors.agent, 0.16 * used));
     stroke(0, reach, 1.6 + 2.4 * used, fade(mix(colors.agent, colors.bad, bad), 0.75 * used));
@@ -138,6 +140,10 @@ function node(g: Brush, scene: Scene, network: Network, file: FileState): void {
   const own = mix(paint(scene, file), colors.bad, 0.85 * file.bad);
   const corners = CORNERS[file.group % CORNERS.length] as number;
   const hot = file.touch === "edit" ? colors.good : colors.look;
+  // A node that comes out glows, and so does the shoot it comes out on.
+  const fresh = grown < 1 ? 1 - 0.4 * grown : network.waking(file.path, t);
+  // In a crowd the lights add up, so each gives less.
+  if (fresh > 0) glow(g, at, r * 2.6 + 14, file.created ? colors.good : colors.agent, fresh * (file.created ? 1 : clamp(4 / Math.sqrt(scene.files.length), 0.35, 0.85)));
   if (file.heat > 0.02) glow(g, at, r * 3.2, hot, 0.75 * file.heat);
   if (file.bad > 0.02) glow(g, at, r * 3, colors.bad, file.bad * (0.6 + 0.25 * Math.sin(t * 9)));
 
@@ -167,7 +173,7 @@ function node(g: Brush, scene: Scene, network: Network, file: FileState): void {
   g.fill();
   g.lineJoin = "round";
   g.lineWidth = 2 + 1.6 * known + 1.5 * file.heat;
-  g.strokeStyle = mix(mix(scenery.line, scenery.sky, 0.25), mix(own, "#ffffff", 0.3 * file.heat), 0.2 + 0.8 * known);
+  g.strokeStyle = mix(mix(scenery.line, scenery.sky, 0.25), mix(own, "#ffffff", 0.3 * file.heat), Math.max(0.2 + 0.8 * known, fresh));
   g.stroke();
   // The core fills up as the file gets known.
   g.beginPath();
