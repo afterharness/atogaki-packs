@@ -1,4 +1,4 @@
-import { clamp, codeBeside, defineAnimation, easeBack, easeInOut, easeOut, fade, middle, part, pulse, shortName, streamed, tag, tail, terminal, wrap, write, type Box, type Brush, type Scene, type Shot } from "@atogaki/stage";
+import { clamp, codeBeside, defineAnimation, easeBack, easeInOut, easeOut, fade, middle, part, pulse, safeArea, safeBottom, shortName, streamed, tag, tail, terminal, wrap, write, type Box, type Brush, type Scene, type Shot } from "@atogaki/stage";
 import { editing, reading } from "./buffer.js";
 import { written } from "./screen.js";
 import { ROW } from "./tree.js";
@@ -7,10 +7,10 @@ import { keyboard, keyboardSize } from "./keyboard.js";
 
 /** A box in the middle of the frame, or in the middle of the editor at home. */
 export function centered(scene: Scene, w: number, h: number): Box {
-  const { width, height } = scene.frame;
-  const room = atHome(scene) && width > height ? panes(scene.frame, scene.crew).editor : { x: 0, y: 0, w: width, h: height };
-  const wide = Math.min(w, room.w - 60);
-  return { x: room.x + (room.w - wide) / 2, y: clamp(room.y + (room.h - h) / 2, 70, height - h - 70), w: wide, h };
+  const { width, height, safe } = scene.frame;
+  const room = atHome(scene) && width > height ? panes(scene.frame, scene.crew).editor : safe;
+  const wide = Math.min(w, room.w - (width < height ? 0 : 60));
+  return { x: room.x + (room.w - wide) / 2, y: clamp(room.y + (room.h - h) / 2, safe.y + 70, safeBottom(scene.frame, 0) - h - 70), w: wide, h };
 }
 
 /** The prompt streams into an input box. */
@@ -21,10 +21,10 @@ export const ask = defineAnimation<"prompt">({
     const { colors } = theme;
     const first = scene.steps[0]?.step.data === data;
     const size = frame.width > frame.height ? (first ? 42 : 34) : 32;
-    const w = Math.min(frame.width - 80, first ? 1440 : 1200);
+    const w = Math.min(safeArea(frame, 40).w, first ? 1440 : 1200);
     const lines = wrap(data.text, Math.floor((w - size * 3.6) / (size * 0.6)));
     const h = lines.length * size * 1.55 + size * 1.5 + (data.commit ? size * 1.3 : 0);
-    const box = { x: (frame.width - w) / 2, y: (frame.height - h) / 2, w, h };
+    const box = { x: (frame.width - w) / 2, y: frame.safe.y + (frame.safe.h - h) / 2, w, h };
     // The first prompt is there from the first frame, which is also the video's cover.
     const open = first ? 1 : p;
     dim(g, scene, (first ? 0.72 : 0.55) * part(open, 0, 0.12) * (1 - out));
@@ -161,10 +161,10 @@ export const zen = defineAnimation<"edit">({
   needs: ["lines"],
   draw(g, shot) {
     const { data, p, out, scene, theme, frame } = shot;
-    const w = Math.min(frame.width - 80, 1560);
+    const w = Math.min(safeArea(frame, 40).w, 1560);
     const keys = keyboardSize(frame.width > frame.height);
-    const h = clamp((data.lines.length + 2) * 72 + 80, 300, frame.height - keys.h - 110);
-    const top = (frame.height - h - keys.h - 30) / 2;
+    const h = clamp((data.lines.length + 2) * 72 + 80, 300, frame.safe.h - keys.h - 110);
+    const top = frame.safe.y + (frame.safe.h - h - keys.h - 30) / 2;
     const box = { x: (frame.width - w) / 2, y: top, w, h };
     dim(g, scene, 0.8 * part(p, 0, 0.12) * (1 - out));
     pop(g, box, p, out, () => {
@@ -226,7 +226,7 @@ export const alarm = defineAnimation<"run">({
   draw(g, shot) {
     const { scene, theme, p, out, frame } = shot;
     const strength = part(p, 0.42, 0.48) * (1 - 0.55 * part(p, 0.55, 1)) * (1 - out);
-    const red = g.createRadialGradient(frame.width / 2, frame.height / 2, frame.height * 0.45, frame.width / 2, frame.height / 2, frame.width * 0.62);
+    const red = g.createRadialGradient(frame.width / 2, frame.height / 2, Math.min(frame.width, frame.height) * 0.45, frame.width / 2, frame.height / 2, Math.max(frame.width, frame.height) * 0.62);
     red.addColorStop(0, fade(theme.colors.bad, 0));
     red.addColorStop(1, fade(theme.colors.bad, 0.42 * strength));
     g.fillStyle = red;
@@ -247,7 +247,7 @@ export const notify = defineAnimation<"web">({
     const text = `${data.method} ${crop(data.host, 34)}`;
     const code = data.status === null ? "" : String(data.status);
     const w = (text.length + code.length + 6) * size * 0.6 + 40;
-    const box = { x: frame.width - (w + 36) * easeOut(part(p, 0, 0.2)) * (1 - easeInOut(out)), y: 84, w, h: 92 };
+    const box = { x: frame.width - (w + Math.max(36, frame.safe.x)) * easeOut(part(p, 0, 0.2)) * (1 - easeInOut(out)), y: frame.safe.y + 84, w, h: 92 };
     const bad = data.status !== null && data.status >= 400;
     const color = p > 0.5 && code ? (bad ? colors.bad : colors.good) : colors.look;
     float(g, scene, box, color);
@@ -297,14 +297,15 @@ export const split = defineAnimation<"spawn">({
     const total = data.agents.length;
     const across = frame.width > frame.height ? Math.min(total, 4) : Math.min(total, 2);
     const down = Math.ceil(total / across);
-    const [w, h] = [Math.min(480, (frame.width - 80) / across), 170];
+    const [w, h] = [Math.min(480, safeArea(frame, 40).w / across), 170];
     const left = (frame.width - w * across) / 2;
+    const center = frame.safe.y + frame.safe.h / 2;
     dim(g, scene, 0.55 * part(p, 0, 0.15) * (1 - out));
     for (const [index, agent] of data.agents.entries()) {
-      const target = { x: left + (index % across) * w + 10, y: frame.height / 2 - (down * h) / 2 + Math.floor(index / across) * h + 10 };
+      const target = { x: left + (index % across) * w + 10, y: center - (down * h) / 2 + Math.floor(index / across) * h + 10 };
       const k = easeOut(part(p, 0.1 + index * 0.06, 0.45 + index * 0.06));
       // All panes start out as one, in the middle.
-      const box = { x: frame.width / 2 - w / 2 + 10 + (target.x - frame.width / 2 + w / 2 - 10) * k, y: frame.height / 2 - h / 2 + 10 + (target.y - frame.height / 2 + h / 2 - 10) * k, w: w - 20, h: h - 20 };
+      const box = { x: frame.width / 2 - w / 2 + 10 + (target.x - frame.width / 2 + w / 2 - 10) * k, y: center - h / 2 + 10 + (target.y - center + h / 2 - 10) * k, w: w - 20, h: h - 20 };
       g.save();
       g.globalAlpha = part(k, 0, 0.2) * (1 - out);
       const color = colors.files[index % colors.files.length] as string;
@@ -335,11 +336,11 @@ export const stat = defineAnimation<"end">({
     const wide = frame.width > frame.height;
     const size = wide ? 28 : 24;
     const row = size * 1.7;
-    const w = Math.min(frame.width - 80, 1300);
+    const w = Math.min(safeArea(frame, 40).w, 1300);
     const h = files.length * row + size * 3.6;
-    const box = { x: (frame.width - w) / 2, y: (frame.height - h) / 2, w, h };
+    const box = { x: (frame.width - w) / 2, y: frame.safe.y + (frame.safe.h - h) / 2, w, h };
     const most = Math.max(1, ...files.map((file) => file.added + file.removed));
-    const names = wide ? 44 : 26;
+    const names = wide ? 44 : frame.width < frame.height ? 24 : 26;
     const from = box.x + 32 + names * size * 0.6;
     const room = box.x + box.w - 32 - from - 5 * size * 0.6;
     const color = data.ok ? colors.good : colors.bad;

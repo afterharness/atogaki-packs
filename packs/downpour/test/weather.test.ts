@@ -20,7 +20,7 @@ const crowd: Storyboard = { ...samples.full, repo: Array.from({ length: 66 }, (_
 const heap: Storyboard = { ...samples.tiny, repo: Array.from({ length: 48 }, (_, index) => ({ path: `src/file${index}.ts`, lines: 100 })) };
 
 const boards = { ...samples, crowd, heap };
-const sizes = ["16:9", "1:1"] as const;
+const sizes = ["16:9", "1:1", "9:16"] as const;
 const films = Object.entries(boards).flatMap(([name, board]) => sizes.map((size) => [name, size, board] as const));
 
 describe("the shore", () => {

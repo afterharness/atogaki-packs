@@ -208,7 +208,7 @@ export const keystone = defineAnimation<"edit">({
       g.strokeStyle = fade(circle === 1 ? colors.good : colors.agent, alpha);
       g.stroke();
     }
-    const style = { wide: frame.width * (frame.width > frame.height ? 0.42 : 0.82), high: frame.height * 0.6, least: 24, most: 34, title: summary(file.path, data) };
+    const style = { wide: frame.width * (frame.width > frame.height ? 0.42 : 0.82), high: frame.safe.h * (frame.width < frame.height ? 0.44 : 0.6), least: 24, most: 34, title: summary(file.path, data) };
     const show = easeOut(part(p, 0.1, 0.24));
     if (show <= 0) return;
     const wide = frame.width > frame.height;

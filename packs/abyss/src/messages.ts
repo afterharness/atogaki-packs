@@ -21,7 +21,7 @@ function set(g: Brush, { data, age, scene, frame, theme }: Shot<"prompt">): { fi
   const isWide = frame.width > frame.height;
   const long = data.text.length;
   const size = first ? Math.round((long < 60 ? 68 : long < 130 ? 58 : long < 220 ? 46 : 38) * (isWide ? 1 : 0.84)) : 34;
-  const wide = frame.width * (first ? (isWide ? 0.62 : 0.84) : isWide ? 0.5 : 0.8);
+  const wide = Math.min(frame.safe.w, frame.width * (first ? (isWide ? 0.62 : 0.84) : isWide ? 0.5 : 0.8));
   const style = { size, color: theme.colors.onPanel, weight: first ? 800 : 500, font: theme.fonts.display } as const;
   const lines = wrap(data.text, Math.floor(wide / (size * 0.55)));
   const row = size * 1.34;

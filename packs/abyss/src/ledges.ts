@@ -101,8 +101,8 @@ const widthOf = (row: Shelf[]) => row.reduce((sum, { wide }) => sum + wide, 0) +
 const heightOfRow = (row: Shelf[]) => Math.max(...row.map(({ high }) => high));
 
 /** How large a reef of these rows would be on screen. */
-function fits(rows: Shelf[][], { width, height }: Frame): number {
-  return Math.min((width * WIDE) / Math.max(...rows.map(widthOf)), (height - ABOVE - BELOW) / rows.reduce((sum, row) => sum + heightOfRow(row) + FACE, 0));
+function fits(rows: Shelf[][], { width, safe }: Frame): number {
+  return Math.min((width * WIDE) / Math.max(...rows.map(widthOf)), (safe.h - ABOVE - BELOW) / rows.reduce((sum, row) => sum + heightOfRow(row) + FACE, 0));
 }
 
 /** Points on each side of an edge, before the flat part begins. */

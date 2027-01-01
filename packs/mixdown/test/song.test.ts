@@ -7,7 +7,7 @@ import type { Song } from "../src/song.js";
 import { loudness, motifOf } from "../src/wave.js";
 
 const world = mixdown.world as World;
-const make = (board: Storyboard, size: "16:9" | "1:1" = "16:9") => {
+const make = (board: Storyboard, size: "16:9" | "1:1" | "9:16" = "16:9") => {
   const film = new Film({ size, theme: dawn, board }, world);
   return { film, song: film.at(0).course as Song };
 };
@@ -18,7 +18,7 @@ const crowd: Storyboard = {
   repo: Array.from({ length: 66 }, (_, index) => ({ path: `lib/part${index % 9}/file${index}.ts`, lines: 20 + ((index * 67) % 600) })),
 };
 
-const films = Object.entries({ ...sampleBoards("mixdown"), crowd }).flatMap(([name, board]) => (["16:9", "1:1"] as const).map((size) => [`${name}, ${size}`, board, size] as const));
+const films = Object.entries({ ...sampleBoards("mixdown"), crowd }).flatMap(([name, board]) => (["16:9", "1:1", "9:16"] as const).map((size) => [`${name}, ${size}`, board, size] as const));
 
 /** Moments of a film, a tenth of a second apart. */
 const moments = ({ duration }: Film): number[] => Array.from({ length: Math.ceil(duration * 10) }, (_, index) => index / 10);

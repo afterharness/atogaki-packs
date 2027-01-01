@@ -1,4 +1,4 @@
-import { clamp, defineAnimation, easeInOut, easeOut, fade, mix, part, pulse, ring, type Brush, type Point, type Scene, type Shot } from "@atogaki/stage";
+import { clamp, defineAnimation, easeInOut, easeOut, fade, mix, part, pulse, ring, safeBottom, type Brush, type Point, type Scene, type Shot } from "@atogaki/stage";
 import { VERDICT } from "./clock.js";
 import { around, clearOfNames, command, isCrowded, line, noise, onScreen, pop, wheelOn } from "./kit.js";
 import { button, disc, groove, ruby, tones } from "./metal.js";
@@ -119,7 +119,7 @@ export const crack = defineAnimation<"run">({
     const show = pop(part(p, 0.04, 0.22)) * (1 - easeInOut(out));
     if (show > 0) {
       const r = clamp(Math.min(frame.width, frame.height) * 0.088, 80, 110) * show * (isCrowded(shot) ? 0.6 : 1);
-      const at = { x: clamp(from.x, r + 60, frame.width - r - 60), y: clamp(from.y, Math.max(scene.inset, 40) + r + 20, frame.height * 0.72 - r) };
+      const at = { x: clamp(from.x, r + 60, frame.width - r - 60), y: clamp(from.y, Math.max(scene.inset, 40) + r + 20, frame.safe.y + frame.safe.h * 0.72 - r) };
       const stone = mix(mix(bad, theme.colors.look, 0.14), BLACK, 0.45);
       const load = part(p, 0.16, VERDICT);
       const broken = part(p, VERDICT, 1);
@@ -224,7 +224,7 @@ export const swing = defineAnimation<"run">({
     if (near > 0 && out < 1) {
       const r = small + (Math.max(small * 1.15, Math.min(frame.width, frame.height) * 0.16) - small) * near;
       const room = r * 1.32;
-      const goal = { x: clamp(home.x, room + 30, frame.width - room - 30), y: clamp(home.y, Math.max(30, scene.inset) + room, frame.height - 190 - room) };
+      const goal = { x: clamp(home.x, room + 30, frame.width - room - 30), y: clamp(home.y, Math.max(30, scene.inset) + room, safeBottom(frame, 0) - 190 - room) };
       const at = { x: home.x + (goal.x - home.x) * near, y: home.y + (goal.y - home.y) * near };
       const since = Math.max(0, age - seconds * VERDICT);
       // Far enough apart to be seen, and growing, as it does when a watch is wound.

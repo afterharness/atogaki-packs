@@ -1,4 +1,4 @@
-import { clamp, defineAnimation, easeInOut, easeOut, fade, measure, mix, part, pulse, ring, tag, type Brush, type Point, type Scene, type Shot, type TextStyle } from "@atogaki/stage";
+import { clamp, defineAnimation, easeInOut, easeOut, fade, measure, mix, part, pulse, ring, safeBottom, tag, type Brush, type Point, type Scene, type Shot, type TextStyle } from "@atogaki/stage";
 import { around, changedFiles, clearOfNames, engrave, hand, line, onScreen, pop, wheelOn, type Shown } from "./kit.js";
 import { bevel, button, cast, disc, jewel, ruby, screw, tones } from "./metal.js";
 import { movementOf } from "./movement.js";
@@ -32,7 +32,7 @@ export const stem = defineAnimation<"web">({
     const edge = way > 0 ? frame.width : 0;
     // The crown stays in view, with its name on the inner side of it.
     const end = from.x + (edge - way * 92 - from.x) * slide;
-    const y = clamp(from.y, Math.max(scene.inset, 40) + 110, frame.height - 190);
+    const y = clamp(from.y, Math.max(scene.inset, 40) + 110, safeBottom(frame, 0) - 190);
     const bright = mix(steel, WHITE, 0.45);
     const turn = (part(p, 0.34, 0.5) - part(p, 0.5, 0.62) * 0.5) * 5;
     const rod = new Path2D();
@@ -174,15 +174,16 @@ function inscription(g: Brush, { data, p, out, scene, frame, theme }: Shot<"comm
   const gold = gilt(scene);
   const show = easeOut(part(p, 0, 0.14)) * (1 - easeInOut(out));
   if (show <= 0) return;
+  const room = Math.min(frame.width - 260, frame.safe.w - 124);
   let size = 46;
   const style = (): Omit<TextStyle, "color"> => ({ size, weight: 800, font: theme.fonts.display });
   const wide = () => measure(g, scene, data.subject, { ...style(), color: gold });
-  while (size > 26 && wide() > frame.width - 260) size -= 2;
+  while (size > 26 && wide() > room) size -= 2;
   let text = data.subject;
-  while (text.length > 8 && measure(g, scene, `${text}…`, { ...style(), color: gold }) > frame.width - 260) text = text.slice(0, -1);
+  while (text.length > 8 && measure(g, scene, `${text}…`, { ...style(), color: gold }) > room) text = text.slice(0, -1);
   if (text !== data.subject) text = `${text.trimEnd()}…`;
   const w = measure(g, scene, text, { ...style(), color: gold }) + 124;
-  const box = { x: (frame.width - w) / 2, y: frame.height - 46 - 78 + 130 * (1 - show), w, h: 78 };
+  const box = { x: (frame.width - w) / 2, y: safeBottom(frame, 46) - 78 + 130 * (1 - show), w, h: 78 };
   const path = new Path2D();
   path.roundRect(box.x, box.y, box.w, box.h, 12);
   cast(g, path, 11, 0.4);
@@ -347,12 +348,12 @@ export const rubies = defineAnimation<"commit">({
 
 /** Where the names of new subagents go: around the axis, in two columns if there are many. */
 function posts(scene: Scene, axis: Point, count: number): Point[] {
-  const { width, height } = scene.frame;
+  const { width, height, safe } = scene.frame;
   const isWide = width > height;
   const top = Math.max(scene.inset, 40) + 60;
-  const bottom = height - 110;
+  const bottom = safeBottom(scene.frame, 0) - 110;
   if (count <= 3) {
-    const reach = { x: width * (isWide ? 0.25 : 0.27), y: height * 0.27 };
+    const reach = { x: width * (isWide ? 0.25 : 0.27), y: safe.h * 0.27 };
     const angles = count === 1 ? [-0.6] : count === 2 ? [Math.PI, 0] : [Math.PI + 0.25, -Math.PI / 2 + 0.01, -0.25];
     return angles.map((angle) => ({ x: clamp(axis.x + Math.cos(angle) * reach.x, 210, width - 210), y: clamp(axis.y + Math.sin(angle) * reach.y, top, bottom) }));
   }

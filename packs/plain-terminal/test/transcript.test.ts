@@ -8,7 +8,7 @@ import { piecesOf } from "../src/openings.js";
 import type { Transcript } from "../src/transcript.js";
 
 const world = plain.world as World;
-const sizes = ["16:9", "1:1"] as const;
+const sizes = ["16:9", "1:1", "9:16"] as const;
 const make = (board: Storyboard, size: (typeof sizes)[number] = "16:9") => {
   const film = new Film({ size, theme: dawn, board }, world);
   return { film, script: film.at(0).course as Transcript };

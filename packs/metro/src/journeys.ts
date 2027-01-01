@@ -1,4 +1,4 @@
-import { clamp, defineAnimation, easeInOut, easeOut, measure, mix, part, pulse, shortName, write, type Brush, type FileState, type Point, type Scene, type Shot } from "@atogaki/stage";
+import { clamp, defineAnimation, easeInOut, easeOut, measure, mix, part, pulse, safeBottom, shortName, write, type Brush, type FileState, type Point, type Scene, type Shot } from "@atogaki/stage";
 import { linesOf, rangeOf } from "./extent.js";
 import { rounded, Track } from "./geometry.js";
 import { besideCode, colorOf, isShared, line, onMap, onScreen, pop, route, serviceOf, sign, stationOf, stopOf } from "./kit.js";
@@ -104,9 +104,9 @@ export const stripMap = defineAnimation<"read">({
     const isWide = frame.width > frame.height;
     const show = easeOut(part(p, 0, 0.1)) * (1 - out);
     const room = Math.min(visits.length, isWide ? 6 : 4);
-    const gap = Math.min(isWide ? 260 : 244, (frame.width - 80) / room);
+    const gap = Math.min(isWide ? 260 : 244, Math.min(frame.width - 80, frame.safe.w) / room);
     const [w, h] = [Math.max(room * gap, 420), 148];
-    const box = { x: (frame.width - w) / 2, y: frame.height - 46 - h + (1 - show) * 60, w, h };
+    const box = { x: (frame.width - w) / 2, y: safeBottom(frame, 46) - h + (1 - show) * 60, w, h };
     const moved = movedOn(visits, room);
     const spot = (nth: number) => box.x + w / 2 + (nth + 0.5 - moved - room / 2) * gap;
     const rail = box.y + 52;
@@ -146,7 +146,7 @@ export const punch = defineAnimation<"read">({
     const inks = inksOf(scene);
     const isWide = frame.width > frame.height;
     const room = isWide ? 6 : 3;
-    const [w, h] = [Math.min(286, (frame.width - 70 - (room - 1) * 16) / room), 112];
+    const [w, h] = [Math.min(286, (Math.min(frame.width - 70, frame.safe.w) - (room - 1) * 16) / room), 112];
     const shown = Math.min(room, visits.length);
     const moved = movedOn(visits, room);
     const left = (frame.width - shown * w - (shown - 1) * 16) / 2;
@@ -155,7 +155,7 @@ export const punch = defineAnimation<"read">({
       const place = index - moved;
       const alpha = clamp(k) * (1 - out) * clamp(place + 1);
       if (alpha <= 0) continue;
-      const box = { x: left + place * (w + 16), y: frame.height - 54 - h + (1 - k) * 90, w, h };
+      const box = { x: left + place * (w + 16), y: safeBottom(frame, 54) - h + (1 - k) * 90, w, h };
       const own = colorOf(scene, file);
       const style = { size: 27, weight: 800, font: fonts.display, color: colors.panel } as const;
       g.save();
@@ -357,7 +357,7 @@ export const farTerminal = defineAnimation<"web">({
     const side = agent.x > frame.width / 2 ? -1 : 1;
     // The foot of the frame is free of names, unless it is needed for what other agents do.
     const isLow = !isShared(scene);
-    const end = isLow ? { x: frame.width / 2 + side * frame.width * (isWide ? 0.1 : 0.03), y: frame.height - 92 } : { x: frame.width / 2 + side * frame.width * (isWide ? 0.36 : 0.3), y: Math.max(scene.inset + 84, frame.height * 0.14) };
+    const end = isLow ? { x: frame.width / 2 + side * frame.width * (isWide ? 0.1 : 0.03), y: safeBottom(frame, 0) - 92 } : { x: frame.width / 2 + side * frame.width * (isWide ? 0.36 : 0.3), y: Math.max(scene.inset + 84, frame.height * 0.14) };
     const rise = Math.abs(agent.y - end.y);
     const turn = { x: agent.x + side * rise, y: end.y };
     // Diagonally to the height of the terminal and then straight on, or the other way around where there is no room for that.

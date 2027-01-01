@@ -86,7 +86,7 @@ function grain(g: Brush, scene: Scene, movement: Movement): void {
   g.stroke(edges);
 }
 
-/** How clearly what is written on the plate shows, as code in a square frame lies over some of it. */
+/** How clearly what is written on the plate shows, as code in a square or upright frame lies over some of it. */
 export function inSight(scene: Scene, movement: Movement, y: number): number {
   const { from, strength } = movement.covered(scene.t);
   return 1 - strength * clamp((((y - scene.camera.y) * scene.camera.zoom + scene.frame.height / 2) - from) / 24 + 1);

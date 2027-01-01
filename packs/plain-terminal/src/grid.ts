@@ -17,6 +17,9 @@ export type Step = Scene["steps"][number]["step"];
 export interface Grid {
   width: number;
   height: number;
+  /** Upper and lower end of the part of the frame in which everything can be seen. Older lines go on above it. */
+  head: number;
+  foot: number;
   /** Text size and the height of a line. */
   size: number;
   row: number;
@@ -29,17 +32,23 @@ export interface Grid {
   cols: number;
   /** Room above the first line of a page. */
   top: number;
+  /** Room above the lines that stay at the top while a team is at work. */
+  pin: number;
   /** Where the line at work comes to rest: low enough to show what led to it. */
   rest: number;
   /** The smallest text for long code and large repos. */
   least: number;
 }
 
-export function gridOf({ width, height }: Frame): Grid {
+export function gridOf({ width, height, safe }: Frame): Grid {
   const wide = width > height;
-  const [size, row, cols] = wide ? [36, 56, 70] : [32, 50, 47];
-  const left = wide ? 216 : 112;
-  return { width, height, size, row, cols, left, right: left + cols * size * CHAR, sign: left - size * (wide ? 1.5 : 1.42), top: wide ? 92 : 84, rest: height * 0.8, least: wide ? 26 : 24 };
+  const tall = width < height;
+  const [size, row, cols] = wide ? [36, 56, 70] : [32, 50, tall ? 42 : 47];
+  const left = wide ? 216 : tall ? 160 : 112;
+  return {
+    width, height, head: safe.y, foot: safe.y + safe.h, size, row, cols, left, right: left + cols * size * CHAR, sign: left - size * (wide ? 1.5 : 1.42),
+    top: wide ? 92 : tall ? safe.y + 16 : 84, pin: tall ? safe.y + 8 : 30, rest: safe.y + safe.h * 0.8, least: wide ? 26 : tall ? 21 : 24,
+  };
 }
 
 /** Shades between the ground and the text. The ground comes from the panel, so that text is readable in every theme, and gets a little lighter as the work goes on. */

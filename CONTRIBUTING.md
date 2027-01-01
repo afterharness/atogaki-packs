@@ -43,7 +43,7 @@ GitHub builds the archive of every pack that you changed, installs it, and runs 
 Then a maintainer reviews it. A test cannot tell whether a pack is good, so this is what we look at:
 
 - Can you tell what the agent is doing, without knowing the pack?
-- Does it work in both frame shapes, in a very short film, and with all text hidden?
+- Does it work in all three frame shapes, in a very short film, and with all text hidden?
 - Is it different from the packs that are here?
 - Is the code only there to draw?
 

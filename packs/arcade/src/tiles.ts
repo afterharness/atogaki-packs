@@ -39,7 +39,7 @@ export const puzzle = defineAnimation<"prompt">({
     const wide = frame.width > frame.height;
     const size = first ? (wide ? 84 : 78) : 58;
     const [columns, rows] = [first ? (wide ? 16 : 11) : wide ? 18 : 14, first ? 4 : 1];
-    const [left, floor] = [(frame.width - columns * size) / 2, first ? frame.height * 0.17 + rows * size : Math.max(60, scene.inset) + size];
+    const [left, floor] = [(frame.width - columns * size) / 2, first ? frame.safe.y + frame.safe.h * 0.17 + rows * size : Math.max(60, scene.inset) + size];
     const palette = paints(theme);
     if (first) {
       g.fillStyle = fade(colors.panel, 0.45 * (1 - out));
@@ -101,7 +101,7 @@ export const smash = defineAnimation<"edit">({
     const seed = Math.floor(rng() * 10000);
     const wide = frame.width > frame.height;
     const size = wide ? 290 : 230;
-    const at = { x: frame.width * (wide ? 0.62 : 0.5), y: frame.height * (levelOf(scene) ? 0.36 : 0.45) + (wide ? 0 : 30) };
+    const at = { x: frame.width * (wide ? 0.62 : 0.5), y: frame.safe.y + frame.safe.h * (levelOf(scene) ? 0.36 : 0.45) + (wide ? 0 : 30) };
     const heart = { x: agent.x, y: agent.y - 60 };
     g.fillStyle = fade(colors.panel, 0.35 * part(p, 0, 0.12) * alpha);
     g.fillRect(0, 0, frame.width, frame.height);

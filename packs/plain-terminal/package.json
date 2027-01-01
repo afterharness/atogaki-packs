@@ -1,13 +1,13 @@
 {
   "name": "plain-terminal",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "A bare shell and nothing else. Everything the agent reads, writes, and runs is printed into one long transcript, and stays there",
   "author": "AfterHarness",
   "license": "MIT",
   "private": true,
   "type": "module",
   "atogaki": {
-    "api": 2,
+    "api": 3,
     "entry": "src/index.ts",
     "theme": "theme.json",
     "sounds": "sounds.json",

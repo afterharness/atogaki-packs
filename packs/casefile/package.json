@@ -1,13 +1,13 @@
 {
   "name": "casefile",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "A corkboard under a lamp, at night. Every file is a sheet pinned to it, the agent winds red string from clue to clue, and in the end the case is solved",
   "author": "AfterHarness",
   "license": "MIT",
   "private": true,
   "type": "module",
   "atogaki": {
-    "api": 2,
+    "api": 3,
     "entry": "src/index.ts",
     "theme": "theme.json",
     "sounds": "sounds.json",

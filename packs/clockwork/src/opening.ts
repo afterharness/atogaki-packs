@@ -151,7 +151,7 @@ function openCase(g: Brush, scene: Scene, open: number, face: (at: Point, r: num
   const enter = easeInOut(part(open, 0.34, 1));
   const size = 1 + 3.2 * enter ** 1.4;
   const at = { x: width / 2, y: height * 0.44 + (height * 0.06) * enter };
-  const r = height * 0.385 * size;
+  const r = Math.min(width, height) * 0.385 * size;
   g.save();
   g.globalAlpha *= 1 - part(open, 0.93, 1);
   bench(g, scene, at, r * 0.96);
@@ -258,7 +258,7 @@ export const graverPlate = defineAnimation<"prompt">({
     const { blue } = metals(scene);
     const gold = caseGold(scene);
     const isWide = frame.width > frame.height;
-    const text = layText(g, scene, data.text, first ? { w: frame.width * (isWide ? 0.56 : 0.72), h: 440 } : { w: frame.width * 0.54, h: 150 }, first ? 78 : 42, first ? 34 : 26);
+    const text = layText(g, scene, data.text, first ? { w: Math.min(frame.width * (isWide ? 0.56 : 0.72), frame.safe.w - 184), h: 440 } : { w: frame.width * 0.54, h: 150 }, first ? 78 : 42, first ? 34 : 26);
     const head = data.commit ? 44 : 0;
     const corner = first ? 46 : 24;
     const w = Math.max(...text.lines.map((item) => measure(g, scene, item, text.style)), first ? 380 : 200) + corner * 4;

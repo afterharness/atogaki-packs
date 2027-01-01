@@ -1,4 +1,4 @@
-import { defineAnimation, easeInOut, easeOut, fade, measure, mix, part, write, type Brush, type Point, type Shot } from "@atogaki/stage";
+import { defineAnimation, easeInOut, easeOut, fade, measure, mix, part, safeBottom, write, type Brush, type Point, type Shot } from "@atogaki/stage";
 import { disc, line, paint, plate } from "./hardware.js";
 import { changes, ownColor, songOf, tapeOf } from "./kit.js";
 import { PLAYED, REWOUND, type Song } from "./song.js";
@@ -16,7 +16,7 @@ function place(g: Brush, { data, scene, theme, frame }: Numbers) {
   const [files, lines] = [data.files.toLocaleString("en-US"), changes(data)];
   const [icon, gap] = [size * 0.95, size * 1.1];
   const w = icon + size * 0.45 + measure(g, scene, files, style) + gap + measure(g, scene, lines, style);
-  return { x: frame.width / 2 - w / 2, y: window ? window.y + window.h - 54 : frame.height - 62, w, size, style, files, lines, icon, window };
+  return { x: frame.width / 2 - w / 2, y: window ? window.y + window.h - 54 : safeBottom(frame, 62), w, size, style, files, lines, icon, window };
 }
 
 /** The numbers of the session. The sign in front of the number of files is a few tracks. */

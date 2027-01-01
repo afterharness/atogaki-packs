@@ -1,4 +1,4 @@
-import { clamp, defineAnimation, easeInOut, easeOut, fade, glyph, middle, mix, part, pulse, type Brush, type FileState, type Point, type Scene, type Shot } from "@atogaki/stage";
+import { clamp, defineAnimation, easeInOut, easeOut, fade, glyph, middle, mix, part, pulse, safeBottom, type Brush, type FileState, type Point, type Scene, type Shot } from "@atogaki/stage";
 import { picture } from "./cards.js";
 import { between, label, pop, summary } from "./kit.js";
 import { noise, onPaper, pin, sheet, tape, tonesOf } from "./material.js";
@@ -18,7 +18,7 @@ function counted(g: Brush, { scene, data, p, out }: Shot<"edit">, file: FileStat
 /** Keeps something of a size in view, and clear of what is at the top of the frame. */
 const inView = ({ frame, inset }: Scene, at: Point, w: number, h: number): Point => ({
   x: clamp(at.x, w / 2 + 40, frame.width - w / 2 - 40),
-  y: clamp(at.y, Math.max(40, inset) + h / 2, frame.height - h / 2 - 120),
+  y: clamp(at.y, Math.max(40, inset) + h / 2, safeBottom(frame, 0) - h / 2 - 120),
 });
 
 /** A photograph that was torn up is put together again, piece by piece, and taped. The more was changed, the more pieces there are. */

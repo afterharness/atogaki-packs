@@ -1,4 +1,4 @@
-import { besideFile, clamp, diff, fade, measure, mix, panel, part, shortName, tag, terminal, write, type Box, type Brush, type FileState, type Point, type Scene, type Shot } from "@atogaki/stage";
+import { besideFile, clamp, diff, fade, measure, mix, panel, part, safeArea, safeBottom, shortName, tag, terminal, write, type Box, type Brush, type FileState, type Point, type Scene, type Shot } from "@atogaki/stage";
 import { setHeadline, writeWord } from "./headline.js";
 import { BROAD, Page, PROOF_GAP } from "./page.js";
 import { diamond, doubleRule, rule, shadow, stockOf } from "./paper.js";
@@ -21,7 +21,7 @@ export function onPage(g: Brush, { camera, frame }: Scene, draw: () => void): vo
 /** The paper of the whole page on the screen, or most of the frame in worlds without one. */
 export function pageView(scene: Scene): Box {
   const { frame, camera, course } = scene;
-  if (!(course instanceof Page)) return { x: frame.width * 0.06, y: Math.max(frame.height * 0.04, scene.inset), w: frame.width * 0.88, h: frame.height * 0.92 - scene.inset };
+  if (!(course instanceof Page)) return { x: frame.width * 0.06, y: Math.max(frame.height * 0.04, scene.inset), w: frame.width * 0.88, h: frame.safe.h * 0.92 - (scene.inset - frame.safe.y) };
   const { x, y, w, h } = course.sheet.page;
   return { x: (x - camera.x) * camera.zoom + frame.width / 2, y: (y - camera.y) * camera.zoom + frame.height / 2, w: w * camera.zoom, h: h * camera.zoom };
 }
@@ -133,13 +133,13 @@ export function line(g: Brush, scene: Scene, text: string, typed: number, out: n
 export function notice(g: Brush, scene: Scene, text: string, k: number, alpha: number): void {
   if (alpha <= 0) return;
   const { frame, theme } = scene;
-  const room = { x: 0, y: 0, w: Math.min(frame.width - 150, 1250), h: 96 };
+  const room = { x: 0, y: 0, w: Math.min(frame.width - 150, frame.safe.w, 1250), h: 96 };
   const words = setHeadline(g, scene, text, room, { most: 46, least: 24 });
   const [left, right] = [Math.min(...words.map(({ x }) => x)), Math.max(...words.map(({ x, w }) => x + w))];
   const [up, down] = [Math.min(...words.map(({ y, size }) => y - size * 0.6)), Math.max(...words.map(({ y, size }) => y + size * 0.6))];
   const box = { x: 0, y: 0, w: right - left + 84, h: down - up + 42 };
   box.x = (frame.width - box.w) / 2;
-  box.y = frame.height - 52 - box.h;
+  box.y = safeBottom(frame, 52) - box.h;
   g.save();
   g.globalAlpha *= clamp(alpha);
   slip(g, scene, box, 12);
@@ -158,7 +158,7 @@ export function notice(g: Brush, scene: Scene, text: string, k: number, alpha: n
  */
 function slipX({ frame, course, board }: Scene, file: FileState, x: number, w: number): number {
   const isBroad = !board && frame.width > frame.height && course instanceof Page && file.place.w > course.sheet.page.w * BROAD;
-  return isBroad ? 36 : clamp(x, 36, Math.max(36, frame.width - 36 - w));
+  return isBroad ? 36 : clamp(x, safeArea(frame).x, Math.max(safeArea(frame).x, safeArea(frame).x + safeArea(frame).w - w));
 }
 
 /**
@@ -175,7 +175,7 @@ export function galley(g: Brush, { visits, data, p, out, scene }: Shot<"edit">):
   const at = besideFile(scene, file, size, PROOF_GAP);
   const { frame } = scene;
   // The same place as the panel gets, so that the slip is right under it.
-  const box = { x: slipX(scene, file, at.x, size.w), y: clamp(at.y, Math.max(36, scene.inset), Math.max(36, scene.inset, frame.height - 36 - size.h)), w: size.w, h: size.h };
+  const box = { x: slipX(scene, file, at.x, size.w), y: clamp(at.y, Math.max(36, scene.inset), Math.max(36, scene.inset, safeBottom(frame) - size.h)), w: size.w, h: size.h };
   g.save();
   g.globalAlpha *= show * (1 - out);
   g.translate(0, (1 - show) * 26);

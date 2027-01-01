@@ -7,7 +7,7 @@ import { legsOf, pace, routeOf, SPARE, type Leg } from "../src/rails.js";
 import type { Service } from "../src/service.js";
 
 const world = metro.world as World;
-const make = (board: Storyboard, size: "16:9" | "1:1" = "16:9") => {
+const make = (board: Storyboard, size: "16:9" | "1:1" | "9:16" = "16:9") => {
   const film = new Film({ size, theme: dawn, board }, world);
   return { film, service: film.at(0).course as Service };
 };
@@ -19,7 +19,7 @@ const crowd = (seed: number): Storyboard => ({
 });
 
 const boards = { ...sampleBoards("metro"), "crowd 3": crowd(3), "crowd 8": crowd(8), "crowd 21": crowd(21) };
-const films = Object.entries(boards).flatMap(([name, board]) => (["16:9", "1:1"] as const).map((size) => ({ name, board, size })));
+const films = Object.entries(boards).flatMap(([name, board]) => (["16:9", "1:1", "9:16"] as const).map((size) => ({ name, board, size })));
 
 const apart = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
 

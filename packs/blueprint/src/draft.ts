@@ -1,4 +1,4 @@
-import { clamp, contrast, defineAnimation, easeInOut, easeOut, fade, glow, glyph, keepInside, middle, mix, part, shortName, tag, typeOnly, write, type Box, type Brush, type FileState, type Point, type Rng, type Shot, type Theme } from "@atogaki/stage";
+import { clamp, contrast, defineAnimation, easeInOut, easeOut, fade, glow, glyph, keepInside, middle, mix, part, safeBottom, shortName, tag, typeOnly, write, type Box, type Brush, type FileState, type Point, type Rng, type Shot, type Theme } from "@atogaki/stage";
 import { cloud, dimension, pen } from "./marks.js";
 
 /**
@@ -188,7 +188,7 @@ export const survey = defineAnimation<"edit">({
     glow(g, middle(view), Math.max(view.w, view.h) * 0.8, colors.good, 0.8 * part(p, 0.78, 0.84) * (1 - part(p + out, 0.84, 1.3)));
 
     // The measure goes below the room, or above it where a command could be in its way.
-    const below = view.y + view.h + 260 < frame.height;
+    const below = view.y + view.h + 260 < safeBottom(frame, 0);
     const y = below ? view.y + view.h + 44 : view.y - 44;
     dimension(g, { x: view.x, y }, { x: view.x + view.w, y }, easeOut(part(p, 0.05, 0.3)), fade(colors.agent, alpha));
     tag(g, scene, measured(file, data, easeInOut(part(p, 0.1, 0.78))), { x: middle(view).x, y }, { size: 44, anchor: "center", color: colors.good, alpha: part(p, 0.05, 0.18) * alpha });
@@ -212,7 +212,7 @@ export const redraw = defineAnimation<"edit">({
     const wide = frame.width > frame.height;
     // The room comes closer, as if the sheet were lifted from the table.
     const lift = easeInOut(part(p, 0.02, 0.2)) * (1 - easeInOut(out));
-    const goal = { w: frame.width * (wide ? 0.5 : 0.78), h: frame.height * (wide ? 0.56 : 0.48) };
+    const goal = { w: frame.width * (wide ? 0.5 : 0.78), h: frame.safe.h * (wide ? 0.56 : 0.48) };
     const target = { x: (frame.width - goal.w) / 2, y: Math.max(scene.inset, frame.height * 0.1) + 30, ...goal };
     const { view } = file;
     const box = { x: view.x + (target.x - view.x) * lift, y: view.y + (target.y - view.y) * lift, w: view.w + (target.w - view.w) * lift, h: view.h + (target.h - view.h) * lift };

@@ -1,8 +1,10 @@
-import type { Box, Frame } from "@atogaki/stage";
+import { safeArea, type Box, type Frame } from "@atogaki/stage";
 
 /**
  * Where everything stands in the frame: track names at the left, the tape
- * next to them, and a deck with the hardware along the bottom. One unit of
+ * next to them, and a deck with the hardware along the bottom. In an upright
+ * frame that is the bottom of the safe part, and the deck goes on below it.
+ * One unit of
  * the world is one pixel, so the same numbers serve the world and the
  * animations.
  */
@@ -30,9 +32,9 @@ export const HEADROOM = 66;
 /** Middle of the ruler, counted from the same edge. */
 export const RULER = 40;
 
-export function deskOf({ width, height }: Frame): Desk {
+export function deskOf({ width, height, safe }: Frame): Desk {
   const wide = width > height;
-  const deck = height - 150;
+  const deck = safe.y + safe.h - 150;
   const middle = deck + 75;
   const dial = (x: number): Box => ({ x, y: deck + 22, w: 148, h: 106 });
   return {
@@ -46,14 +48,14 @@ export function deskOf({ width, height }: Frame): Desk {
   };
 }
 
-/** Lower edge of the tracks while there is code in the lower half of a square frame. Below the overview of a large team they keep some height. */
-export const raisedOf = (inset: number): number => Math.max(488, inset + HEADROOM + 216);
+/** Lower edge of the tracks while there is code in the lower half of a frame that is not wide. Below the overview of a large team they keep some height. */
+export const raisedOf = ({ width, height, safe }: Frame, inset: number): number => Math.max(width < height ? safe.y + 500 : 488, inset + HEADROOM + 216);
 
-/** The part of the frame for code: the tape that is still empty, or the lower half of a square frame. */
+/** The part of the frame for code: the tape that is still empty, or the lower half of a frame that is not wide. */
 export function boardOf(frame: Frame, inset: number): Box {
   const { wide, rest, floor } = deskOf(frame);
-  const raised = raisedOf(inset);
-  if (!wide) return { x: 36, y: raised + 22, w: frame.width - 72, h: floor - raised - 22 };
+  const raised = raisedOf(frame, inset);
+  if (!wide) return { ...safeArea(frame), y: raised + 22, h: floor - raised - 22 };
   const y = inset + HEADROOM;
   return { x: rest + 66, y, w: frame.width - 36 - rest - 66, h: floor - y };
 }

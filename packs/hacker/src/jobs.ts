@@ -1,4 +1,4 @@
-import { clamp, defineAnimation, easeInOut, easeOut, fade, measure, mix, part, tag, terminal, write, type Brush, type FileState, type Point, type Scene, type Shot } from "@atogaki/stage";
+import { clamp, defineAnimation, easeInOut, easeOut, fade, measure, mix, part, safeArea, safeBottom, tag, terminal, write, type Brush, type FileState, type Point, type Scene, type Shot } from "@atogaki/stage";
 import { NORTH, TURN, curve, cut, piece, spot } from "./dial.js";
 import { engraved, faceOf, onTrack, paint, seatOf, strokeTrack, toTrack, totals, type Track } from "./kit.js";
 import { CHANNEL, spread } from "./plan.js";
@@ -202,8 +202,9 @@ export const crew = defineAnimation<"spawn">({
       const at = spot(face, far + 30, a);
       const [cos, sin] = [Math.cos(a), Math.sin(a)];
       const w = measure(g, scene, item.name, { size: 22, color: colors.onPanel, weight: 800 }) + 24;
-      const x = clamp(Math.abs(cos) < 0.25 ? at.x - w / 2 : cos > 0 ? at.x : at.x - w, 24, frame.width - 24 - w);
-      const y = clamp(at.y + sin * 16, Math.max(40, scene.inset + 20), frame.height - 60);
+      const side = safeArea(frame, 24);
+      const x = clamp(Math.abs(cos) < 0.25 ? at.x - w / 2 : cos > 0 ? at.x : at.x - w, side.x, side.x + side.w - w);
+      const y = clamp(at.y + sin * 16, Math.max(40, scene.inset + 20), safeBottom(frame, 60));
       g.fillStyle = fade(colors.panel, 0.95 * show);
       g.fillRect(x, y - 19, w, 38);
       g.fillStyle = fade(color, show);

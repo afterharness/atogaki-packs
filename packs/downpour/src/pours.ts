@@ -1,5 +1,5 @@
 import { besideFile, clamp, codeBeside, defineAnimation, diff, easeInOut, easeOut, fade, mix, panel, part, pulse, type Box, type Brush, type FileState, type Point, type Shot } from "@atogaki/stage";
-import { aside, bead, crestOf, footOf, lit, signOf, splash, streak, summary } from "./kit.js";
+import { aside, bead, crestOf, footOf, lit, signOf, skyOf, splash, streak, summary } from "./kit.js";
 import { gleam, ripple } from "./rain.js";
 import { ink, scatter, type Sign } from "./signs.js";
 
@@ -51,7 +51,7 @@ export const drops = defineAnimation<"edit">({
       const from = 0.08 + (0.6 * nth) / count;
       const k = part(p, from, from + 0.14);
       const x = crest.x + (scatter(nth, file.index, 3) - 0.5) * file.view.w * 0.9;
-      const top = Math.min(crest.y - 320, scene.inset + 20);
+      const top = Math.min(crest.y - 320, skyOf(scene) + 20);
       const y = top + (crest.y - top) * k ** 1.5;
       if (k > 0 && k < 1) {
         streak(g, { x, y: y - size * 1.3 }, { long: 7, size, key: nth * 13, color: good, head: good, alpha: alpha * Math.min(1, k * 4) });
@@ -98,7 +98,7 @@ export const shelter = defineAnimation<"edit">({
     g.fillRect(box.x - 6, box.y - 3, box.w + 12, 2.5);
     const t = scene.t;
     // Right below the overview of a team there is no room for rain.
-    const high = Math.min(300, box.y - scene.inset - (scene.inset > 0 ? 20 : -30));
+    const high = Math.min(300, box.y - skyOf(scene) - (scene.crew ? 20 : -30));
     for (let nth = 0; nth < (high > 70 ? 15 : 0); nth++) {
       const own = (key: number) => scatter(nth, key, 77);
       const lap = 0.85 + 0.5 * own(1);
@@ -209,7 +209,7 @@ export const cloudburst = defineAnimation<"edit">({
     const [crest, foot] = [crestOf(file), footOf(file)];
     const size = signOf(file);
     const pour = easeInOut(part(p, 0.06, 0.24)) * (1 - easeInOut(part(p, 0.74, 0.86)));
-    const top = scene.inset - 20;
+    const top = skyOf(scene) - 20;
     // Light inside the torrent, which holds it together as one shape.
     const narrow = file.view.w * 1.15;
     const mouth = Math.min(frame.width * 0.3, 420);

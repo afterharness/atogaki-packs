@@ -282,7 +282,7 @@ const SPLITS: Split[] = (() => {
 })();
 
 /** Where the blow was, on screen: in the upper right corner, away from code and below the overview of a team. */
-export const blowAt = ({ frame, inset }: Scene): Point => point(frame.width - frame.height * 0.1, inset + frame.height * 0.1);
+export const blowAt = ({ frame, inset }: Scene): Point => point(frame.width - Math.min(frame.width, frame.height) * 0.1, inset + Math.min(frame.width, frame.height) * 0.1);
 
 /**
  * A crack in the glass that all of this is seen through. It stays as long as

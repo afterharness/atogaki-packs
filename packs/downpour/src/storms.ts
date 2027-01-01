@@ -1,5 +1,5 @@
 import { clamp, defineAnimation, easeInOut, easeOut, fade, mix, part, pulse, tag, type FileState, type Point, type Scene } from "@atogaki/stage";
-import { bead, changed, command, footOf, isCheck, lit, signOf, someoneWrites, splash, streak } from "./kit.js";
+import { bead, changed, command, footOf, isCheck, lit, signOf, skyOf, someoneWrites, splash, streak } from "./kit.js";
 import { FLAT, gleam, horizonOf, ripple } from "./rain.js";
 import { ink, scatter, type Sign } from "./signs.js";
 
@@ -92,7 +92,7 @@ export const clearing = defineAnimation<"run">({
     const files: FileState[] = [];
     for (const file of near) if (files.length < (check ? 5 : 1) && files.every((other) => Math.abs(footOf(other).x - footOf(file).x) > 150 || Math.abs(footOf(other).y - footOf(file).y) > 90)) files.push(file);
     const spots = files.length > 0 ? files.map((file) => ({ foot: footOf(file), wide: clamp(file.view.w * 1.7, 34, 84), file })) : [{ foot: below(scene, agent), wide: 70, file: undefined }];
-    const top = scene.inset - 30;
+    const top = skyOf(scene) - 30;
     const lean = 0.2;
     for (const [nth, { foot, wide, file }] of spots.entries()) {
       const on = easeInOut(part(p, 0.32 + nth * 0.045, 0.56 + nth * 0.045)) * (1 - 0.6 * part(p, 0.84, 1)) * alpha;
@@ -158,7 +158,7 @@ export const updraft = defineAnimation<"run">({
         const from = 0.42 + 0.3 * own(3);
         const k = part(p, from, from + 0.36);
         if (k <= 0 || k >= 1) continue;
-        const high = (foot.y - scene.inset + 60) * (0.6 + 0.5 * own(4));
+        const high = (foot.y - skyOf(scene) + 60) * (0.6 + 0.5 * own(4));
         const x = foot.x + side * (wide * 0.8 + 105);
         // Those in the middle are right over the column, and rise the fastest.
         const y = foot.y + 10 - high * k ** 1.7 * (1.15 - 0.4 * Math.abs(side));

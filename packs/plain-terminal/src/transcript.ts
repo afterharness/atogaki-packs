@@ -39,7 +39,7 @@ const GLIDE = 0.07;
 const TYPED = 0.2;
 
 /** Room above and below the lines of jobs that stay in view. */
-const PIN = { top: 30, bottom: 22 };
+const PIN = 22;
 
 /** Room that the large numbers at the end leave below them, for the rules that close the bill and for the credit. */
 const ENDING = 285;
@@ -132,7 +132,7 @@ export class Transcript implements Course {
     let y = grid.top;
     let loose = true;
     const list = (start: number, end: number) => {
-      const listing = listingOf(files, grid, grid.height * 0.9 - y - grid.row * 0.7);
+      const listing = listingOf(files, grid, grid.head + (grid.foot - grid.head) * 0.9 - y - grid.row * 0.7);
       if (!listing) return undefined;
       const placed = { ...listing, y: y + (y > grid.top ? Math.round(grid.row * 0.7) : 0), start, end };
       for (const file of listing.files) this.listed.set(file.path, { x: file.x, y: placed.y + file.y, w: file.w, h: listing.row });
@@ -316,7 +316,7 @@ export class Transcript implements Course {
 
   /** Height of the lines of a team at the top of the frame, with the space around them. */
   pinned(team: Team): number {
-    return PIN.top + team.jobs.length * team.row + PIN.bottom;
+    return this.grid.pin + team.jobs.length * team.row + PIN;
   }
 
   /** What a step printed, if it printed something of its own. */
@@ -348,7 +348,7 @@ export class Transcript implements Course {
 
   /** The top of a job's line: where it was printed, or at the top of the frame once the page has moved past that. */
   jobY(job: Job, t: number): number {
-    const pin = this.above(t) + PIN.top + job.slot * job.team.row;
+    const pin = this.above(t) + this.grid.pin + job.slot * job.team.row;
     return job.y + Math.max(0, pin - job.y) * this.held(job.team, t);
   }
 
@@ -362,7 +362,7 @@ export class Transcript implements Course {
     return this.teams.reduce((most, team) => {
       if (t < team.start || t > team.end + LEAVE) return most;
       const held = team.jobs.filter((job) => t >= job.from && this.jobY(job, t) - job.y > 0.5);
-      return Math.max(most, ...held.map((job) => this.jobY(job, t) + team.row + PIN.bottom * this.held(team, t)));
+      return Math.max(most, ...held.map((job) => this.jobY(job, t) + team.row + PIN * this.held(team, t)));
     }, top);
   }
 
@@ -400,17 +400,17 @@ export class Transcript implements Course {
   /** Where the upper edge of the frame should be for what goes on at `t`. */
   private aim(t: number): number {
     const { grid, listing } = this;
-    const { height, rest, row } = grid;
+    const { head, foot, rest, row } = grid;
     const seen = this.blocks.filter((block) => block.start <= t + LEAD);
     const open = seen.filter((block) => block.end > t);
     const team = this.teams.find((item) => item.start <= t && t < item.end);
     const room = rest - (team ? this.pinned(team) : row);
-    let goal = listing && t + LEAD >= listing.start ? listing.y + listing.h - height * 0.94 : 0;
+    let goal = listing && t + LEAD >= listing.start ? listing.y + listing.h - head - (foot - head) * 0.94 : 0;
     for (const block of open.length > 0 ? open : seen.slice(-1)) {
       const { action } = block.step;
       const bottom = block.y + block.h;
       if (action === "prompt") goal = Math.max(goal, block.y - grid.top);
-      else if (action === "end") goal = Math.max(goal, bottom - (height - ENDING));
+      else if (action === "end") goal = Math.max(goal, bottom - (foot - ENDING));
       else if (block.h <= room) goal = Math.max(goal, bottom - rest);
       else {
         const progress = streamLines(block.rows, this.written(block, t + LEAD));

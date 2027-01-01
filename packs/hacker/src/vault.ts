@@ -1,4 +1,4 @@
-import { clamp, easeInOut, easeOut, part, stripRoom, type Box, type Course, type CoursePlan, type FileInfo, type Point } from "@atogaki/stage";
+import { clamp, easeInOut, easeOut, part, safeBottom, stripRoom, type Box, type Course, type CoursePlan, type FileInfo, type Frame, type Point } from "@atogaki/stage";
 import { NORTH, TURN, along, longOf, spot, turnTo, type Dial, type Polar, type Way } from "./dial.js";
 import { CHANNEL, layOut, spread, type Floor, type Plate } from "./plan.js";
 
@@ -63,8 +63,8 @@ interface Turn {
 /** Whether a step has code to read, which the vault has to make room for. In abstract mode there is none. */
 const hasCode = (step: CoursePlan["steps"][number]["step"]): boolean => step.action === "edit" && step.data.lines.length > 0 && !step.data.path.includes("█");
 
-/** Where the code begins in a square frame, below the vault and whatever is at the top. */
-export const boardTop = (inset: number): number => Math.max(566, inset + 330);
+/** Where the code begins in a square or upright frame, below the vault and whatever is at the top. An upright one has room for both. */
+export const boardTop = ({ width, height }: Frame, inset: number): number => (width < height ? inset + 540 : Math.max(566, inset + 330));
 
 const center: Dial = { x: 0, y: 0, zoom: 1 };
 
@@ -347,14 +347,14 @@ export class Vault implements Course {
     return { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k, zoom: a.zoom + (b.zoom - a.zoom) * k };
   }
 
-  /** Pixels that the overview of several subagents takes up at the top. */
+  /** Pixels at the top that the vault keeps clear of: above the safe part, or the overview of several subagents. */
   private inset(t: number): number {
     let count = 0;
     for (const { step, start, end } of this.plan.steps) {
       if (step.action !== "spawn" || t < (start + end) / 2) continue;
       if (t < Math.max(...step.data.agents.map(({ id }) => this.until(id))) + 0.5) count += step.data.agents.length;
     }
-    return count > 1 ? stripRoom(this.plan.frame, count) : 0;
+    return count > 1 ? stripRoom(this.plan.frame, count) : this.plan.frame.safe.y;
   }
 
   /**
@@ -366,7 +366,8 @@ export class Vault implements Course {
     const { frame: { width, height }, steps, stops } = this.plan;
     const wide = width > height;
     const inset = this.inset(t);
-    const room = height - inset;
+    const isTeam = inset > this.plan.frame.safe.y;
+    const room = safeBottom(this.plan.frame, 0) - inset;
     const { size, plates } = this.floor;
     /** Puts a point of the vault at a place in the frame. */
     const show = (point: Point, at: Point, zoom: number) => ({ x: point.x - (at.x - width / 2) / zoom, y: point.y - (at.y - height / 2) / zoom, zoom });
@@ -381,19 +382,19 @@ export class Vault implements Course {
       const code = hasCode(edit);
       const lean = { x: point.x * 0.1, y: point.y * 0.1 };
       if (code && wide) return edit.spotlight ? show(point, { x: 560, y: inset + room * 0.48 }, 1.5) : show({ x: 0, y: lean.y }, { x: 668, y: inset + room * 0.47 }, whole);
-      // In a square frame the code is below, and the vault has what is left above it.
-      const above = boardTop(inset) - inset;
+      // In others the code is below, and the vault has what is left above it.
+      const above = boardTop(this.plan.frame, inset) - inset;
       if (code) return edit.spotlight ? show(point, { x: width / 2, y: inset + above * 0.53 }, Math.min(1.2, above / 440)) : show({ x: lean.x, y: 0 }, { x: width / 2, y: inset + above / 2 }, (above - 30) / (2 * size + 20));
-      if (edit.spotlight && inset === 0) return show({ x: point.x * 0.7, y: point.y * 0.7 }, { x: width / 2, y: room * 0.46 }, wide ? 1.55 : 1.3);
-      return show({ x: point.x * (wide ? 0.3 : 0.06), y: point.y * 0.2 }, { x: width / 2, y: inset + room * 0.47 }, whole * (wide && inset === 0 ? 1.14 : 1));
+      if (edit.spotlight && !isTeam) return show({ x: point.x * 0.7, y: point.y * 0.7 }, { x: width / 2, y: inset + room * 0.46 }, wide ? 1.55 : 1.3);
+      return show({ x: point.x * (wide ? 0.3 : 0.06), y: point.y * 0.2 }, { x: width / 2, y: inset + room * 0.47 }, whole * (wide && !isTeam ? 1.14 : 1));
     }
     if (plate) {
       const point = spot(center, plate.r, plate.a);
-      return show({ x: point.x * (wide ? 0.3 : 0.06), y: point.y * 0.2 }, { x: width / 2, y: inset + room * 0.47 }, whole * (wide && inset === 0 ? 1.16 : 1));
+      return show({ x: point.x * (wide ? 0.3 : 0.06), y: point.y * 0.2 }, { x: width / 2, y: inset + room * 0.47 }, whole * (wide && !isTeam ? 1.16 : 1));
     }
     // Commands are written below the vault, and at the end its numbers.
     const low = active.some(({ step }) => ["run", "search", "commit", "end"].includes(step.action)) ? (wide ? 74 : 60) : active.some(({ step }) => step.action === "web") ? -26 : 30;
-    return show(middle, { x: width / 2, y: inset + room / 2 - low * (inset > 0 ? 0.6 : 1) }, whole);
+    return show(middle, { x: width / 2, y: inset + room / 2 - low * (isTeam ? 0.6 : 1) }, whole);
   }
 
   /** Works out the camera's path: a slow spring that follows what is going on, and looks a little ahead. */

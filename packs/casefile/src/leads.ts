@@ -1,4 +1,4 @@
-import { clamp, defineAnimation, easeInOut, easeOut, fade, middle, mix, part, pulse, shortName, type Brush, type FileState, type Point, type Scene, type Shot } from "@atogaki/stage";
+import { clamp, defineAnimation, easeInOut, easeOut, fade, middle, mix, part, pulse, safeBottom, shortName, type Brush, type FileState, type Point, type Scene, type Shot } from "@atogaki/stage";
 import { between, held, label, magnified, name, pencil, pinAt, slip, tally } from "./kit.js";
 import { kindOf } from "./layout.js";
 import { cord, grease, loop, noise, pin, slack, tonesOf } from "./material.js";
@@ -121,7 +121,7 @@ export const hand = defineAnimation<"read">({
       const k = easeInOut(part(own, 0.02, 0.62));
       if (k <= 0) continue;
       const turn = (index - (count - 1) / 2) * (count > 1 ? 0.085 : 0) - (count > 1 ? 0 : 0.03);
-      const goal = { x: frame.width / 2 + (index - (count - 1) / 2) * spread, y: frame.height * (wide ? 0.73 : 0.75) + Math.abs(index - (count - 1) / 2) ** 2 * 9 };
+      const goal = { x: frame.width / 2 + (index - (count - 1) / 2) * spread, y: frame.safe.y + frame.safe.h * (wide ? 0.73 : 0.75) + Math.abs(index - (count - 1) / 2) ** 2 * 9 };
       const now = own < 1.1 ? 1 : 0;
       const at = between(middle(file.view), { x: goal.x, y: goal.y - 46 * easeInOut(part(own, 0.3, 0.6)) * (1 - easeInOut(part(own, 1, 1.4))) * now }, k);
       held(g, scene, file, { x: at.x, y: at.y + leave * 60 }, scene.camera.zoom + (size - scene.camera.zoom) * k, turn * k, (1 - out) * part(k, 0, 0.12), 8 + 18 * k);
@@ -254,7 +254,7 @@ export const leads = defineAnimation<"search">({
       .sort((a, b) => Number(a.idle) - Number(b.idle) || noise(a.index, 3) - noise(b.index, 3))
       .slice(0, Math.max(1, 6 - hits.length));
     const wide = frame.width > frame.height;
-    const from = { x: frame.width / 2, y: frame.height - (wide ? 148 : 146) };
+    const from = { x: frame.width / 2, y: safeBottom(frame, 0) - (wide ? 148 : 146) };
     for (const [index, file] of [...others, ...hits].entries()) {
       const hit = hits.includes(file);
       const to = pinAt(file, scene);

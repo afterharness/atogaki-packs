@@ -17,16 +17,16 @@ interface Page {
 
 /** Breaks a prompt into lines that fit, in letters as large as its length allows. */
 function page(g: Brush, scene: Scene, text: string, middle: number): Page {
-  const { width, height } = scene.frame;
+  const { width, height, safe } = scene.frame;
   const isWide = width > height;
   const most = isWide ? 70 : 58;
-  const room = width * (isWide ? 0.72 : 0.84);
+  const room = Math.min(safe.w, width * (isWide ? 0.72 : 0.84));
   let size = most;
   let lines: string[] = [];
   for (; size >= 34; size -= 4) {
     // The display font is narrower than a code font, by about this much.
     lines = wrap(text, room / (size * 0.54));
-    if (lines.length * size * 1.34 <= height * 0.36) break;
+    if (lines.length * size * 1.34 <= safe.h * 0.36) break;
   }
   // Lines of about the same length, so that no word is left alone on the last one.
   for (let max = Math.floor(room / (size * 0.54)) - 1; max > 12; max--) {
@@ -35,7 +35,7 @@ function page(g: Brush, scene: Scene, text: string, middle: number): Page {
     lines = tighter;
   }
   const row = size * 1.34;
-  const shown = lines.slice(0, Math.floor((height * 0.42) / row));
+  const shown = lines.slice(0, Math.floor((safe.h * 0.42) / row));
   if (shown.length < lines.length) shown.push(`${shown.pop() ?? ""}…`);
   const widths = shown.map((line) => measure(g, scene, line, styleOf(scene, size)));
   const [w, h] = [Math.max(...widths), shown.length * row];

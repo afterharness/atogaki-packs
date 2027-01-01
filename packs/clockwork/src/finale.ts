@@ -1,7 +1,7 @@
-import { clamp, defineAnimation, easeInOut, easeOut, fade, mix, part, ring, write, type Brush, type Point, type Scene, type Shot } from "@atogaki/stage";
+import { clamp, defineAnimation, easeInOut, easeOut, fade, mix, part, ring, safeBottom, write, type Brush, type Point, type Scene, type Shot } from "@atogaki/stage";
 import { around, hand, line, pop, totals } from "./kit.js";
 import { bevel, button, cast, disc, groove, paintWheel, sheen, tones } from "./metal.js";
-import { movementOf } from "./movement.js";
+import { closing, movementOf } from "./movement.js";
 import { metals } from "./plate.js";
 
 /** The end: the watch is closed, and shows what was done. */
@@ -15,9 +15,6 @@ const gilt = ({ theme }: Scene): string => mix(theme.colors.files[0] as string, 
 function sign(g: Brush, scene: Scene, at: Point, r: number): void {
   paintWheel(g, at, r, { teeth: 12, phase: 0.13, metal: gilt(scene), piercing: { kind: "solid", count: 0 }, pivot: { steel: metals(scene).steel } });
 }
-
-/** Middle and size of what closes the watch. It leaves the lower edge of the frame to the credit. */
-const closing = ({ width, height }: Scene["frame"]): { at: Point; r: number } => ({ at: { x: width / 2, y: height * 0.418 }, r: Math.min(width, height) * 0.375 });
 
 /** The dial is placed over the movement, and its hands go around until they come to rest. In small windows it has the numbers of the session. */
 export const dial = defineAnimation<"end">({
@@ -224,7 +221,7 @@ export const casing = defineAnimation<"end">({
     const text = `${files}  ${lines}`;
     const char = 34 * 0.602;
     const w = text.length * char + 132;
-    const y = frame.height - 78;
+    const y = safeBottom(frame, 44) - 34;
     g.save();
     g.globalAlpha *= clamp(show);
     const plate = new Path2D();

@@ -18,11 +18,12 @@ export interface Sheet {
 
 /**
  * The page is as large as the frame allows, with a rim of the table around it.
+ * In an upright frame, its headline and its articles just fit into the safe part.
  * One unit is one pixel in the widest view, which is also how far out the camera goes.
  */
 export function sheetOf({ width, height }: Pick<Frame, "width" | "height">): Sheet {
   const isWide = width > height;
-  const [w, h, pad] = isWide ? [1700, 1004, 48] : [1010, 1016, 34];
+  const [w, h, pad] = isWide ? [1700, 1004, 48] : width < height ? [1010, 1400, 34] : [1010, 1016, 34];
   const [x, y] = [-w / 2, -h / 2];
   const inside = { x: x + pad, w: w - pad * 2 };
   const crown = { ...inside, y: y + 26, h: 22 };

@@ -1,5 +1,5 @@
-import { clamp, easeInOut, fade, type AgentState, type Box, type Brush, type Frame, type Point, type Scene, type World } from "@atogaki/stage";
-import { CHAR, shades } from "./grid.js";
+import { clamp, easeInOut, fade, safeArea, type AgentState, type Box, type Brush, type Frame, type Point, type Scene, type World } from "@atogaki/stage";
+import { CHAR, gridOf, shades } from "./grid.js";
 import { transcript } from "./print.js";
 import { Transcript } from "./transcript.js";
 
@@ -45,11 +45,13 @@ function cursor(g: Brush, agent: AgentState, scene: Scene): void {
   caret(g, agent.x, agent.y, size, color, lit * agent.presence);
 }
 
-/** Code of other packs goes where the transcript has the least: on the right, or above the line at work in a square frame. */
-function board({ width, height }: Frame, inset: number): Box {
+/** Code of other packs goes where the transcript has the least: on the right, or above the line at work in others. */
+function board(frame: Frame, inset: number): Box {
+  const { width, height, safe } = frame;
   const top = Math.max(40, inset + 12);
   if (width > height) return { x: width * 0.5, y: top, w: width * 0.46, h: height * 0.7 - top };
-  return { x: 36, y: top, w: width - 72, h: height * 0.52 - top };
+  const { x, w } = safeArea(frame);
+  return { x, y: top, w, h: safe.y + safe.h * 0.52 - top };
 }
 
 /**
@@ -80,5 +82,5 @@ export const world: World = {
   },
   agent: cursor,
   // The lines of the jobs are part of the transcript, so there is nothing left to draw over it.
-  crew: { room: (frame, count) => (count > 5 ? 0.82 : 1) * count * (frame.width > frame.height ? 56 : 50) + 52, draw() {} },
+  crew: { room: (frame, count) => (count > 5 ? 0.82 : 1) * count * (frame.width > frame.height ? 56 : 50) + gridOf(frame).pin + 22, draw() {} },
 };

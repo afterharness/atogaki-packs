@@ -8,7 +8,7 @@ import casefile from "../src/index.js";
 import { folderName, heightOf, kindOf } from "../src/layout.js";
 
 const world = casefile.world as World;
-const SIZES = ["16:9", "1:1"] as const;
+const SIZES = ["16:9", "1:1", "9:16"] as const;
 const make = (board: Storyboard, size: (typeof SIZES)[number] = "16:9") => {
   const film = new Film({ size, theme: dawn, board }, world);
   return { film, course: film.at(0).course as Case };

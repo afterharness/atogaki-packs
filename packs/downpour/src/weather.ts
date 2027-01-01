@@ -1,4 +1,4 @@
-import { clamp, easeInOut, part, stripRoom, type Box, type Course, type CoursePlan, type FileInfo, type Point } from "@atogaki/stage";
+import { clamp, easeInOut, part, safeBottom, stripRoom, type Box, type Course, type CoursePlan, type FileInfo, type Point } from "@atogaki/stage";
 import { settle, stacked, type Shore } from "./shore.js";
 
 /** How far apart the moments are that the weather and the camera are worked out for, per second. */
@@ -263,7 +263,7 @@ export class Weather implements Course {
   private perch(nth: number, count: number, t: number): Point {
     const { width, height } = this.plan.frame;
     const view = this.wide(this.inset(t));
-    const columns = width > height ? (count <= 4 ? count : Math.ceil(count / 2)) : Math.min(count, count === 4 ? 2 : 3);
+    const columns = width > height ? (count <= 4 ? count : Math.ceil(count / 2)) : Math.min(count, width < height || count === 4 ? 2 : 3);
     const row = Math.floor(nth / columns);
     const inRow = Math.min(columns, count - row * columns);
     const across = Math.min(360, (width * 0.94) / columns);
@@ -314,14 +314,14 @@ export class Weather implements Course {
     return Math.max(0, ...this.plan.steps.flatMap(({ step, end }) => (step.agent === id || step.meanwhile?.some((deed) => deed.agent === id) || (step.action === "spawn" && step.data.agents.some((agent) => agent.id === id)) ? [end] : [])));
   }
 
-  /** Pixels that the overview of several subagents takes up at the top. */
+  /** Pixels at the top that the shore keeps clear of: above the safe part, or the overview of several subagents. */
   private inset(t: number): number {
     let count = 0;
     for (const { step, start, end } of this.plan.steps) {
       if (step.action !== "spawn" || t < (start + end) / 2) continue;
       if (t < Math.max(...step.data.agents.map(({ id }) => this.until(id))) + 0.5) count += step.data.agents.length;
     }
-    return count > 1 ? stripRoom(this.plan.frame, count) : 0;
+    return count > 1 ? stripRoom(this.plan.frame, count) : this.plan.frame.safe.y;
   }
 
   /** The view that puts a point of the world at a point of the frame. */
@@ -332,9 +332,9 @@ export class Weather implements Course {
 
   /** The view of everything. */
   private wide(inset: number): View {
-    const { width, height } = this.plan.frame;
+    const { width } = this.plan.frame;
     const { x, y, w, h } = this.shore.bounds;
-    const [top, bottom] = [inset + 34, height - LOW];
+    const [top, bottom] = [inset + 34, safeBottom(this.plan.frame, 0) - LOW];
     const zoom = clamp(Math.min((width * 0.88) / w, (bottom - top) / h), 0.25, 1.75);
     return this.aimed({ x: x + w / 2, y: y + h / 2 }, zoom, width / 2, (top + bottom) / 2);
   }
@@ -343,6 +343,7 @@ export class Weather implements Course {
   private aim(t: number): View {
     const { frame: { width, height }, steps, stops, files } = this.plan;
     const inset = this.inset(t);
+    const bottom = safeBottom(this.plan.frame, 0);
     const all = this.wide(inset);
     const active = steps.flatMap((slot, index) => (slot.start <= t && t < slot.end ? [{ ...slot, index }] : []));
     const visits = stops.filter((stop) => (stop.kind === "read" || stop.kind === "edit") && active.some((slot) => slot.index === stop.step));
@@ -360,8 +361,8 @@ export class Weather implements Course {
     if (only && hasCode(only) && active.length === 1) {
       const isWide = width > height;
       const close = Math.max(all.zoom, clamp(all.zoom * 1.4, 1.15, only.step.spotlight ? 1.75 : 1.55));
-      // The code goes next to the column, or below its foot in a square frame.
-      const line = isWide ? height * 0.7 : Math.max(height * 0.47, inset + 190);
+      // The code goes next to the column, or below its foot in a square or upright frame.
+      const line = isWide ? height * 0.7 : width < height ? inset + (bottom - inset) * 0.47 : Math.max(height * 0.47, inset + 190);
       const zoom = Math.max(0.4, Math.min(close, (line - inset - 40) / (foot - top)));
       const center = files.reduce((sum, file) => sum + this.foot(file.path).x, 0) / Math.max(1, files.length);
       return this.aimed({ x: left, y: foot }, zoom, width * (isWide ? (left > center ? 0.68 : 0.32) : 0.5), line);
@@ -369,9 +370,9 @@ export class Weather implements Course {
     // Without code, what happens is in the sky above the column, which needs room for it.
     if (only && active.length === 1) {
       const zoom = Math.min(all.zoom * 1.06, 1.75);
-      return { ...this.aimed({ x: left, y: foot }, zoom, 0, height * 0.75), x: all.x + (left - all.x) * 0.5 };
+      return { ...this.aimed({ x: left, y: foot }, zoom, 0, bottom - this.plan.frame.safe.h * 0.25), x: all.x + (left - all.x) * 0.5 };
     }
-    const zoom = Math.max(all.zoom, Math.min(all.zoom * 1.18, 1.75, (width * 0.7) / (right - left + 80), ((height - LOW - inset) * 0.72) / (foot - top)));
+    const zoom = Math.max(all.zoom, Math.min(all.zoom * 1.18, 1.75, (width * 0.7) / (right - left + 80), ((bottom - LOW - inset) * 0.72) / (foot - top)));
     // It leans towards what is read, and not all the way.
     const middle = { x: (left + right) / 2, y: (top + foot) / 2 };
     return { x: all.x + (middle.x - all.x) * 0.35, y: all.y + (middle.y - all.y) * 0.3 * (zoom / all.zoom - 1) * 2, zoom };

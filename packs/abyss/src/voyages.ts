@@ -1,4 +1,4 @@
-import { clamp, defineAnimation, easeInOut, easeOut, fade, mix, part, pulse, tag, type Brush, type FileState, type Point, type Scene } from "@atogaki/stage";
+import { clamp, defineAnimation, easeInOut, easeOut, fade, mix, part, pulse, safeBottom, tag, type Brush, type FileState, type Point, type Scene } from "@atogaki/stage";
 import { band } from "./growth.js";
 import { bubble, burst, changed, flower, mote, noise, pop, spread, tipsOf, totals, traceFish } from "./kit.js";
 import { Reef } from "./reef.js";
@@ -99,7 +99,7 @@ export const vial = defineAnimation<"commit">({
 function rows(scene: Scene, agent: Point, count: number): Point[] {
   const { width, height } = scene.frame;
   const columns = width > height ? Math.min(4, count) : Math.min(2, count);
-  const top = clamp(agent.y + 150, scene.inset + 100, height - 120 - Math.ceil(count / columns) * 110);
+  const top = clamp(agent.y + 150, scene.inset + 100, safeBottom(scene.frame, 0) - 120 - Math.ceil(count / columns) * 110);
   return Array.from({ length: count }, (_, index) => ({ x: width / 2 + ((index % columns) - (columns - 1) / 2) * (width > height ? 420 : 480), y: top + Math.floor(index / columns) * 110 }));
 }
 

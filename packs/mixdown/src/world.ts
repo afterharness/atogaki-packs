@@ -1,4 +1,4 @@
-import { clamp, contrast, crewCells, crewLines, crewNames, deedColor, deedText, easeOut, fade, measure, mix, part, write, type AgentState, type Box, type Brush, type Crew, type CrewMember, type Frame, type Scene, type World } from "@atogaki/stage";
+import { clamp, contrast, crewCells, crewLines, crewNames, deedColor, deedText, easeOut, fade, measure, mix, part, safeArea, write, type AgentState, type Box, type Brush, type Crew, type CrewMember, type Frame, type Scene, type World } from "@atogaki/stage";
 import { deck, keys } from "./deck.js";
 import { boardOf } from "./desk.js";
 import { cap, paint, plate } from "./hardware.js";
@@ -8,8 +8,8 @@ import { bands, clips, grid, names, playhead, ruler } from "./tracks.js";
 
 /** Height of a strip in the overview of a team, and how many of them are side by side. */
 const STRIP = 70;
-const columnsOf = ({ width, height }: Frame, count: number): number => (width > height ? (count <= 5 ? count : Math.ceil(count / 2)) : count === 4 ? 2 : Math.min(3, count));
-const roomOf = (frame: Frame, count: number): number => 20 + Math.ceil(count / columnsOf(frame, count)) * (STRIP + 10);
+const columnsOf = ({ width, height }: Frame, count: number): number => (width > height ? (count <= 5 ? count : Math.ceil(count / 2)) : count === 4 || width < height ? Math.min(2, count) : Math.min(3, count));
+const roomOf = (frame: Frame, count: number): number => frame.safe.y + 20 + Math.ceil(count / columnsOf(frame, count)) * (STRIP + 10);
 
 /** What one helper is doing: its cap, which slides along with its work, its name, and the clips it has recorded. */
 function strip(g: Brush, scene: Scene, crew: Crew, member: CrewMember, name: string, box: Box): void {
@@ -44,7 +44,7 @@ function team(g: Brush, scene: Scene, crew: Crew): void {
   const columns = columnsOf(frame, count);
   const rows = Math.ceil(count / columns);
   const high = rows * STRIP + (rows - 1) * 10;
-  const cells = crewCells({ x: 24, y: 18 - (1 - crew.presence) * (high + 40), w: frame.width - 48, h: high }, count, columns, 10);
+  const cells = crewCells({ ...safeArea(frame, 24), y: frame.safe.y + 18 - (1 - crew.presence) * (frame.safe.y + high + 40), h: high }, count, columns, 10);
   const short = crewNames(crew.members.map(({ name }) => name), Math.floor(((cells[0] as Box).w - 48) / (20 * 0.602)));
   for (const [index, member] of crew.members.entries()) {
     g.save();

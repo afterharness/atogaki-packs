@@ -1,4 +1,4 @@
-import { clamp, defineAnimation, easeInOut, easeOut, fade, glyph, measure, mix, part, pulse, rounded, write, type Brush, type Point, type Scene } from "@atogaki/stage";
+import { clamp, defineAnimation, easeInOut, easeOut, fade, glyph, measure, mix, part, pulse, rounded, safeArea, safeBottom, write, type Brush, type Point, type Scene } from "@atogaki/stage";
 import { disc, line, paint, plate } from "./hardware.js";
 import { ownColor, songOf } from "./kit.js";
 
@@ -24,9 +24,10 @@ interface Word {
 
 /** Sets a text in the middle of the frame, as large as it fits, and returns every word with its place. */
 function set(g: Brush, scene: Scene, text: string, pad: number, lead: number): { words: Word[]; size: number; rows: number } {
-  const { width, height } = scene.frame;
+  const { width, height, safe } = scene.frame;
   const wide = width > height;
-  const room = { w: width * (wide ? 0.76 : 0.86), h: (height - scene.inset) * (wide ? 0.58 : 0.62) };
+  const bottom = safeBottom(scene.frame, 0);
+  const room = { w: Math.min(safe.w, width * (wide ? 0.76 : 0.86)), h: (bottom - scene.inset) * (wide ? 0.58 : 0.62) };
   const font = scene.theme.fonts.display;
   const style = (size: number) => ({ size, weight: 800 as const, font, color: scene.theme.colors.onPanel });
   let size = wide ? 88 : 72;
@@ -62,7 +63,7 @@ function set(g: Brush, scene: Scene, text: string, pad: number, lead: number): {
     lines = rows;
   }
   const gap = size * 0.28;
-  const middle = scene.inset + (height - scene.inset) * 0.43;
+  const middle = scene.inset + (bottom - scene.inset) * 0.43;
   const words = lines.flatMap((row, index) => {
     const long = row.reduce((sum, word) => sum + wordWidth(word) + gap, -gap);
     let x = (width - long) / 2;
@@ -190,8 +191,8 @@ export const pianoRoll = defineAnimation<"prompt">({
     const shown = isOpening(scene) ? 1 : easeOut(p / 0.08);
     curtain(g, scene, alpha * shown);
     const wide = frame.width > frame.height;
-    const area = wide ? { x: 190, y: scene.inset + 110, w: 1540, h: 700 } : { x: 90, y: scene.inset + 110, w: 900, h: 700 };
-    const high = Math.min(area.h, (frame.height - scene.inset) * 0.66);
+    const area = wide ? { x: 190, y: scene.inset + 110, w: 1540, h: 700 } : { ...safeArea(frame, 90), y: scene.inset + 110, h: 700 };
+    const high = Math.min(area.h, (safeBottom(frame, 0) - scene.inset) * 0.66);
     const keys = 16;
     const each = high / keys;
     const board = 92;

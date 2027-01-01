@@ -8,7 +8,7 @@ import { CHANNEL } from "../src/plan.js";
 import type { Vault } from "../src/vault.js";
 
 const world = hacker.world as World;
-const SIZES = ["16:9", "1:1"] as const;
+const SIZES = ["16:9", "1:1", "9:16"] as const;
 const make = (board: Storyboard, size: (typeof SIZES)[number] = "16:9") => {
   const film = new Film({ size, theme: dawn, board }, world);
   return { film, vault: film.at(0).course as Vault };

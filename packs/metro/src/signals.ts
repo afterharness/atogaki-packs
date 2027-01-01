@@ -90,7 +90,7 @@ export const goodService = defineAnimation<"run">({
       const [w, h] = [wide + 176, rows.length * row + 34];
       const show = easeOut(part(p, 0.02, 0.2));
       const right = agent.x < frame.width / 2;
-      const box = { x: isWide ? (right ? frame.width - w - 90 : 90) : (frame.width - w) / 2, y: Math.max(scene.inset + 24, (frame.height - 130 - h) / 2), w, h };
+      const box = { x: isWide ? (right ? frame.width - w - 90 : 90) : (frame.width - w) / 2, y: Math.max(scene.inset + 24, frame.safe.y + (frame.safe.h - 130 - h) / 2), w, h };
       g.save();
       g.globalAlpha *= show * (1 - out);
       g.translate(0, (1 - show) * 30);

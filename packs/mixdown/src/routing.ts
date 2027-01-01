@@ -1,4 +1,4 @@
-import { clamp, defineAnimation, easeBack, easeInOut, easeOut, fade, mix, part, rounded, tail, wrap, write, type Box, type Brush, type Point, type Scene, type Shot } from "@atogaki/stage";
+import { clamp, defineAnimation, easeBack, easeInOut, easeOut, fade, mix, part, rounded, safeBottom, tail, wrap, write, type Box, type Brush, type Point, type Scene, type Shot } from "@atogaki/stage";
 import { cap, disc, line, paint, plate } from "./hardware.js";
 import { ahead, crop, headOf, label, left, ownColor, pop, readout, sideOf, songOf, tapeOf } from "./kit.js";
 import { hash, noise, traceWave } from "./wave.js";
@@ -187,7 +187,7 @@ export const bounce = defineAnimation<"commit">({
     const h = 130;
     const fall = easeInOut(part(p, 0.68, 0.92));
     const x = wide && song ? space.x + 130 : side > 0 ? head.x + 150 : head.x - 150 - w;
-    const y = tape.y + tape.h * 0.42 - h / 2 + (frame.height - 90 - tape.y - tape.h * 0.42) * fall;
+    const y = tape.y + tape.h * 0.42 - h / 2 + (safeBottom(frame, 90) - tape.y - tape.h * 0.42) * fall;
     const alpha = left(out);
     const merged = easeInOut(part(p, 0.5, 0.72));
     g.save();

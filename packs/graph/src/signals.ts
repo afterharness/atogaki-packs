@@ -1,4 +1,4 @@
-import { clamp, defineAnimation, easeInOut, easeOut, fade, glow, middle, mix, part, pulse, ring, tag, terminal, type Brush, type FileState, type Point, type Scene } from "@atogaki/stage";
+import { clamp, defineAnimation, easeInOut, easeOut, fade, glow, middle, mix, part, pulse, ring, safeBottom, tag, terminal, type Brush, type FileState, type Point, type Scene } from "@atogaki/stage";
 import { command, isCheck, noise, pop, totals } from "./kit.js";
 import { closest, dot, on, packet, shape, sizeOf, strand, wave, wires } from "./wires.js";
 
@@ -485,13 +485,13 @@ export const chain = defineAnimation<"commit">({
   },
 });
 
-/** Where the names of new subagents go: in a row in a wide frame, and below each other in a square one. */
+/** Where the names of new subagents go: in a row in a wide frame, and below each other in others. */
 function posts(scene: Scene, agent: Point, count: number): Point[] {
   const { width, height } = scene.frame;
   const wide = width > height;
   const columns = wide ? Math.min(4, count) : Math.min(2, count);
   const rows = Math.ceil(count / columns);
-  const top = clamp(agent.y + 170, scene.inset + 120, height - 130 - rows * 130);
+  const top = clamp(agent.y + 170, scene.inset + 120, safeBottom(scene.frame, 0) - 130 - rows * 130);
   return Array.from({ length: count }, (_, index) => {
     const row = Math.floor(index / columns);
     const own = row === rows - 1 ? count - row * columns : columns;

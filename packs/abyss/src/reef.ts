@@ -1,4 +1,4 @@
-import { clamp, easeInOut, easeOut, part, stripRoom, type Box, type Course, type CoursePlan, type FileInfo, type Point, type Scene } from "@atogaki/stage";
+import { clamp, easeInOut, easeOut, part, safeBottom, stripRoom, type Box, type Course, type CoursePlan, type FileInfo, type Point, type Scene } from "@atogaki/stage";
 import { FACE, terrace, type Ledge, type Spot, type Tier } from "./ledges.js";
 import { heightOf } from "./species.js";
 
@@ -98,14 +98,14 @@ export class Reef implements Course {
     const last = tiers.at(-1) as Tier;
     this.top = last.y - last.high;
     this.floor = FACE;
-    this.overall = clamp(Math.min((frame.width * 0.94) / width, (frame.height - 300) / (this.floor - this.top)), 0.3, 1.6);
+    this.overall = clamp(Math.min((frame.width * 0.94) / width, (frame.safe.h - 300) / (this.floor - this.top)), 0.3, 1.6);
     this.center = [...spots.values()].reduce((sum, { x }) => sum + x, 0) / Math.max(1, spots.size);
     this.channel = this.widest();
     this.errands = this.list();
     this.judge();
     this.film();
     const end = this.around(plan.duration);
-    this.surface = end.y - (frame.height / 2 - 92) / end.zoom;
+    this.surface = end.y - (frame.height / 2 - frame.safe.y - 92) / end.zoom;
     const main = this.steer("main");
     this.ways.set("main", main);
     this.lineUp();
@@ -268,7 +268,7 @@ export class Reef implements Course {
     return { x: clamp(at, x - (width * 0.38) / zoom, x + (width * 0.3) / zoom), y: y + (height * 0.15) / zoom };
   }
 
-  /** Gives every new drone a place below the submarine: in rows in a wide frame, and in two columns in a square one. */
+  /** Gives every new drone a place below the submarine: in rows in a wide frame, and in two columns in others. */
   private lineUp(): void {
     const { width, height } = this.plan.frame;
     for (const { step, start, end } of this.plan.steps) {
@@ -280,7 +280,7 @@ export class Reef implements Course {
       const columns = isWide ? Math.min(4, agents.length) : Math.min(2, agents.length);
       const rows = Math.ceil(agents.length / columns);
       const gap = isWide ? 128 : Math.min(128, (height * 0.56) / rows);
-      const top = clamp((sub.y - view.y) * view.zoom + height / 2 + 120, this.inset(end) + 96, Math.max(this.inset(end) + 96, height - 120 - rows * gap));
+      const top = clamp((sub.y - view.y) * view.zoom + height / 2 + 120, this.inset(end) + 96, Math.max(this.inset(end) + 96, safeBottom(this.plan.frame, 0) - 120 - rows * gap));
       for (const [index, { id }] of agents.entries()) {
         const row = Math.floor(index / columns);
         const own = row === rows - 1 ? agents.length - row * columns : columns;
@@ -394,14 +394,14 @@ export class Reef implements Course {
     return { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k, zoom: a.zoom + (b.zoom - a.zoom) * k };
   }
 
-  /** Pixels that the overview of several subagents takes up at the top. */
+  /** Pixels at the top that are not for the reef: what is above the safe part, or the overview of several subagents. */
   private inset(t: number): number {
     let count = 0;
     for (const { step, start, end } of this.plan.steps) {
       if (step.action !== "spawn" || t < (start + end) / 2) continue;
       if (t < Math.max(...step.data.agents.map(({ id }) => this.until(id))) + 0.5) count += step.data.agents.length;
     }
-    return count > 1 ? stripRoom(this.plan.frame, count) : 0;
+    return count > 1 ? stripRoom(this.plan.frame, count) : this.plan.frame.safe.y;
   }
 
   /** The highest row of ledges that anybody has been to. */
@@ -415,6 +415,7 @@ export class Reef implements Course {
     const { frame, steps, stops, duration } = this.plan;
     const { width, height } = frame;
     const isWide = width > height;
+    const bottom = safeBottom(frame, 0);
     const inset = this.inset(t);
     const first = steps[0];
     const active = steps.flatMap((slot, index) => (slot.start <= t && t < slot.end ? [{ ...slot, index }] : []));
@@ -422,7 +423,7 @@ export class Reef implements Course {
     // It starts at the bottom, and only looks as high as somebody has come.
     const row = ending ? this.tiers.length - 1 : Math.min(this.tiers.length - 1, Math.max(1, this.reached(t + 0.2)));
     const upper = (this.tiers[row] as Tier).y - (this.tiers[row] as Tier).high;
-    const [above, below] = [inset + (ending ? 160 : 104), ending ? 184 : 128];
+    const [above, below] = [inset + (ending ? 160 : 104), height - bottom + (ending ? 184 : 128)];
     const tall = this.floor - upper;
     const whole = this.floor - this.top;
     const wide = clamp(Math.min((width * 0.94) / this.width, (height - above - below) / (ending ? whole : tall)), 0.25, 1.6);
@@ -438,19 +439,19 @@ export class Reef implements Course {
     const [up, down] = [Math.min(...spots.map(({ y, high }) => y - high)) - 60, Math.max(...spots.map(({ y }) => y)) + FACE];
     const edits = active.filter(({ step }) => step.action === "edit");
     const close = edits.some(({ step }) => step.spotlight) ? 2 : edits.length > 0 ? 1.8 : 1.6;
-    const zoom = Math.max(wide, Math.min(close, wide * (edits.length > 0 ? 1.55 : 1.22), (width * 0.7) / (right - left), ((height - inset) * 0.72) / (down - up)));
+    const zoom = Math.max(wide, Math.min(close, wide * (edits.length > 0 ? 1.55 : 1.22), (width * 0.7) / (right - left), ((bottom - inset) * 0.72) / (down - up)));
     const edit = edits.length === 1 && edits[0] !== undefined && hasCode(edits[0]);
     const spot = spots[0] as Spot;
     if (edit) {
-      // The code goes beside the growth, or below it in a square frame, so the growth makes room.
-      const at = isWide ? { x: this.side(spot) * width * 0.2, y: -height * 0.07 } : { x: 0, y: height * 0.19 - inset * 0.3 };
+      // The code goes beside the growth, or below it in a square or upright frame, so the growth makes room.
+      const at = isWide ? { x: this.side(spot) * width * 0.2, y: -height * 0.07 } : { x: 0, y: width < height ? height / 2 - inset - (bottom - inset) * 0.27 : height * 0.19 - inset * 0.3 };
       return { x: spot.x + at.x / zoom, y: spot.y - spot.high * 0.45 + at.y / zoom - (isWide ? inset / 2 / zoom : 0), zoom };
     }
     // Otherwise it stays over the reef, as there is nothing to see beyond its edges.
     const half = width / 2 / zoom;
     const loose = Math.max(0, this.width / 2 + 70 - half);
     const low = this.floor + (below - height / 2) / zoom;
-    const middle = { x: (left + right) / 2, y: (up + down) / 2 - inset / 2 / zoom };
+    const middle = { x: (left + right) / 2, y: (up + down) / 2 - (inset - (height - bottom)) / 2 / zoom };
     return { x: clamp(middle.x, -loose, loose), y: Math.min(low, over.y + (middle.y - over.y) * 0.7), zoom };
   }
 

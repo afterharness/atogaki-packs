@@ -10,15 +10,19 @@ export interface Panes {
   /** Where the subagents are listed. It has no size while there is no team. */
   crew: Box;
   windows: Box;
+  /** What the shell has below its safe part in an upright frame. It has no height in others. */
+  below: Box;
 }
 
 /**
  * Splits the frame: files at the left, the editor over a shell, and a bar
  * below. A team of subagents gets a pane of its own beside the shell, which
- * leaves the editor as it is. A square frame is too narrow for that, so there
- * the pane goes under the shell, and the editor gives up some height.
+ * leaves the editor as it is. Others are too narrow for that, so there the
+ * pane goes under the shell, and the editor gives up some height. In an upright
+ * frame, all that changes while an agent works is in the safe part, and the
+ * files and the shell go on below it.
  */
-export function panes({ width, height }: Frame, crew?: Crew): Panes {
+export function panes({ width, height, safe }: Frame, crew?: Crew): Panes {
   const wide = width > height;
   const [side, tabs, status, windows] = [wide ? 430 : 280, 56, 42, 46];
   const shown = crew?.presence ?? 0;
@@ -26,18 +30,21 @@ export function panes({ width, height }: Frame, crew?: Crew): Panes {
   const shell = wide ? 268 : 300 + list * 0.5;
   const [x, w] = [side + 2, width - side - 2];
   const floor = height - windows;
+  const base = Math.min(floor, safe.y + safe.h);
+  const top = safe.y + tabs;
   return {
-    tree: { x: 0, y: tabs, w: side, h: floor - tabs },
-    tabs: { x, y: 0, w, h: tabs },
-    editor: { x, y: tabs, w, h: floor - shell - status - tabs },
-    status: { x, y: floor - shell - status, w, h: status },
-    shell: { x, y: floor - shell, w: wide ? w * (1 - 0.54 * shown) : w, h: shell - list },
-    crew: wide ? { x: x + w * (1 - 0.54 * shown), y: floor - shell, w: w * 0.54, h: shell } : { x, y: floor - list, w, h: crewHeight(crew?.members.length ?? 0) },
+    tree: { x: 0, y: top, w: side, h: floor - top },
+    tabs: { x, y: safe.y, w, h: tabs },
+    editor: { x, y: top, w, h: base - shell - status - top },
+    status: { x, y: base - shell - status, w, h: status },
+    shell: { x, y: base - shell, w: wide ? w * (1 - 0.54 * shown) : w, h: shell - list },
+    crew: wide ? { x: x + w * (1 - 0.54 * shown), y: base - shell, w: w * 0.54, h: shell } : { x, y: base - list, w, h: crewHeight(crew?.members.length ?? 0) },
     windows: { x: 0, y: floor, w: width, h: windows },
+    below: { x, y: base, w, h: floor - base },
   };
 }
 
-/** Height of the list of subagents in a square frame. */
+/** Height of the list of subagents in a frame that is not wide. */
 const crewHeight = (count: number) => (count > 3 ? count * 36 : count * 70) + 16;
 
 /** The shades of the screen, all made from a theme's panel colors, so that every theme works. */

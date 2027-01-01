@@ -7,8 +7,9 @@ import pack from "../src/index.js";
 import type { Page } from "../src/page.js";
 
 const world = pack.world as World;
-const SIZES = ["16:9", "1:1"] as const;
-const make = (board: Storyboard, size: "16:9" | "1:1" = "16:9") => {
+const SIZES = ["16:9", "1:1", "9:16"] as const;
+const SHAPES = [[1920, 1080], [1080, 1080], [1080, 1920]] as const;
+const make = (board: Storyboard, size: "16:9" | "1:1" | "9:16" = "16:9") => {
   const film = new Film({ size, theme: dawn, board }, world);
   return { film, page: film.at(0).course as Page };
 };
@@ -30,8 +31,9 @@ const places = ({ stacks }: Makeup, open: (file: FileInfo) => number): Map<strin
 const cases = [[1, 1], [2, 2], [5, 1], [9, 8], [15, 8], [55, 10], [60, 1], [80, 40], [80, 80]] as const;
 
 test.each(cases)("%i articles in %i sections fill the page, and none lies on another", (count, folders) => {
-  for (const isWide of [true, false]) {
-    const { body } = sheetOf(isWide ? { width: 1920, height: 1080 } : { width: 1080, height: 1080 });
+  for (const [width, height] of SHAPES) {
+    const isWide = width > height;
+    const { body } = sheetOf({ width, height });
     const files = repo(count, folders);
     const makeup = makeUp(files, body, isWide, (file) => (file.index === 0 ? 1 : 0));
     expect(makeup.stacks.flatMap((stack) => stack.files).length).toBe(count);
@@ -52,8 +54,9 @@ test.each(cases)("%i articles in %i sections fill the page, and none lies on ano
 });
 
 test.each(cases)("each section of %i articles in %i has one label, right above its first article", (count, folders) => {
-  for (const isWide of [true, false]) {
-    const { body } = sheetOf(isWide ? { width: 1920, height: 1080 } : { width: 1080, height: 1080 });
+  for (const [width, height] of SHAPES) {
+    const isWide = width > height;
+    const { body } = sheetOf({ width, height });
     const makeup = makeUp(repo(count, folders), body, isWide);
     const all = places(makeup, () => 1);
     const named = makeup.sections.filter(({ name }) => name !== "");

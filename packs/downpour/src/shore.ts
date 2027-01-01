@@ -85,7 +85,7 @@ function deal(files: FileInfo[], rows: number): { group: number; dir: string; fi
 /**
  * Lines up a column for every file along the water, folder by folder. As many
  * rows as it takes to fill the frame well stand behind each other: one in a
- * wide frame, more in a square one or for a large repo. The files that the
+ * wide frame, more in a square or upright one or for a large repo. The files that the
  * film begins with are at the front.
  */
 export function settle(files: FileInfo[], frame: Frame): Shore {
@@ -111,7 +111,7 @@ export function settle(files: FileInfo[], frame: Frame): Shore {
     }
     const wide = Math.max(PITCH * 3, ...banks.map((bank) => Math.abs(bank.x) * 2), ...banks.map((bank) => (bank.x + bank.w) * 2));
     const bounds = { x: -wide / 2, y: y - tall * scale, w: wide, h: tall * scale - y + NAMES };
-    const zoom = Math.min((frame.width * 0.86) / bounds.w, (frame.height * 0.8) / bounds.h);
+    const zoom = Math.min((frame.width * 0.86) / bounds.w, (frame.safe.h * 0.8) / bounds.h);
     if (!best || zoom > best.zoom * 1.04) best = { zoom, shore: { banks, places, horizon: y - FAR * scale, bounds } };
   }
   return best?.shore ?? { banks: [], places: [], horizon: -FAR, bounds: { x: -200, y: -300, w: 400, h: 400 } };

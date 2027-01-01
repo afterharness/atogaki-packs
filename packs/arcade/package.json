@@ -1,13 +1,13 @@
 {
   "name": "arcade",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "A side scrolling game. Files are blocks to hit, edits are obstacles and enemies, and a failing test lets the boss in",
   "author": "AfterHarness",
   "license": "MIT",
   "private": true,
   "type": "module",
   "atogaki": {
-    "api": 2,
+    "api": 3,
     "entry": "src/index.ts",
     "theme": "theme.json",
     "sounds": "sounds.json",

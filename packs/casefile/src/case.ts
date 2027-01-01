@@ -241,20 +241,20 @@ export class Case implements Course {
     return { x: lampX, y: lampY, reach, power: on * (1 - dip) };
   }
 
-  /** Pixels that the overview of several subagents takes up at the top. */
+  /** Pixels that the overview of several subagents takes up at the top of the safe part. */
   private inset(t: number): number {
     let count = 0;
     for (const { step, start, end } of this.plan.steps) {
       if (step.action !== "spawn" || t < (start + end) / 2) continue;
       if (t < Math.max(...step.data.agents.map(({ id }) => this.until(id))) + 0.5) count += step.data.agents.length;
     }
-    return count > 1 ? stripRoom(this.plan.frame, count) : 0;
+    return count > 1 ? stripRoom(this.plan.frame, count) - this.plan.frame.safe.y : 0;
   }
 
   /** What the camera and the lamp should point at. */
   private aim(t: number): Aim {
     const { frame, steps, stops } = this.plan;
-    const { width, height } = frame;
+    const { width, height, safe } = frame;
     const { board, view } = this.layout;
     const isWide = width > height;
     const inset = this.inset(t);
@@ -262,7 +262,7 @@ export class Case implements Course {
     const visits = stops.filter((stop) => (stop.kind === "read" || stop.kind === "edit") && stop.end > t && active.some((slot) => slot.index === stop.step));
     // While a team is at work the view stays as it is, as there is something to see everywhere.
     if (visits.length === 0 || inset > 0) {
-      const zoom = view.zoom * (1 - (inset * 0.86) / height);
+      const zoom = view.zoom * (1 - (inset * 0.86) / safe.h);
       return { x: view.x, y: view.y - inset / 2 / zoom, zoom, lampX: view.x, lampY: view.y - height * 0.04 / zoom, reach: Math.hypot(width, height) * 0.56 / zoom };
     }
     const spots = [...new Set(visits.slice(0, active.length > 1 ? 4 : 2).map((stop) => stop.path))].map((path) => this.spot(path));
@@ -271,14 +271,15 @@ export class Case implements Course {
     const box = { x: (left + right) / 2, y: (up + down) / 2, w: right - left, h: down - up };
     const edits = active.filter(({ step }) => step.action === "edit");
     const close = edits.some(({ step }) => step.spotlight) ? 1.7 : edits.length > 0 ? 1.5 : 1.28;
-    const fit = Math.min((width * 0.62) / (box.w + 140), ((height - inset) * 0.66) / (box.h + 90));
-    const zoom = Math.max(view.zoom * (1 - (inset * 0.86) / height), Math.min(close, fit));
+    const fit = Math.min((width * 0.62) / (box.w + 140), ((safe.h - inset) * 0.66) / (box.h + 90));
+    const zoom = Math.max(view.zoom * (1 - (inset * 0.86) / safe.h), Math.min(close, fit));
     const code = edits.length === 1 && !this.hidden && edits[0]?.step.action === "edit" && edits[0].step.data.lines.length > 0;
-    // The code goes beside the sheet, or below it in a square frame, so the sheet makes room.
+    // The code goes beside the sheet, or below it in a square or upright frame, so the sheet makes room.
     const middle = [...this.layout.spots.values()].reduce((sum, spot) => sum + spot.x + spot.w / 2, 0) / this.layout.spots.size;
     const aside = code && isWide ? ((box.x > middle ? -1 : 1) * width * 0.19) / zoom : 0;
-    const above = code && !isWide ? (height * 0.23) / zoom : 0;
+    const above = code && !isWide ? (width < height ? height / 2 - safe.y - inset - (safe.h - inset) * 0.27 : height * 0.23) / zoom : 0;
     // The view keeps to the board, as there is only a wall beyond it.
+    const lower = height / 2 - safe.y - safe.h / 2;
     const half = { w: width / 2 / zoom, h: height / 2 / zoom };
     const keep = (value: number, from: number, size: number, reach: number) => (reach * 2 > size + 2 * EDGE ? from + size / 2 : clamp(value, from - EDGE + reach, from + size + EDGE - reach));
     const kept = keep(box.x + aside, board.x, board.w, half.w);
@@ -287,7 +288,7 @@ export class Case implements Course {
     const lacking = aside ? clamp((width * 0.36 + 150) / zoom - free, 0, 130) * Math.sign(aside) : 0;
     return {
       x: kept + lacking,
-      y: above ? box.y + above : keep(box.y, board.y, board.h, half.h) - inset / 2 / zoom,
+      y: above ? box.y + above : keep(box.y + lower / zoom, board.y, board.h, half.h) - inset / 2 / zoom,
       zoom,
       lampX: box.x, lampY: box.y, reach: (height * 0.5) / zoom + Math.max(box.w, box.h) * 0.5,
     };

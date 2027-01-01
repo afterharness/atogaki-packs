@@ -1,4 +1,4 @@
-import { clamp, codeBeside, defineAnimation, easeInOut, easeOut, fade, middle, part, pulse, ring, shortName, tag, tail, terminal, wrap, write, type Box, type Brush, type Point, type Shot } from "@atogaki/stage";
+import { clamp, codeBeside, defineAnimation, easeInOut, easeOut, fade, middle, part, pulse, ring, safeBottom, shortName, tag, tail, terminal, wrap, write, type Box, type Brush, type Point, type Shot } from "@atogaki/stage";
 import { command, dimension, pen } from "./marks.js";
 
 function stroke(g: Brush, a: Point, b: Point, color: string, width = 4): void {
@@ -124,7 +124,7 @@ export const shear = defineAnimation<"run">({
     const slip = easeOut(part(p, 0.42, 0.63));
     g.save();
     g.globalAlpha = part(p, 0.12, 0.34) * (1 - out);
-    g.translate(clamp(at.x, 160, frame.width - 160), clamp(at.y, 186, frame.height - 388));
+    g.translate(clamp(at.x, 160, frame.width - 160), clamp(at.y, 186, safeBottom(frame, 0) - 388));
     for (const side of [-1, 1]) {
       const offset = side * slip * 52;
       const color = slip ? c.bad : c.look;
@@ -237,12 +237,12 @@ export const unroll = defineAnimation<"prompt">({
   handles: "prompt",
   draw(g, { scene, p, age, frame, data, theme: { colors: c }, out }) {
     const first = scene.t - age < 0.01;
-    const size = first && frame.width > frame.height ? 40 : 28;
+    const size = first ? (frame.width > frame.height ? 40 : frame.width < frame.height ? 36 : 28) : 28;
     const w = frame.width * 0.8;
     const lines = wrap(data.text, Math.floor((w - 90) / (size * 0.61)));
     if (data.commit) lines.unshift(data.commit);
     const h = lines.length * size * 1.5 + 70;
-    const y = Math.max(scene.inset + 55, first ? (frame.height - h) / 2 : 75);
+    const y = Math.max(scene.inset + 55, first ? frame.safe.y + (frame.safe.h - h) / 2 : 75);
     const half = w * (0.28 + 0.22 * easeOut(part(p, 0, 0.34)));
     const x = frame.width / 2;
     g.globalAlpha = 1 - out;
@@ -314,7 +314,7 @@ export const foldout = defineAnimation<"web">({
   draw(g, { p, out, scene, data, frame, agent, theme: { colors: c } }) {
     const side = agent.x < frame.width / 2 ? 1 : -1;
     const k = easeOut(part(p, 0, 0.44)) * (1 - easeInOut(part(p, 0.55, 0.94)));
-    const y = clamp(agent.y, scene.inset + 160, frame.height - 150);
+    const y = clamp(agent.y, scene.inset + 160, safeBottom(frame, 0) - 150);
     const w = 66 * k * side;
     const edge = p > 0.6 && (data.status ?? 0) >= 400 ? c.bad : c.look;
     g.globalAlpha = 1 - out;

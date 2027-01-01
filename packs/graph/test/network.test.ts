@@ -6,7 +6,7 @@ import graph from "../src/index.js";
 import { imported, resolveImport, type Network } from "../src/network.js";
 
 const world = graph.world as World;
-const make = (board: Storyboard, size: "16:9" | "1:1" = "16:9") => {
+const make = (board: Storyboard, size: "16:9" | "1:1" | "9:16" = "16:9") => {
   const film = new Film({ size, theme: dawn, board }, world);
   return { film, network: film.at(0).course as Network };
 };
@@ -27,7 +27,7 @@ test("every seed grows a network of its own, and the same one every time", () =>
 });
 
 test.each(Object.entries(boards))("nodes keep apart, in %s", (_, board) => {
-  for (const size of ["16:9", "1:1"] as const) {
+  for (const size of ["16:9", "1:1", "9:16"] as const) {
     const nodes = [...make(board, size).network.nodes.values()];
     for (const [index, a] of nodes.entries()) for (const b of nodes.slice(index + 1)) expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThan(a.r + b.r + 10);
   }

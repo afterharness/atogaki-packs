@@ -1,4 +1,4 @@
-import { besideFile, clamp, codeBeside, defineAnimation, diff, easeBack, easeInOut, easeOut, fade, glow, middle, panel, part, pulse, roomySide, shortName, tag, terminal, wrap, write, type Box, type Brush, type Point, type Shot } from "@atogaki/stage";
+import { besideFile, clamp, codeBeside, defineAnimation, diff, easeBack, easeInOut, easeOut, fade, glow, middle, panel, part, pulse, roomySide, safeArea, safeBottom, shortName, tag, terminal, wrap, write, type Box, type Brush, type Point, type Shot } from "@atogaki/stage";
 
 /** Strokes the current path as far as a pen has got, from 0 to 1. */
 export function pen(g: Brush, length: number, p: number, width: number, color: string): void {
@@ -227,13 +227,14 @@ export const revision = defineAnimation<"edit">({
     g.fillStyle = fade(theme.colors.panel, 0.4 * part(p, 0, 0.15) * alpha);
     g.fillRect(0, 0, frame.width, frame.height);
     glow(g, middle(file.view), Math.max(file.view.w, file.view.h) * 1.2, theme.colors.agent, alpha);
-    const style = { wide: frame.width * 0.6, high: frame.height * 0.74, least: 26, most: 46, title: summary(file.path, data) };
+    const isUpright = frame.width < frame.height;
+    const style = { wide: isUpright ? frame.safe.w - 52 : frame.width * 0.6, high: frame.safe.h * (isUpright ? 0.42 : 0.74), least: 26, most: 46, title: summary(file.path, data) };
     const { w, h } = panel(scene, data.lines, style);
     const show = easeOut(part(p, 0.08, 0.24));
     if (show <= 0) return;
     const shared = scene.board ? besideFile(scene, file, { w, h }) : undefined;
     // The cloud needs some room above.
-    const place = shared ? { x: shared.x, y: shared.y + 46 } : { x: roomySide(scene, file) > 0 ? frame.width - 120 - w : 120, y: (frame.height - h) / 2 };
+    const place = shared ? { x: shared.x, y: shared.y + 46 } : isUpright ? { x: (frame.width - w) / 2, y: safeBottom(frame, 0) - 26 - h } : { x: roomySide(scene, file) > 0 ? frame.width - 120 - w : 120, y: (frame.height - h) / 2 };
     const box = diff(g, scene, data.lines, place, part(p, 0.22, 0.75), { ...style, alpha: show * alpha });
     const length = cloud(g, { x: box.x - 26, y: box.y - 26, w: box.w + 52, h: box.h + 52 });
     pen(g, length, part(p, 0.3, 0.75), 6, fade(theme.colors.agent, alpha));
@@ -383,7 +384,7 @@ export const fan = defineAnimation<"spawn">({
     for (const [index, item] of data.agents.entries()) {
       const at = {
         x: clamp(agent.x + (index - (data.agents.length - 1) / 2) * 330, 190, frame.width - 190),
-        y: clamp(agent.y + 220 + (index % 2) * 80, 100, frame.height - 160),
+        y: clamp(agent.y + 220 + (index % 2) * 80, 100, safeBottom(frame, 0) - 160),
       };
       const begin = 0.05 + (index / data.agents.length) * 0.3;
       g.beginPath();
@@ -431,14 +432,14 @@ export const brief = defineAnimation<"prompt">({
   draw(g, { data, p, out, age, scene, theme, frame }) {
     const { colors } = theme;
     const first = scene.t - age < 0.01;
-    const size = (first ? (data.text.length < 90 ? 50 : data.text.length < 170 ? 42 : 34) : 28) * Math.min(1, frame.width / 1500);
+    const size = (first ? (data.text.length < 90 ? 50 : data.text.length < 170 ? 42 : 34) : 28) * (frame.width < frame.height ? 0.9 : Math.min(1, frame.width / 1500));
     const wide = frame.width * (first ? 0.78 : 0.62);
     const lines = wrap(data.text, Math.floor((wide - size * 2.4) / (size * 0.602)));
     const row = size * 1.6;
     const head = data.commit ? row : 0;
     const high = lines.length * row + size * 1.4 + head;
     const x = (frame.width - wide) / 2;
-    const y = first ? (frame.height - high) / 2 : 46;
+    const y = first ? frame.safe.y + (frame.safe.h - high) / 2 : safeArea(frame, 46).y;
     const alpha = (first ? 1 : part(p, 0, 0.12)) * (1 - out);
     g.globalAlpha = alpha;
     if (first) {
