@@ -1,4 +1,4 @@
-import { clamp, createRng, easeInOut, part, stripRoom, type Box, type Course, type CoursePlan, type FileInfo, type Point, type Rng } from "@atogaki/stage";
+import { clamp, createRng, easeInOut, part, safeBottom, stripRoom, type Box, type Course, type CoursePlan, type FileInfo, type Point, type Rng } from "@atogaki/stage";
 
 /** Room between the rim of a node and the agent that circles it. */
 export const RIM = 12;
@@ -237,7 +237,7 @@ export class Network implements Course {
       return { x: (left + right) / 2, y: (up + down) / 2, w: right - left, h: down - up };
     };
     const { w, h } = extent();
-    const stretch = Math.sqrt(clamp((aspect > 1 ? 2 : 0.98) / (w / h), 0.5, 2.4));
+    const stretch = Math.sqrt(clamp((aspect > 1 ? 2 : aspect < 1 ? 0.64 : 0.98) / (w / h), aspect < 1 ? 0.3 : 0.5, 2.4));
     for (const node of nodes) {
       node.x *= stretch;
       node.y /= stretch;
@@ -506,14 +506,14 @@ export class Network implements Course {
     return { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k, zoom: a.zoom + (b.zoom - a.zoom) * k };
   }
 
-  /** Pixels that the overview of several subagents takes up at the top. */
+  /** Pixels at the top that the network keeps clear of: above the safe part, or the overview of several subagents. */
   private inset(t: number): number {
     let count = 0;
     for (const { step, start, end } of this.plan.steps) {
       if (step.action !== "spawn" || t < (start + end) / 2) continue;
       if (t < Math.max(...step.data.agents.map(({ id }) => this.until(id))) + 0.5) count += step.data.agents.length;
     }
-    return count > 1 ? stripRoom(this.plan.frame, count) : 0;
+    return count > 1 ? stripRoom(this.plan.frame, count) : this.plan.frame.safe.y;
   }
 
   /** What the camera should have in view at a moment. */
@@ -522,12 +522,15 @@ export class Network implements Course {
     const { steps, stops } = this.plan;
     const inset = this.inset(t);
     const isWide = width > height;
+    const bottom = safeBottom(this.plan.frame, 0);
+    /** How far the middle of what is free is below that of the frame. */
+    const lower = (inset - (height - bottom)) / 2;
     const around = (nodes: Node[]) => {
       const [left, right] = [Math.min(...nodes.map((node) => node.x - node.r - RIM)), Math.max(...nodes.map((node) => node.x + node.r + RIM))];
       const [up, down] = [Math.min(...nodes.map((node) => node.y - node.r - RIM - 34)), Math.max(...nodes.map((node) => node.y + node.r + RIM + 14))];
       return { x: (left + right) / 2, y: (up + down) / 2, w: right - left, h: down - up };
     };
-    const fit = ({ w, h }: { w: number; h: number }, room: number) => Math.min((width * room) / w, ((height - inset) * room) / h);
+    const fit = ({ w, h }: { w: number; h: number }, room: number) => Math.min((width * room) / w, ((bottom - inset) * room) / h);
     // Only what is there already counts, so the view gets wider as the network grows.
     const here = [...this.nodes.values()].filter((node) => node.born <= t + 0.3);
     if (here.length === 0) return { x: 0, y: 0, zoom: 1.2 };
@@ -538,7 +541,7 @@ export class Network implements Course {
     if (visits.length === 0) {
       // Commands are shown at the bottom, which the network makes some room for.
       const low = active.some(({ step }) => ["run", "search", "commit"].includes(step.action)) ? 46 : 0;
-      return { x: all.x, y: all.y + (low - inset / 2) / wide, zoom: wide };
+      return { x: all.x, y: all.y + (low - lower) / wide, zoom: wide };
     }
     const nodes = [...new Set(visits.slice(0, active.length > 1 ? 4 : 3).map((stop) => stop.path))].map((path) => this.nodes.get(path) as Node);
     const box = around(nodes);
@@ -546,15 +549,15 @@ export class Network implements Course {
     const close = edits.some(({ step }) => step.spotlight) ? 1.6 : edits.length > 0 ? 1.35 : 1.15;
     const zoom = Math.max(wide, Math.min(close, fit({ w: box.w + 160, h: box.h + 160 }, 0.62)));
     const edit = edits.length === 1 && !this.hidden && edits[0]?.step.action === "edit" && edits[0].step.data.lines.length > 0;
-    // The code goes beside the node, or below it in a square frame, so the node makes room.
+    // The code goes beside the node, or below it in a square or upright frame, so the node makes room.
     const center = [...this.nodes.values()].reduce((sum, node) => sum + node.x, 0) / this.nodes.size;
     const aside = edit && isWide ? (box.x > center ? -1 : 1) * width * 0.17 : 0;
-    const above = edit && !isWide ? height * 0.22 : 0;
+    const above = edit && !isWide ? (width < height ? (bottom - inset) * 0.25 : height * 0.22) : 0;
     // Otherwise it leans towards the rest of the network, as there is nothing to see beyond its edge.
     const lean = (from: number, to: number, most: number) => clamp(to - from, -most / zoom, most / zoom);
     return {
       x: box.x + (aside ? aside / zoom : lean(box.x, all.x, width * 0.2)),
-      y: box.y + (above ? above / zoom : lean(box.y, all.y, height * 0.17)) - inset / 2 / zoom,
+      y: box.y + (above ? above / zoom : lean(box.y, all.y, height * 0.17)) - lower / zoom,
       zoom,
     };
   }

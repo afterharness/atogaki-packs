@@ -7,7 +7,7 @@ import { closest, dot, packet, sizeOf, strand, wave, way, wiresOf } from "./wire
 /** Size and place of the text of a prompt. The first one has the frame to itself, and later ones leave the work in view. */
 function sheet({ data, age, scene, frame }: Shot<"prompt">, roomy: number) {
   const first = scene.t - age < 0.01;
-  const size = Math.max(24, (first ? (data.text.length < 90 ? 38 : data.text.length < 170 ? 34 : 29) : 25) * Math.min(1, frame.width / 1500));
+  const size = Math.max(24, (first ? (data.text.length < 90 ? 38 : data.text.length < 170 ? 34 : 29) : 25) * (frame.width < frame.height ? 0.9 : Math.min(1, frame.width / 1500)));
   const wide = frame.width * (first ? (frame.width > frame.height ? 0.6 : 0.8) : 0.56);
   const lines = wrap(data.text, Math.floor((wide - size * 2.6) / (size * roomy)));
   return { first, size, wide, lines, x: (frame.width - wide) / 2 };
@@ -45,7 +45,7 @@ export const query = defineAnimation<"prompt">({
     const row = size * 1.55;
     const head = data.commit ? row : 0;
     const high = lines.length * row + size * 1.8 + head;
-    const y = first ? (frame.height - high) / 2 : Math.max(46, scene.inset);
+    const y = first ? frame.safe.y + (frame.safe.h - high) / 2 : Math.max(46, scene.inset);
     const fold = first ? folded(p) : 0;
     if (fold > 0) collapse(g, { x: frame.width / 2, y: y + high / 2 }, origin(scene, agent), fold, 1 - out, colors.agent);
     if (fold >= 1) return;
@@ -110,7 +110,7 @@ export const tokens = defineAnimation<"prompt">({
     const row = size * 2.15;
     const all = data.commit ? [data.commit, ...lines] : lines;
     const high = all.length * row;
-    const y = first ? (frame.height - high) / 2 : Math.max(46, scene.inset);
+    const y = first ? frame.safe.y + (frame.safe.h - high) / 2 : Math.max(46, scene.inset);
     const fold = first ? folded(p) : 0;
     if (fold > 0) collapse(g, { x: frame.width / 2, y: y + high / 2 }, origin(scene, agent), fold, 1 - out, colors.agent);
     if (fold >= 1) return;
