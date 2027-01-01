@@ -37,8 +37,8 @@ function ledge(g: Brush, scene: Scene, reef: Reef, { edge, x, y, w, tier }: Ledg
   const sheet = (points: Point[], color: string) => {
     g.beginPath();
     smooth(g, points);
-    g.lineTo(last.x, last.y + 700);
-    g.lineTo((edge[0] as Point).x, last.y + 700);
+    g.lineTo(last.x + 190, last.y + 700);
+    g.lineTo((edge[0] as Point).x - 190, last.y + 700);
     g.closePath();
     g.fillStyle = color;
     g.fill();
@@ -171,7 +171,16 @@ function growth(g: Brush, scene: Scene, reef: Reef, file: FileState, spot: Spot)
 /** Size of names in world units. They are large enough in the widest view of a film, and grow less than the rest when the camera comes closer. */
 const nameSize = ({ overall }: Reef, { camera }: Scene): number => clamp(18 / overall, 15, 23) / Math.max(1, camera.zoom / overall) ** 0.5;
 
-/** Names on the rock: those of files below their growths, in two rows so that neighbors have room, and that of the folder. */
+/** How much a file is in use, as far as its name goes: that of a file that somebody is at comes forward. */
+const calledOut = (file: FileState): number => easeInOut(part(file.heat, 0.3, 0.85)) * knownOf(file);
+
+/** Shortens a name in the middle, as its beginning and its type say the most. */
+const shorten = (name: string, long: number): string => (name.length <= long ? name : `${name.slice(0, Math.ceil(long / 2) - 1)}…${name.slice(-Math.floor(long / 2))}`);
+
+/** Height of a file's name below the top of its ledge. Neighbors take turns with two rows, so that each has room. */
+const rowOf = (spot: Spot, size: number): number => 22 + (spot.nth % 2) * (size + 5);
+
+/** Names on the rock: those of files below their growths, and that of the folder. */
 function names(g: Brush, scene: Scene, reef: Reef, { dir, x, y, w, tier }: Ledge, own: { file: FileState; spot: Spot }[]): void {
   const { colors } = scene.theme;
   const size = nameSize(reef, scene);
@@ -179,16 +188,30 @@ function names(g: Brush, scene: Scene, reef: Reef, { dir, x, y, w, tier }: Ledge
   const ink = mix(rock, colors.onPanel, 0.92);
   const long = Math.floor(((own[0]?.spot.room ?? 120) * (own.length > 1 ? 1.9 : 2.2)) / (size * 0.6));
   for (const { file, spot } of own) {
-    const known = knownOf(file);
-    if (known <= 0) continue;
-    const name = typeOnly(shortName(file.path));
-    const text = name.length <= long ? name : `${name.slice(0, Math.ceil(long / 2) - 1)}…${name.slice(-Math.floor(long / 2))}`;
-    write(g, scene, text, spot.x, y + 22 + (spot.nth % 2) * (size + 5), { size, align: "center", color: mix(ink, colors.bad, 0.8 * file.bad), alpha: 0.95 * known, scenery: true });
+    const alpha = 0.95 * knownOf(file) * (1 - calledOut(file));
+    if (alpha > 0) write(g, scene, shorten(typeOnly(shortName(file.path)), long), spot.x, y + rowOf(spot, size), { size, align: "center", color: mix(ink, colors.bad, 0.8 * file.bad), alpha, scenery: true });
   }
   const parts = dir.split("/").filter((name) => name !== "src");
   const folder = parts.slice(-2).join("/");
   const seen = Math.max(0, ...own.map(({ file }) => knownOf(file)));
-  if (folder) write(g, scene, folder, x + w / 2, y + FACE - 15, { size: size * 0.88, weight: 800, align: "center", color: mix(rock, mix(scene.scenery.line, colors.files[(own[0]?.file.group ?? 0) % colors.files.length] as string, 0.5), 0.35 + 0.45 * seen), scenery: true });
+  if (folder) write(g, scene, folder, x + w / 2, y + FACE - 15, { size: size * 0.88, weight: 800, align: "center", color: mix(rock, mix(colors.onPanel, colors.files[(own[0]?.file.group ?? 0) % colors.files.length] as string, 0.6), 0.3 + 0.5 * seen), scenery: true });
+}
+
+/** The name of a file in use, large enough to read at a glance, on a dark glass, and never out of view. */
+function callOut(g: Brush, scene: Scene, reef: Reef, file: FileState, spot: Spot): void {
+  const show = calledOut(file);
+  if (show <= 0.01) return;
+  const { camera, frame, theme } = scene;
+  const small = nameSize(reef, scene);
+  const size = small + (Math.max(small, 27 / camera.zoom) - small) * show;
+  const text = shorten(typeOnly(shortName(file.path)), 34);
+  const [wide, high] = [text.length * size * 0.6 + size * 1.1, size * 1.56];
+  const edge = frame.width / 2 / camera.zoom - 24 / camera.zoom - wide / 2;
+  const at = { x: clamp(spot.x, camera.x - edge, camera.x + edge), y: (reef.ledges[spot.ledge] as Ledge).y + rowOf(spot, small) + (size - small) * 0.4 };
+  g.fillStyle = fade(theme.colors.panel, 0.82 * show);
+  rounded(g, { x: at.x - wide / 2, y: at.y - high / 2, w: wide, h: high }, high * 0.36);
+  g.fill();
+  write(g, scene, text, at.x, at.y + 1, { size, align: "center", color: mix(theme.colors.onPanel, theme.colors.bad, 0.7 * file.bad), alpha: Math.min(1, show * 1.5), scenery: true });
 }
 
 /** The reef from the back to the front, so that each row of ledges stands before the one above it. */
@@ -208,6 +231,10 @@ function files(g: Brush, scene: Scene): void {
       for (const { file, spot } of [...own].sort((a, b) => a.file.heat - b.file.heat)) growth(g, scene, reef, file, spot);
       names(g, scene, reef, item, own);
     }
+  }
+  for (const file of scene.files) {
+    const spot = reef.spots.get(file.path);
+    if (spot) callOut(g, scene, reef, file, spot);
   }
 }
 

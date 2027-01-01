@@ -195,12 +195,15 @@ export class Reef implements Course {
     return this.view[Math.min(this.view.length - 1, Math.max(0, Math.round(t * RATE)))] as View;
   }
 
-  /** Where everybody starts: low in the dark water over the first ledge. */
+  /** Where everybody starts: in the cleft between two of the lowest ledges that is closest to the middle, where it is darkest. */
   private get home(): Point {
-    const first = this.tiers[0] as Tier;
-    const { height } = this.plan.frame;
+    const low = this.ledges.filter((ledge) => ledge.tier === 0);
+    const clefts = low.slice(1).map((ledge, index) => ((low[index] as Ledge).x + (low[index] as Ledge).w + ledge.x) / 2);
+    const { width, height } = this.plan.frame;
     const { x, y, zoom } = this.around(0);
-    return { x: x - 60, y: Math.min(y + (height * 0.2) / zoom, first.y - first.high - 46) };
+    const alone = low[0] ? low[0].x - 70 : x;
+    const at = clefts.length > 0 ? clefts.reduce((best, cleft) => (Math.abs(cleft - x) < Math.abs(best - x) ? cleft : best)) : alone;
+    return { x: clamp(at, x - (width * 0.38) / zoom, x + (width * 0.3) / zoom), y: y + (height * 0.15) / zoom };
   }
 
   /** Works out the way of one vessel through the whole film. */

@@ -214,13 +214,17 @@ function lampHead(g: Brush, scene: Scene, color: string, r: number, facing: numb
   g.restore();
 }
 
-/** One vessel with its light. Drones are small balls in the color they have in the overview of their team. */
-export function vessel(g: Brush, agent: AgentState, scene: Scene): void {
+/**
+ * One vessel with its light. Drones are small balls in the color they have in
+ * the overview of their team.
+ *
+ * @param lamp how bright its lamp is, for animations that draw it once more.
+ */
+export function vessel(g: Brush, agent: AgentState, scene: Scene, lamp = lampOf(scene)): void {
   const main = agent.id === "main";
   const color = main ? scene.theme.colors.agent : (agent.color ?? scene.theme.colors.look);
   const pose = poseOf(scene, agent);
   const r = hullOf(scene, agent);
-  const lamp = lampOf(scene);
   const from = lampAt(scene, agent);
   const light = mix(main ? scene.theme.colors.agent : color, "#ffffff", 0.66);
   // By day a lamp adds little to the light there is.
