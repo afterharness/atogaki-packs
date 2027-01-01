@@ -1,4 +1,4 @@
-import { clamp, crewStrip, easeInOut, easeOut, fade, mix, part, stripRoom, write, type AgentState, type Box, type Brush, type Crew, type FileState, type Scene, type World } from "@atogaki/stage";
+import { clamp, crewStrip, easeInOut, easeOut, fade, mix, part, safeArea, safeBottom, stripRoom, write, type AgentState, type Box, type Brush, type Crew, type FileState, type Scene, type World } from "@atogaki/stage";
 import { NORTH, TURN, curve, cut, line, piece, spot, type Dial } from "./dial.js";
 import { PIN, depth, engraved, paint, pinLength, pinsFor } from "./kit.js";
 import { CHANNEL, spread, type Note, type Plate } from "./plan.js";
@@ -367,8 +367,11 @@ export const world: World = {
   layout: (files) => files.map(() => ({ x: 0, y: 0, w: 60, h: 24 })),
   box: (place) => place,
   course: (plan) => new Vault(plan),
-  board: ({ width, height }, inset) => {
-    if (width <= height) return { x: 54, y: boardTop(inset), w: width - 108, h: height - 146 - boardTop(inset) };
+  board: (frame, inset) => {
+    const { width, height } = frame;
+    const top = boardTop(frame, inset);
+    const { x, w } = safeArea(frame, 54);
+    if (width <= height) return { x, y: top, w, h: safeBottom(frame, 0) - 146 - top };
     const y = Math.max(110, inset + 14);
     return { x: width - 60 - 780, y, w: 780, h: height - y - 150 };
   },

@@ -1,4 +1,4 @@
-import { besideFile, clamp, contrast, diff, fade, keepInside, measure, middle, mix, panel, part, shortName, tag, terminal, typeOnly, write, type Box, type Brush, type FileState, type Point, type Scene, type Shot, type Theme } from "@atogaki/stage";
+import { besideFile, clamp, contrast, diff, fade, keepInside, measure, middle, mix, panel, part, safeBottom, shortName, tag, terminal, typeOnly, write, type Box, type Brush, type FileState, type Point, type Scene, type Shot, type Theme } from "@atogaki/stage";
 import { NORTH, spot, type Dial, type Way } from "./dial.js";
 import { Vault } from "./vault.js";
 
@@ -258,7 +258,7 @@ export function totals(g: Brush, { data, p, scene, theme, frame }: Shot<"end">):
   ];
   const wide = pieces.map(({ text, color }) => measure(g, scene, text, { size, color, weight: 800 }));
   const w = wide.reduce((sum, width) => sum + width + 26, 0) + 72;
-  const box = { x: (frame.width - w) / 2, y: frame.height - 106, w, h: 58 };
+  const box = { x: (frame.width - w) / 2, y: safeBottom(frame, 48) - 58, w, h: 58 };
   const alpha = part(p, 0.3, 0.42);
   g.save();
   g.globalAlpha *= alpha;

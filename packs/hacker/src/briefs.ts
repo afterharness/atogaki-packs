@@ -74,7 +74,7 @@ export const decode = defineAnimation<"prompt">({
     const wide = frame.width > frame.height;
     const size = typeSize(shot, first);
     const style = { size, color: colors.onPanel, font: fonts.display };
-    const room = first ? frame.width * (wide ? 0.62 : 0.82) : frame.width * (wide ? 0.5 : 0.76);
+    const room = first ? Math.min(frame.safe.w, frame.width * (wide ? 0.62 : 0.82)) : frame.width * (wide ? 0.5 : 0.76);
     const average = measure(g, scene, data.text, style) / Math.max(1, data.text.length);
     const lines = balanced(data.text, room / average);
     const most = Math.max(first ? 620 : 340, ...lines.map((text) => measure(g, scene, text, style)));
@@ -144,7 +144,7 @@ export const tumblers = defineAnimation<"prompt">({
     const size = Math.max(22, Math.round(typeSize(shot, first) * 0.8));
     const char = size * 0.6;
     const pad = size * 0.5;
-    const most = frame.width * (first ? (wide ? 0.66 : 0.84) : wide ? 0.5 : 0.78);
+    const most = Math.min(frame.safe.w, frame.width * (first ? (wide ? 0.66 : 0.84) : wide ? 0.5 : 0.78));
     const text = data.commit ? `${data.commit} ${data.text}` : data.text;
     const words = text.split(/\s+/).filter(Boolean).flatMap((word) => wrap(word, Math.floor((most - pad * 2) / char)));
     /** Sets the words in rows of a width. */
