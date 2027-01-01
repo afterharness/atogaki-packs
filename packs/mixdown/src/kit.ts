@@ -78,7 +78,8 @@ export function ahead(shot: Moment): Box {
   const song = songOf(scene);
   if (below(shot)) return boardOf(scene.frame, scene.inset);
   if (!song?.desk.wide) return { x: tape.x + 24, y: tape.y, w: tape.w - 48, h: tape.h };
-  const from = song.desk.rest + 66;
+  // In the beginning the playhead is still on its way, and the room begins where it will be.
+  const from = Math.min(song.desk.rest, song.headX(scene.t - shot.age + shot.seconds)) + 66;
   const before = began(shot, 0) - 60 - tape.x - 20;
   if (shared(shot) && before > 420) return { x: tape.x + 20, y: tape.y, w: before, h: tape.h };
   return { x: from, y: tape.y, w: scene.frame.width - 36 - from, h: tape.h };
@@ -89,7 +90,7 @@ export function sideOf(shot: Moment, head: Point): 1 | -1 {
   const { scene } = shot;
   const song = songOf(scene);
   const tape = tapeOf(scene);
-  if (song?.desk.wide) return ahead(shot).x < song.desk.rest ? -1 : 1;
+  if (song?.desk.wide) return ahead(shot).x < tape.x + 21 ? -1 : 1;
   return began(shot, head.x) > tape.x + tape.w * 0.46 ? -1 : 1;
 }
 

@@ -1,11 +1,11 @@
 import { clamp, easeInOut, fade, mix, part, type Brush, type Scene } from "@atogaki/stage";
-import { dial, paint, plate, transport } from "./hardware.js";
+import { dial, disc, paint, plate, transport } from "./hardware.js";
 import { ownColor } from "./kit.js";
 import type { Song } from "./song.js";
 
 /**
- * The song so far in the window of the deck: every track is a hairline, and
- * every clip a dash in its color. It always shows the whole tape, so it also
+ * The song so far in the window of the deck: every clip is a dash in the color
+ * of its track, and tracks that stay empty are left out. It always shows the whole tape, so it also
  * tells how much of the film is left.
  */
 function overview(g: Brush, scene: Scene, song: Song): void {
@@ -14,7 +14,7 @@ function overview(g: Brush, scene: Scene, song: Song): void {
   const shown = part(t, 0, 0.01) * easeInOut(part(song.tape(t), 0, 0.3)) * (1 - song.finale(t));
   if (shown <= 0) return;
   const inner = { x: box.x + 18, y: box.y + 14, w: box.w - 36, h: box.h - 28 };
-  const order = song.folders.flatMap(({ tracks }) => tracks);
+  const order = song.folders.flatMap(({ tracks }) => tracks).filter(({ path }) => song.on(path).length > 0);
   const each = Math.min(9, inner.h / Math.max(1, order.length));
   const top = inner.y + (inner.h - each * order.length) / 2;
   const x = (place: number) => inner.x + (place / song.length) * inner.w;
@@ -40,6 +40,42 @@ function overview(g: Brush, scene: Scene, song: Song): void {
   g.fillRect(x(head), inner.y, inner.x + inner.w - x(head), inner.h);
   plate(g, { x: x(head) - 1, y: inner.y - 5, w: 2, h: inner.h + 10 }, 1, theme.colors.agent);
   g.restore();
+}
+
+/**
+ * The keys of the machine, in the corner above the names: back, stop, play,
+ * and record. They show what the tape is doing, so a failure is told here too.
+ */
+export function keys(g: Brush, scene: Scene, song: Song): void {
+  const { t, theme: { colors } } = scene;
+  const { column, metal, dark } = paint(scene);
+  const { names } = song.desk;
+  const y = song.area(t).top - 8 - 46;
+  const gap = 8;
+  const w = (names - 18 - 14 - 3 * gap) / 4;
+  const speed = (song.head(t + 0.03) - song.head(Math.max(0, t - 0.03))) / 0.04;
+  const taking = Math.max(0, ...song.clips.map(({ kind, start, end }) => (kind === "take" ? part(t, start, start + 0.12) * (1 - part(t, end, end + 0.2)) : 0)));
+  const states = [[clamp(-speed), colors.agent], [song.halted(t), colors.bad], [clamp(speed), colors.agent], [taking, colors.agent]] as const;
+  for (const [index, [on, color]] of states.entries()) {
+    const box = { x: 18 + index * (w + gap), y: y + 2 * on, w, h: 34 };
+    plate(g, { ...box, y: y + 3 }, 7, dark);
+    plate(g, box, 7, mix(mix(column, metal, 0.24), color, 0.16 * on));
+    const [x, middle, r] = [box.x + w / 2, box.y + 17, 8];
+    const ink = mix(mix(column, metal, 0.85), color, on);
+    const arrow = (from: number, to: number) => {
+      g.beginPath();
+      g.moveTo(from, middle - r);
+      g.lineTo(to, middle);
+      g.lineTo(from, middle + r);
+      g.closePath();
+      g.fillStyle = ink;
+      g.fill();
+    };
+    if (index === 0) for (const side of [0, 11]) arrow(x + side, x + side - 11);
+    if (index === 1) plate(g, { x: x - 7, y: middle - 7, w: 14, h: 14 }, 2, ink);
+    if (index === 2) arrow(x - 6, x + 8);
+    if (index === 3) disc(g, { x, y: middle }, r, ink);
+  }
 }
 
 /** The machine along the bottom of the frame: reels, the window, and the meters. */

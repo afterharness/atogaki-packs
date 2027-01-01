@@ -61,6 +61,8 @@ interface Call {
 
 /** Height at which a track has room for a name that can be read. */
 const NAMED = 30;
+/** Height of a track that nobody has used yet, when there are so many that the used ones need the room. */
+const THIN = 2;
 
 const CHECKS = ["test", "build", "lint"];
 
@@ -418,16 +420,16 @@ export class Song implements Course {
       // The less room there is, the more of it goes to the track that is recorded.
       const tight = clamp((asked.reduce((sum, item) => sum + item, 0) * (wide ? 74 : 56)) / (0.5 * (bottom - top)) - 1);
       const open = asked.map((item) => item ** (1 + 2.5 * tight));
-      const known = this.order.map(({ path }, at) => easeInOut(part(t, (firsts[at] as number) - 0.28, (firsts[at] as number) + 0.1)) * ((here[at] as number) - (open[at] as number)));
+      const known = this.order.map((_, at) => easeInOut(part(t, (firsts[at] as number) - 0.28, (firsts[at] as number) + 0.1)) * ((here[at] as number) - (open[at] as number)));
       const total = (list: number[]) => list.reduce((sum, item) => sum + item, 0);
       const [count, opened, kept] = [Math.max(0.001, total(here)), total(open), total(known)];
       let nth = 0;
       const labels = this.folders.map(({ tracks }) => {
         const range = [nth, (nth += tracks.length)] as const;
         const busy = Math.max(...known.slice(...range), ...open.slice(...range));
-        const least = clamp((bottom - top) / this.folders.length / 3.4, 6, 12);
+        const least = clamp((bottom - top) / this.folders.length / 3.4, 3, 12);
         const spare = clamp((bottom - top - count * (wide ? 36 : 30)) / this.folders.length, least, 26);
-        return Math.max(...here.slice(...range)) * (spare + (Math.max(spare, least * 1.65) - spare) * busy);
+        return Math.max(...here.slice(...range)) * (spare + (Math.max(spare, clamp(least * 1.65, 13, 20)) - spare) * busy);
       });
       const room = bottom - top - total(labels);
       const even = Math.min(room / count, tallest);
@@ -439,7 +441,7 @@ export class Song implements Course {
       if (thin >= NAMED) mid = thin = Math.min(thin, even);
       else {
         thin = (rest - NAMED * kept) / Math.max(0.001, count - opened - kept);
-        if (thin < 5) [thin, mid] = [5, clamp((rest - 5 * (count - opened - kept)) / Math.max(0.001, kept), 5, NAMED)];
+        if (thin < THIN) [thin, mid] = [THIN, clamp((rest - THIN * (count - opened - kept)) / Math.max(0.001, kept), THIN, NAMED)];
       }
       const quiet = open.map((item, at) => (known[at] as number) * mid + Math.max(0, (here[at] as number) - item - (known[at] as number)) * thin);
       // Next to code there may be no room for all that. Then everything that is not in use shrinks.
@@ -519,7 +521,8 @@ export class Song implements Course {
         const call = calls.findLast(({ from }) => from <= t);
         if (!call || (own >= 0 && call === calls.at(-1) && t > call.to + 0.3)) return rest;
         if (call.goal === "sweep") return top + (bottom - top) * part(t, call.from + (call.to - call.from) * 0.15, call.to - (call.to - call.from) * 0.15);
-        if (call.goal === "deck") return bottom - 24;
+        // Helpers stay above the main handle, which is often down there too.
+        if (call.goal === "deck") return own < 0 ? bottom - 24 : bottom - 62 - 30 * (own % 3);
         if (call.goal === "ruler") return top + 4;
         return this.middle(call.goal.path, t);
       };

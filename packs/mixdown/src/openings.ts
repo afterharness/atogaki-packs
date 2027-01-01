@@ -31,22 +31,35 @@ function set(g: Brush, scene: Scene, text: string, pad: number, lead: number): {
   const style = (size: number) => ({ size, weight: 800 as const, font, color: scene.theme.colors.onPanel });
   let size = wide ? 88 : 72;
   let lines: string[][] = [];
+  let widths: number[] = [];
+  const parts = text.split(/\s+/).filter(Boolean);
   const wordWidth = (word: string) => measure(g, scene, word, style(size)) + pad * size;
-  for (; size > 26; size -= 2) {
-    const gap = size * 0.28;
-    lines = [[]];
+  const wrap = (most: number): string[][] => {
+    const rows: string[][] = [[]];
     let used = 0;
-    for (const word of text.split(/\s+/).filter(Boolean)) {
-      const w = wordWidth(word);
-      if (used > 0 && used + w > room.w) {
-        lines.push([]);
+    for (const [index, word] of parts.entries()) {
+      const w = widths[index] as number;
+      if (used > 0 && used + w > most) {
+        rows.push([]);
         used = 0;
       }
-      (lines.at(-1) as string[]).push(word);
-      used += w + gap;
+      (rows.at(-1) as string[]).push(word);
+      used += w + size * 0.28;
     }
-    const widest = Math.max(...lines.map((row) => row.reduce((sum, word) => sum + wordWidth(word) + gap, -gap)));
-    if (lines.length * size * lead <= room.h && widest <= room.w) break;
+    return rows;
+  };
+  for (; size > 26; size -= 2) {
+    widths = parts.map(wordWidth);
+    lines = wrap(room.w);
+    if (lines.length * size * lead <= room.h && Math.max(0, ...widths) <= room.w) break;
+  }
+  // As narrow as it gets with that many lines, so that no word is left alone on the last one.
+  widths = parts.map(wordWidth);
+  const longest = Math.max(0, ...widths);
+  for (let most = room.w; most >= longest; most -= room.w * 0.03) {
+    const rows = wrap(most);
+    if (rows.length > lines.length) break;
+    lines = rows;
   }
   const gap = size * 0.28;
   const middle = scene.inset + (height - scene.inset) * 0.43;

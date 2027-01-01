@@ -1,4 +1,4 @@
-import { clamp, contrast, defineAnimation, easeInOut, easeOut, fade, glyph, mix, part, pulse, rounded, type Box, type Shot, type Theme } from "@atogaki/stage";
+import { clamp, contrast, defineAnimation, easeInOut, easeOut, fade, glyph, mix, part, pulse, rounded, type Box, type Theme } from "@atogaki/stage";
 import { disc, line, paint, plate } from "./hardware.js";
 import { bench, ownColor, pop, solos } from "./kit.js";
 
@@ -73,7 +73,7 @@ export const score = defineAnimation<"edit">({
   handles: "edit",
   abstract: true,
   draw(g, shot) {
-    const { visits, data, p, scene, theme, rng } = shot;
+    const { visits, data, p, theme, rng } = shot;
     const { picture, show } = bench(g, shot, 300);
     const file = visits[0]?.file;
     if (!picture || !file) return;

@@ -106,8 +106,8 @@ function clip(g: Brush, scene: Scene, song: Song, file: FileState, item: Clip): 
   traceWave(g, x, from, to, middle, half, level);
   g.fillStyle = ink;
   g.fill();
-  // The newest lines are still bright.
-  const fresh = !slim && song.on(file.path).findLast((other) => other.start <= t && other.kind !== "listen") === item ? clamp(file.fresh / Math.max(1, item.added)) : 0;
+  // The newest lines are still bright, until shortly after the take.
+  const fresh = !slim && song.on(file.path).findLast((other) => other.start <= t && other.kind !== "listen") === item ? clamp(file.fresh / Math.max(1, item.added)) * (1 - part(t, item.end, item.end + 0.7)) : 0;
   const late = Math.max(from, live - Math.min(0.9, 0.12 + item.added / 60));
   if (fresh > 0.03 && late < to) {
     const shine = g.createLinearGradient(x(late), 0, x(to), 0);

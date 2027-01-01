@@ -1,4 +1,4 @@
-import { clamp, defineAnimation, easeInOut, easeOut, fade, mix, part, pulse, rounded, shortName, type Box, type Brush, type FileState, type Point, type Scene, type Shot } from "@atogaki/stage";
+import { clamp, defineAnimation, easeInOut, easeOut, fade, mix, part, pulse, rounded, shortName, type Box, type Brush, type FileState, type Point, type Shot } from "@atogaki/stage";
 import { disc, line, paint, plate, reel } from "./hardware.js";
 import { ahead, headOf, label, left, ownColor, pop, readout, shared, sideOf, solos, songOf, tapeOf, trackOf } from "./kit.js";
 import { hash, loudness, motifOf, noise, traceWave } from "./wave.js";
@@ -146,7 +146,7 @@ export const reels = defineAnimation<"read">({
       if (alpha <= 0) continue;
       const r = Math.min(46 + 58 * clamp(Math.log10(1 + file.lines) / 3), tape.h * 0.27);
       const track = trackOf(scene, file);
-      const x = wide && side > 0 && songOf(scene) ? space.x + 190 + (index % 2) * 120 : clamp(head.x + side * (r + 130), tape.x + r + 16, tape.x + tape.w - r - 16);
+      const x = wide && side > 0 && songOf(scene) ? space.x + 210 + (index % 2) * 110 : clamp(head.x + side * (r + 130), tape.x + r + 16, tape.x + tape.w - r - 16);
       const center = { x, y: clamp(track.y + track.h / 2 - 20, tape.y + r + 12, tape.y + tape.h - r - 60) };
       const color = ownColor(scene, file.group);
       g.save();

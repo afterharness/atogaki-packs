@@ -98,23 +98,29 @@ export const spill = defineAnimation<"run">({
       };
       const pieces = 210;
       const [front, back] = [mix(mix(colors.panel, colors.agent, 0.3), colors.bad, 0.42), mix(mix(colors.panel, colors.agent, 0.62), colors.bad, 0.3)];
-      const stroke = (from: number, to: number, width: number, ink: string) => {
-        const [a, b] = [spot(from / pieces), spot(to / pieces)];
+      const twist = (index: number) => Math.cos((index / pieces) * 31 + 0.6);
+      // The two edges of the tape at a place, `more` pixels further out.
+      const edges = (index: number, more: number): [Point, Point] => {
+        const [a, b, c] = [spot(Math.max(0, index - 0.5) / pieces), spot(index / pieces), spot((index + 0.5) / pieces)];
+        const long = Math.hypot(c.x - a.x, c.y - a.y) || 1;
+        const half = 2.5 + 7.5 * Math.abs(twist(index)) + more;
+        const [nx, ny] = [(-(c.y - a.y) / long) * half, ((c.x - a.x) / long) * half];
+        return [{ x: b.x + nx, y: b.y + ny }, { x: b.x - nx, y: b.y - ny }];
+      };
+      const ribbon = (from: number, to: number, more: number, ink: string) => {
+        const steps = [from, Math.ceil(from + 0.01), to].map((index) => edges(Math.max(0, index), more));
         g.beginPath();
-        g.moveTo(a.x, a.y);
-        g.lineTo(b.x, b.y);
-        g.lineCap = "butt";
-        g.lineWidth = width;
-        g.strokeStyle = ink;
-        g.stroke();
+        for (const [left] of steps) g.lineTo(left.x, left.y);
+        for (const [, right] of steps.reverse()) g.lineTo(right.x, right.y);
+        g.closePath();
+        g.fillStyle = ink;
+        g.fill();
       };
       // Piece by piece, with a dark rim, so that it can be seen which loop lies on top. Tape is flat: it
       // shows one side and then the other, and hardly anything of itself in between.
       for (let index = 0; index < pieces * k; index++) {
-        const twist = Math.cos((index / pieces) * 31 + 0.6);
-        const width = 5 + 15 * Math.abs(twist);
-        stroke(index, index + 1.3, width + 7, fade(colors.panel, 0.85));
-        stroke(Math.max(0, index - 1.2), index + 1.3, width, twist > 0 ? front : back);
+        ribbon(index - 0.1, index + 1, 3, colors.panel);
+        ribbon(index - 1, index + 1, 0, twist(index + 0.5) > 0 ? front : back);
       }
     }
     command(g, shot);

@@ -1,5 +1,5 @@
 import { clamp, contrast, crewCells, crewLines, crewNames, deedColor, deedText, easeOut, fade, measure, mix, part, write, type AgentState, type Box, type Brush, type Crew, type CrewMember, type Frame, type Scene, type World } from "@atogaki/stage";
-import { deck } from "./deck.js";
+import { deck, keys } from "./deck.js";
 import { boardOf } from "./desk.js";
 import { cap, paint, plate } from "./hardware.js";
 import { songOf } from "./kit.js";
@@ -91,6 +91,7 @@ export const world: World = {
     ruler(g, scene, song);
     playhead(g, scene, song);
     names(g, scene, song);
+    keys(g, scene, song);
     deck(g, scene, song);
   },
   agent: handle,
