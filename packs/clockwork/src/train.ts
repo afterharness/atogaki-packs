@@ -194,6 +194,18 @@ function boundsOf(discs: Disc[], boxes: Box[] = []): Box {
   return { x, y, w: Math.max(...discs.map((disc) => disc.x + disc.tip), ...boxes.map((box) => box.x + box.w)) - x, h: Math.max(...discs.map((disc) => disc.y + disc.tip), ...boxes.map((box) => box.y + box.h)) - y };
 }
 
+/** Everything round on the plate. */
+const partsOf = ({ barrel, escapement, wheels }: Train): Disc[] => [barrel, { ...escapement.wheel, tip: ESCAPE_RADIUS }, { ...escapement.balance, tip: BALANCE_RADIUS + 6 }, ...wheels.values()];
+
+/** Gives the plate proportions that suit the frame, by adding room where its wheels leave it too narrow or too flat. */
+function proportion(bounds: Box, { width, height }: Frame): void {
+  const [least, most] = width > height ? [1.5, 1.95] : [0.88, 1.12];
+  const [w, h] = [Math.max(bounds.w, bounds.h * least), Math.max(bounds.h, bounds.w / most)];
+  bounds.x -= (w - bounds.w) / 2;
+  bounds.y -= (h - bounds.h) / 2;
+  [bounds.w, bounds.h] = [w, h];
+}
+
 /** How badly a layout fills the frame, and how far its folders are torn apart. Lower is better. */
 function flaws({ bounds, wheels }: Train, { width, height }: Frame): number {
   const aspect = width / height;
@@ -278,18 +290,19 @@ function label(wheels: Wheel[], names: Map<string, number>, size: number): void 
 export function assemble(files: FileInfo[], seen: Map<string, number>, letters: Map<string, number>, frame: Frame, rng: Rng): Train {
   const order = files.map((file) => ({ file, seen: seen.get(file.path) ?? Infinity })).sort((a, b) => (a.seen === b.seen ? a.file.index - b.file.index : a.seen - b.seen));
   const seed = Math.floor(rng() * 1e6);
-  let best: Train | undefined;
-  for (let at = 0; at < DRAFTS; at++) {
-    const train = draft(order, frame, createRng(seed, at), (at % 4) * 0.2);
-    if (!best || flaws(train, frame) < flaws(best, frame)) best = train;
+  const drafts = Array.from({ length: DRAFTS }, (_, at) => draft(order, frame, createRng(seed, at), (at % 4) * 0.2));
+  // The names of the folders take up room as well, so only the best few get that far.
+  const finalists = drafts.sort((a, b) => flaws(a, frame) - flaws(b, frame)).slice(0, 4);
+  for (const item of finalists) {
+    const wide = Math.min(frame.width / (item.bounds.w + MARGIN * 2), frame.height / (item.bounds.h + MARGIN * 2)) * 0.94;
+    item.letters = { file: clamp(14 / wide, 12.5, 21), folder: clamp(21 / wide, 21, 38) };
+    item.engravings = engrave(item, files, partsOf(item));
   }
-  const train = best as Train;
+  const train = finalists.reduce((best, item) => (flaws(item, frame) < flaws(best, frame) ? item : best));
   const { escapement, barrel } = train;
   const wheels = [...train.wheels.values()];
-  const discs = [barrel, { ...escapement.wheel, tip: ESCAPE_RADIUS }, { ...escapement.balance, tip: BALANCE_RADIUS + 6 }, ...wheels];
-  const wide = Math.min(frame.width / (train.bounds.w + MARGIN * 2), frame.height / (train.bounds.h + MARGIN * 2)) * 0.94;
-  train.letters = { file: clamp(14 / wide, 12.5, 21), folder: clamp(21 / wide, 21, 38) };
-  train.engravings = engrave(train, files, discs);
+  const discs = partsOf(train);
+  proportion(train.bounds, frame);
   train.fittings = fit(train, discs, createRng(seed, 99));
   // The middle of all of it is the middle of the world.
   const [dx, dy] = [-(train.bounds.x + train.bounds.w / 2), -(train.bounds.y + train.bounds.h / 2)];

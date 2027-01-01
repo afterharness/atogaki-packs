@@ -73,6 +73,13 @@ export const loupe = defineAnimation<"read">({
   },
 });
 
+/** Whether there is no wheel yet, as when somebody looks for a file that is only made later. Then there is nothing to show but its name. */
+function isMissing(g: Brush, scene: Scene, file: FileState, shown: Shown, alpha: number): boolean {
+  if (file.born > 0.5) return false;
+  label(g, scene, shortName(file.path), shown, alpha);
+  return true;
+}
+
 /** A drop of oil falls on the bearing, and spreads over the wheel as a film of light. */
 export const oil = defineAnimation<"read">({
   id: "clockwork/oil",
@@ -84,6 +91,7 @@ export const oil = defineAnimation<"read">({
       const alpha = (1 - part(p, 1.25, 2)) * (1 - out);
       if (p <= 0 || alpha <= 0) continue;
       const shown = wheelOn(scene, file);
+      if (isMissing(g, scene, file, shown, alpha * part(p, 0.2, 0.4))) continue;
       const { at, r, unit, look: wheel } = shown;
       const spread = easeOut(part(p, 0.34, 0.95)) * (r + unit);
       if (spread > 1) {
@@ -141,9 +149,10 @@ export const gauge = defineAnimation<"read">({
     const { colors } = theme;
     const metal = mix(metals(scene).steel, WHITE, 0.32);
     for (const { file, p } of visits) {
-      const alpha = Math.min(part(p, 0.02, 0.18), 1 - part(p, 1.15, 1.6)) * (1 - out);
+      const alpha = Math.min(part(p, 0.02, 0.18), 1 - part(p, 1, 1.3)) * (1 - out);
       if (alpha <= 0) continue;
       const shown = wheelOn(scene, file);
+      if (isMissing(g, scene, file, shown, alpha * part(p, 0.2, 0.42))) continue;
       const half = shown.r + shown.unit;
       const { at } = shown;
       const gap = 76 * (1 - easeOut(part(p, 0.12, 0.5)));
@@ -179,7 +188,7 @@ export const gauge = defineAnimation<"read">({
       g.beginPath();
       g.roundRect(right + 6, beam - 15, 88, 30, 4);
       g.fill();
-      const read = Math.round(file.lines * easeOut(part(p, 0.12, 0.5)));
+      const read = Math.round(file.lines * (0.5 + 0.5 * easeOut(part(p, 0.12, 0.5))));
       write(g, scene, read.toLocaleString("en-US"), right + 50, beam + 1, { size: 24, weight: 800, align: "center", color: colors.look });
       const touch = part(p, 0.46, 0.56) * (1 - part(p, 0.9, 1.3));
       for (const x of [left, right]) line(g, { x, y: at.y - 16 }, { x, y: at.y + 16 }, 4, fade(colors.look, touch));

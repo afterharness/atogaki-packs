@@ -15,10 +15,11 @@ const STRIPE = 62;
 /** The metals of the movement at one moment: the surroundings decide how dark the plate and its recesses are. */
 export function metals({ scenery, theme }: Scene) {
   const plate = scenery.ground;
+  const bright = clamp((contrast(plate, BLACK) - 4.5) / 8);
   return {
     plate,
     /** A recess in the plate, which always stays dark, so that the wheels in it stand out in every light. */
-    pocket: mix(mix(plate, scenery.sky, 0.5), BLACK, 0.3),
+    pocket: mix(mix(plate, scenery.sky, 0.5), BLACK, 0.3 + 0.42 * bright),
     steel: mix(mix(scenery.line, plate, 0.45), "#808080", 0.25),
     /** Dull steel of a wheel that nobody has worked on yet. */
     blank: mix(mix(plate, BLACK, 0.38), scenery.line, 0.1),
@@ -33,15 +34,24 @@ export const plateBox = ({ train: { bounds } }: Movement): Box => ({ x: bounds.x
 
 const ROUND = 74;
 
+/** A part of the plate that is safely inside of its rounded edge, so that nothing below it has to be drawn. */
+const core = (box: Box): Box => ({ x: box.x + ROUND * 0.4, y: box.y + ROUND * 0.4, w: box.w - ROUND * 0.8, h: box.h - ROUND * 0.8 });
+
 /** The inside of the case, which the plate lies in. */
-export function caseback(g: Brush, scene: Scene): void {
+export function caseback(g: Brush, scene: Scene, movement?: Movement): void {
   const { width, height } = scene.frame;
-  const { scenery } = scene;
+  const { scenery, camera } = scene;
   const light = g.createRadialGradient(width * 0.42, height * 0.36, 0, width / 2, height / 2, Math.hypot(width, height) * 0.62);
   light.addColorStop(0, mix(scenery.sky, scenery.horizon, 0.3));
   light.addColorStop(1, scenery.sky);
+  const path = new Path2D();
+  path.rect(0, 0, width, height);
+  if (movement) {
+    const { x, y, w, h } = core(plateBox(movement));
+    path.rect((x - camera.x) * camera.zoom + width / 2, (y - camera.y) * camera.zoom + height / 2, w * camera.zoom, h * camera.zoom);
+  }
   g.fillStyle = light;
-  g.fillRect(0, 0, width, height);
+  g.fill(path, "evenodd");
 }
 
 /** The plate itself: striped, with a polished edge, and with a screw in every corner. */
@@ -50,15 +60,18 @@ export function plate(g: Brush, scene: Scene, movement: Movement): void {
   const { plate: metal, blue } = metals(scene);
   const box = plateBox(movement);
   const px = camera.zoom;
-  g.fillStyle = fade(BLACK, 0.5);
-  rounded(g, { ...box, x: box.x + 9, y: box.y + 13 }, ROUND);
-  g.fill();
-  g.fillStyle = mix(metal, scenery.horizon, 0.75);
-  rounded(g, box, ROUND);
-  g.fill();
-  g.fillStyle = mix(metal, BLACK, 0.45);
-  rounded(g, { x: box.x + 2.6, y: box.y + 2.8, w: box.w - 3.6, h: box.h - 3.8 }, ROUND - 2);
-  g.fill();
+  const inside = core(box);
+  const layer = (edge: Box, round: number, color: string) => {
+    const path = new Path2D();
+    path.roundRect(edge.x, edge.y, edge.w, edge.h, round);
+    path.rect(inside.x, inside.y, inside.w, inside.h);
+    g.fillStyle = color;
+    g.fill(path, "evenodd");
+  };
+  // Its shadow is cast on the case, and lies beyond the plate on the far side of the light only.
+  layer({ ...box, x: box.x + 9, y: box.y + 13 }, ROUND, fade(BLACK, 0.5));
+  layer(box, ROUND, mix(metal, scenery.horizon, 0.75));
+  layer({ x: box.x + 2.6, y: box.y + 2.8, w: box.w - 3.6, h: box.h - 3.8 }, ROUND - 2, mix(metal, BLACK, 0.45));
   const face = { x: box.x + 4, y: box.y + 4.2, w: box.w - 8, h: box.h - 8.4 };
   rounded(g, face, ROUND - 4);
   g.fillStyle = metal;
@@ -68,21 +81,22 @@ export function plate(g: Brush, scene: Scene, movement: Movement): void {
   // Broad stripes, each brighter towards one side, as if a wheel had been drawn over the plate again and again.
   const slant = 0.32;
   const reach = box.h * slant;
-  for (let at = Math.floor((box.x - reach) / STRIPE) * STRIPE; at < box.x + box.w; at += STRIPE) {
-    for (let tone = 0; tone < 5; tone++) {
-      g.beginPath();
-      const [left, right] = [at + (tone / 5) * STRIPE, at + STRIPE];
+  for (let tone = 1; tone < 5; tone++) {
+    // All parts of one brightness are one shape, which costs a fraction of drawing them one by one.
+    g.beginPath();
+    for (let at = Math.floor((box.x - reach) / STRIPE) * STRIPE; at < box.x + box.w; at += STRIPE) {
+      const [left, right] = [at + (tone / 5) * STRIPE, at + ((tone + 1) / 5) * STRIPE];
       g.moveTo(left + reach, box.y);
       g.lineTo(right + reach, box.y);
       g.lineTo(right, box.y + box.h);
       g.lineTo(left, box.y + box.h);
       g.closePath();
-      g.fillStyle = fade(scenery.horizon, 0.04);
-      g.fill();
     }
+    g.fillStyle = mix(metal, scenery.horizon, 0.035 + tone * 0.036);
+    g.fill();
   }
   if (Math.abs(mood) > 0.02) {
-    g.fillStyle = fade(mood < 0 ? theme.colors.bad : theme.colors.good, 0.07 * Math.abs(mood));
+    g.fillStyle = mood < 0 ? fade(theme.colors.bad, -0.07 * mood) : fade(theme.colors.good, 0.04 * mood);
     g.fillRect(box.x, box.y, box.w, box.h);
   }
   g.restore();
@@ -113,7 +127,7 @@ export function fittings(g: Brush, scene: Scene, { train }: Movement): void {
 }
 
 /** Recesses for all round parts as one shape, so that those that touch become one, with a polished edge all around. */
-export function pockets(g: Brush, scene: Scene, discs: (Point & { r: number })[]): void {
+export function pockets(g: Brush, scene: Scene, discs: (Point & { r: number; isOpen: boolean })[]): void {
   const { pocket, plate: metal } = metals(scene);
   const fill = (grow: number, color: string, shift = 0) => {
     g.beginPath();
@@ -130,10 +144,10 @@ export function pockets(g: Brush, scene: Scene, discs: (Point & { r: number })[]
   // The wall of the recess throws its shadow on the side of the light.
   fill(-0.6, mix(pocket, BLACK, 0.35));
   fill(-3.4, pocket, 2.2);
-  // The bottom is turned as well, which shows through the windows of the wheels.
+  // The bottom is turned as well, which shows where the wheel above it has windows.
   g.beginPath();
-  for (const { x, y, r } of discs) {
-    for (let ring = 12; ring < r - 10; ring += 11) {
+  for (const { x, y, r, isOpen } of discs) {
+    for (let ring = 20; isOpen && ring < r - 14; ring += 16) {
       g.moveTo(x + ring, y);
       g.arc(x, y, ring, 0, Math.PI * 2);
     }

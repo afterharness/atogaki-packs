@@ -47,26 +47,27 @@ export function cast(g: Brush, path: Path2D, height: number, strength: number, r
   g.restore();
 }
 
-/** A part of a ring, for shines on round faces. */
-function segment(g: Brush, at: Point, inner: number, outer: number, middle: number, half: number): void {
+/** Parts of a ring around one or two directions, as one shape, for shines on round faces. */
+function segments(g: Brush, at: Point, inner: number, outer: number, middles: number[], half: number): void {
   g.beginPath();
-  g.arc(at.x, at.y, outer, middle - half, middle + half);
-  g.arc(at.x, at.y, inner, middle + half, middle - half, true);
-  g.closePath();
+  for (const middle of middles) {
+    g.moveTo(at.x + Math.cos(middle - half) * outer, at.y + Math.sin(middle - half) * outer);
+    g.arc(at.x, at.y, outer, middle - half, middle + half);
+    g.arc(at.x, at.y, inner, middle + half, middle - half, true);
+    g.closePath();
+  }
   g.fill();
 }
 
-/** Reflections on a round face that was turned on a lathe: bright towards the light, dark across it. */
+/** Reflections on a round face that was turned on a lathe: bright towards the light and on the far side, dark across it. */
 export function sheen(g: Brush, at: Point, inner: number, outer: number, strength: number): void {
-  for (const side of [0, Math.PI]) {
-    for (const [half, share] of [[0.7, 0.1], [0.42, 0.14], [0.17, 0.26]] as const) {
-      g.fillStyle = fade(WHITE, share * strength * (side ? 0.55 : 1));
-      segment(g, at, inner, outer, SHINE + side, half);
-    }
-    for (const [half, share] of [[0.62, 0.13], [0.3, 0.14]] as const) {
-      g.fillStyle = fade(BLACK, share * strength);
-      segment(g, at, inner, outer, SHINE + side + Math.PI / 2, half);
-    }
+  for (const [half, share] of [[0.7, 0.09], [0.42, 0.12], [0.17, 0.2]] as const) {
+    g.fillStyle = fade(WHITE, share * strength);
+    segments(g, at, inner, outer, [SHINE, SHINE + Math.PI], half);
+  }
+  for (const [half, share] of [[0.62, 0.13], [0.3, 0.14]] as const) {
+    g.fillStyle = fade(BLACK, share * strength);
+    segments(g, at, inner, outer, [SHINE + Math.PI / 2, SHINE - Math.PI / 2], half);
   }
 }
 
@@ -98,7 +99,10 @@ export function button(g: Brush, at: Point, r: number, metal: string, depth: num
   disc(g, { x: at.x - LIGHT.x * depth, y: at.y - LIGHT.y * depth }, r, edge);
   disc(g, { x: at.x + LIGHT.x * depth, y: at.y + LIGHT.y * depth }, r, shine);
   disc(g, at, r, body);
-  sheen(g, at, 0, r, 0.8);
+  // On the smallest parts, two tones are all that can be seen.
+  if (r > 12) return sheen(g, at, 0, r, 0.8);
+  g.fillStyle = fade(WHITE, 0.24);
+  segments(g, at, 0, r, [SHINE, SHINE + Math.PI], 0.45);
 }
 
 /** A screw from above: a polished head with a slot, which `turn` rotates. */

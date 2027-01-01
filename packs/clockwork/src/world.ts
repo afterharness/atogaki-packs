@@ -129,17 +129,17 @@ export const world: World = {
   box: (place) => place,
   course: (plan) => new Movement(plan),
   zoom: { near: 2, far: 0.3 },
-  backdrop: caseback,
+  backdrop: (g, scene) => caseback(g, scene, movementOf(scene)),
   ground(g, scene) {
     const movement = movementOf(scene);
     if (!movement) return;
     const { barrel: drum, escapement: parts } = movement.train;
     plate(g, scene, movement);
     pockets(g, scene, [
-      { ...drum, r: drum.tip + 5 }, { ...parts.wheel, r: parts.wheel.tip + 5 }, { ...parts.balance, r: parts.balance.r + 7 },
+      { ...drum, r: drum.tip + 5, isOpen: false }, { ...parts.wheel, r: parts.wheel.tip + 5, isOpen: false }, { ...parts.balance, r: parts.balance.r + 7, isOpen: true },
       ...scene.files.filter((file) => file.born > 0).map((file) => {
         const wheel = movement.train.wheels.get(file.path) as Wheel;
-        return { x: wheel.x, y: wheel.y, r: (wheel.tip + 5) * easeOut(file.born) };
+        return { x: wheel.x, y: wheel.y, r: (wheel.tip + 5) * easeOut(file.born), isOpen: file.seen > 0 };
       }),
     ]);
     fittings(g, scene, movement);

@@ -283,34 +283,25 @@ export const wind = defineAnimation<"run">({
       const wound = Math.min(1, (Math.floor(reached) + easeInOut((reached % 1) / 0.6)) / strokes);
       const done = part(p, VERDICT, VERDICT + 0.08);
       const marks = BARREL;
-      const scale = new Path2D();
-      scale.arc(at.x, at.y, r + 44, 0, Math.PI * 2);
-      scale.moveTo(at.x + r + 10, at.y);
-      scale.arc(at.x, at.y, r + 10, 0, Math.PI * 2);
+      const inside = r * 0.87;
       g.save();
       g.globalAlpha *= show;
-      g.save();
-      g.translate(7, 9);
-      g.fillStyle = fade(BLACK, 0.35);
-      g.fill(scale, "evenodd");
-      g.restore();
-      g.fillStyle = fade(panel, 0.94);
-      g.fill(scale, "evenodd");
-      for (const edge of [10, 44]) ring(g, at, r + edge, 2.5, gold);
+      // All of it is in the drum of the barrel, so that the wheels around it stay in sight.
+      disc(g, at, inside, tones(gold).edge);
+      disc(g, at, inside * 0.985, panel);
+      for (const edge of [0.98, 0.8]) ring(g, at, inside * edge, 2.5, gold);
       for (let mark = 0; mark < marks; mark++) {
         const angle = -Math.PI / 2 + (mark / marks) * Math.PI * 2;
         const lit = clamp(wound * marks - mark);
-        line(g, around(at, r + 18, angle), around(at, r + 36, angle), 4, fade(mix(mix(look, WHITE, 0.2), good, done), 0.2 + 0.8 * lit));
+        line(g, around(at, inside * 0.84, angle), around(at, inside * 0.94, angle), Math.max(3, inside * 0.027), fade(mix(mix(look, WHITE, 0.2), good, done), 0.2 + 0.8 * lit));
       }
-      const inside = r * 0.84;
-      disc(g, at, inside, panel);
-      spring(g, at, inside * 0.95, inside * 0.3, 3 + 7.5 * wound, -Math.PI / 2 + wound * 9, mix(mix(gold, WHITE, 0.25), good, 0.6 * done), 3.6);
+      spring(g, at, inside * 0.75, inside * 0.26, 2.5 + 6 * wound, -Math.PI / 2 + wound * 9, mix(mix(gold, WHITE, 0.25), good, 0.6 * done), Math.max(2.4, inside * 0.021));
       // The ratchet, with the square that the key turns.
       const turn = wound * Math.PI * 3;
       g.beginPath();
       for (let tooth = 0; tooth < 24; tooth++) {
         const angle = turn + (tooth / 24) * Math.PI * 2;
-        const [low, high] = [around(at, inside * 0.27, angle), around(at, inside * 0.33, angle + 0.2)];
+        const [low, high] = [around(at, inside * 0.2, angle), around(at, inside * 0.25, angle + 0.2)];
         tooth === 0 ? g.moveTo(low.x, low.y) : g.lineTo(low.x, low.y);
         g.lineTo(high.x, high.y);
       }
@@ -323,18 +314,18 @@ export const wind = defineAnimation<"run">({
       g.save();
       g.translate(at.x, at.y);
       g.rotate(turn);
-      const key = inside * 0.13;
+      const key = inside * 0.1;
       g.fillStyle = tones(blue).body;
       g.fillRect(-key, -key, key * 2, key * 2);
       g.strokeRect(-key, -key, key * 2, key * 2);
       g.restore();
       // The click jumps with every tooth.
       const jump = pulse((wound * 48) % 1) * 0.16 * (wound < 1 ? 1 : 0);
-      const pivot = around(at, inside * 0.62, 0.72);
-      const nose = around(pivot, inside * 0.3, 0.72 + Math.PI + 0.35 + jump);
-      line(g, pivot, nose, inside * 0.07, mix(gold, WHITE, 0.35));
-      disc(g, pivot, inside * 0.07, blue);
-      if (done > 0) ring(g, at, r + 44 + 46 * easeOut(part(p, VERDICT, 0.75)), 5 * (1 - part(p, VERDICT, 0.75)), good);
+      const pivot = around(at, inside * 0.5, 0.72);
+      const nose = around(pivot, inside * 0.25, 0.72 + Math.PI + 0.35 + jump);
+      line(g, pivot, nose, inside * 0.055, mix(gold, WHITE, 0.35));
+      disc(g, pivot, inside * 0.055, blue);
+      if (done > 0) ring(g, at, r + 46 * easeOut(part(p, VERDICT, 0.75)), 5 * (1 - part(p, VERDICT, 0.75)), good);
       g.restore();
     }
     command(g, shot);

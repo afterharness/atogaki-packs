@@ -327,6 +327,11 @@ export class Movement implements Course {
     }
     const active = steps.flatMap((slot, index) => (slot.start <= t && t < slot.end ? [{ ...slot, index }] : []));
     const visits = stops.filter((stop) => (stop.kind === "read" || stop.kind === "edit") && stop.end > t && active.some((slot) => slot.index === stop.step));
+    if (active.some(({ step }) => step.action === "end")) {
+      // The watch is closed a little above the middle of the frame, so the movement moves into that place.
+      const zoom = Math.min(wide, (Math.min(width, height) * 0.7) / (bounds.h + MARGIN * 2));
+      return { x: 0, y: (height * 0.082) / zoom, zoom };
+    }
     if (visits.length === 0) {
       const low = active.some(({ step }) => ["run", "search", "commit"].includes(step.action)) ? 40 : 0;
       return { x: 0, y: (low - inset / 2) / wide, zoom: wide };
@@ -347,7 +352,7 @@ export class Movement implements Course {
     // The code goes beside the wheel, or below it in a square frame, so the wheel makes room.
     const all = [...this.train.wheels.values()];
     const center = all.reduce((sum, { x }) => sum + x, 0) / all.length;
-    const aside = edit && isWide ? (box.x > center ? -1 : 1) * width * 0.2 : 0;
+    const aside = edit && isWide && !this.isShared(edits[0]?.index ?? 0) ? (box.x > center ? -1 : 1) * width * 0.2 : 0;
     const above = edit && !isWide ? height / 2 - (shelf.from + shelf.to) / 2 : 0;
     // Otherwise it leans towards the middle of the plate, as there is nothing to see beyond its edge.
     const lean = (from: number, most: number) => clamp(-from, -most / zoom, most / zoom);
