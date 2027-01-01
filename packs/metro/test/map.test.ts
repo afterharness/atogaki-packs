@@ -22,7 +22,7 @@ const REPOS: Record<string, number[]> = {
   "ten folders": [6, 6, 6, 6, 6, 5, 5, 5, 5, 5], "one large folder": [40, 5, 3], "single files": Array<number>(12).fill(1), "eighty files": [14, 12, 10, 9, 8, 7, 6, 5, 4, 2, 2, 1], "thirty folders": Array<number>(30).fill(3),
 };
 
-const cases = Object.entries(REPOS).flatMap(([name, sizes]) => (["16:9", "1:1"] as const).flatMap((size) => [1, 2, 3, 4].map((seed) => ({ name, size, seed, files: repo(sizes) }))));
+const cases = Object.entries(REPOS).flatMap(([name, sizes]) => (["16:9", "1:1", "9:16"] as const).flatMap((size) => [1, 2, 3, 4].map((seed) => ({ name, size, seed, files: repo(sizes) }))));
 const mapOf = ({ files, size, seed }: (typeof cases)[number]) => layOut(files, FRAMES[size], createRng(seed));
 
 /** Where the name of a station is, with the most room that it can take. */

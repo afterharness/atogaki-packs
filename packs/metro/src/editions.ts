@@ -1,4 +1,4 @@
-import { clamp, crewNames, defineAnimation, easeInOut, easeOut, measure, mix, part, pulse, write, type Box, type Brush, type FileState, type Scene, type Shot } from "@atogaki/stage";
+import { clamp, crewNames, defineAnimation, easeInOut, easeOut, measure, mix, part, pulse, safeArea, safeBottom, write, type Box, type Brush, type FileState, type Scene, type Shot } from "@atogaki/stage";
 import { extentOf, linesOf, rangeOf } from "./extent.js";
 import { rounded, Track } from "./geometry.js";
 import { line, onMap, pop, serviceOf, stationOf, veil } from "./kit.js";
@@ -49,11 +49,11 @@ export const newEdition = defineAnimation<"commit">({
     const { colors } = theme;
     const inks = inksOf(scene);
     const isWide = frame.width > frame.height;
-    const room = { w: frame.width * (isWide ? 0.5 : 0.8), h: (frame.height - scene.inset) * 0.56 };
+    const room = { w: frame.width * (isWide ? 0.5 : 0.8), h: (safeBottom(frame, 0) - scene.inset) * 0.56 };
     const h = Math.min(room.h, room.w * 0.66);
     const fold = h * 0.5;
     const w = fold * 3;
-    const center = { x: frame.width / 2, y: scene.inset + (frame.height - 120 - scene.inset) / 2 };
+    const center = { x: frame.width / 2, y: scene.inset + (safeBottom(frame, 0) - 120 - scene.inset) / 2 };
     const show = easeOut(part(p, 0, 0.16));
     const printed = easeInOut(part(p, 0.04, 0.34));
     const [first, second] = [easeInOut(part(p, 0.37, 0.48)), easeInOut(part(p, 0.45, 0.56))];
@@ -135,9 +135,9 @@ export const stamp = defineAnimation<"commit">({
     const { colors } = theme;
     const inks = inksOf(scene);
     const isWide = frame.width > frame.height;
-    const [w, h] = [frame.width * (isWide ? 0.5 : 0.84), 290];
+    const [w, h] = [Math.min(frame.safe.w, frame.width * (isWide ? 0.5 : 0.84)), 290];
     const show = easeOut(part(p, 0, 0.18));
-    const box = { x: (frame.width - w) / 2, y: scene.inset + (frame.height - 150 - scene.inset - h) / 2 + (1 - show) * 260, w, h };
+    const box = { x: (frame.width - w) / 2, y: scene.inset + (safeBottom(frame, 0) - 150 - scene.inset - h) / 2 + (1 - show) * 260, w, h };
     g.globalAlpha = 1 - out;
     veil(g, scene, 0.66 * show);
     plate(g, { x: box.x - 7, y: box.y - 7, w: w + 14, h: h + 14 }, inks.paper, 26);
@@ -201,16 +201,17 @@ export const depot = defineAnimation<"spawn">({
     const inks = inksOf(scene);
     const isWide = frame.width > frame.height;
     const count = data.agents.length;
-    const row = clamp((frame.height * 0.7) / count, 62, 104);
+    const row = clamp((frame.safe.h * 0.7) / count, 62, 104);
     const high = count * row;
-    const middle = scene.inset + (frame.height - scene.inset) / 2;
+    const middle = scene.inset + (safeBottom(frame, 0) - scene.inset) / 2;
     const show = easeOut(part(p, 0, 0.14));
     const left = Math.max(186, frame.width * 0.14);
     // It is gone by the time that the agents begin with their work.
     g.globalAlpha = 1 - Math.max(out, part(p, 0.9, 1));
     veil(g, scene, 0.9 * show);
+    const right = safeArea(frame, 40).x + safeArea(frame, 40).w;
     const size = Math.min(34, row * 0.42);
-    const names = crewNames(data.agents.map(({ name }) => name), isWide ? 34 : 26);
+    const names = crewNames(data.agents.map(({ name }) => name), isWide ? 34 : frame.width < frame.height ? 20 : 26);
     const order = [...data.agents.entries()];
     for (const [index, agent] of order) {
       const y = middle + (index - (count - 1) / 2) * row;
@@ -237,7 +238,7 @@ export const depot = defineAnimation<"spawn">({
       if (!name || k <= 0) continue;
       const style = { size, weight: 800, font: fonts.display, color: textOn(color) } as const;
       const wide = measure(g, scene, name, style) + size * 1.1;
-      const box = { x: Math.min(left + high / 2 + 270, frame.width - wide - 40), y: y - size * 0.85, w: wide, h: size * 1.7 };
+      const box = { x: Math.min(left + high / 2 + 270, right - wide), y: y - size * 0.85, w: wide, h: size * 1.7 };
       g.save();
       g.globalAlpha *= k;
       plate(g, { x: box.x - 5, y: box.y - 5, w: box.w + 10, h: box.h + 10 }, inks.paper, 12);
@@ -266,7 +267,7 @@ function totals(g: Brush, { data, p, scene, theme, frame }: Shot<"end">): void {
   const w = cells.reduce((sum, cell) => sum + cell.w, 0) + 14;
   const k = easeOut(part(p, 0.3, 0.42));
   if (k <= 0) return;
-  const box = { x: (frame.width - w) / 2, y: frame.height - 40 - 84 + (1 - k) * 30, w, h: 84 };
+  const box = { x: (frame.width - w) / 2, y: safeBottom(frame, 40) - 84 + (1 - k) * 30, w, h: 84 };
   g.save();
   g.globalAlpha *= k;
   plate(g, { x: box.x - 6, y: box.y - 6, w: w + 12, h: box.h + 12 }, inksOf(scene).paper, 18);
@@ -291,7 +292,7 @@ export const roundTrip = defineAnimation<"end">({
     const steps = scene.steps.filter(({ step }) => step.action !== "end");
     const count = Math.max(1, steps.length);
     const [from, to] = [frame.width * 0.07, frame.width * 0.93];
-    const rail = frame.height - 244;
+    const rail = safeBottom(frame, 0) - 244;
     const k = easeInOut(part(p, 0.06, 0.74));
     const head = from + (to - from) * k;
     const spot = (index: number) => from + ((index + 0.5) / count) * (to - from);

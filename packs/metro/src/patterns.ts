@@ -1,4 +1,4 @@
-import { clamp, defineAnimation, easeInOut, easeOut, glyph, mix, part, pulse, type Box, type Brush, type FileState, type Point, type Shot } from "@atogaki/stage";
+import { clamp, defineAnimation, easeInOut, easeOut, glyph, mix, part, pulse, safeBottom, type Box, type Brush, type FileState, type Point, type Shot } from "@atogaki/stage";
 import { rounded, Track } from "./geometry.js";
 import { colorOf, corner, isShared, noise, pop, sign, stopOf, summary, veil } from "./kit.js";
 import { capsule, disc, inksOf, lineColor, plate, stroke, textOn } from "./print.js";
@@ -25,8 +25,8 @@ function room(g: Brush, { visits, data, p, out, scene, frame }: Shot<"edit">, fi
   g.globalAlpha = 1 - out;
   if (!isSmall) {
     veil(g, scene, depth * part(p, 0, 0.14));
-    sign(g, scene, words, { x: frame.width / 2, y: frame.height - 84 }, { size: 34, alpha });
-    return { x: 0, y: scene.inset, w: frame.width, h: frame.height - 130 - scene.inset, isSmall };
+    sign(g, scene, words, { x: frame.width / 2, y: safeBottom(frame, 0) - 84 }, { size: 34, alpha });
+    return { x: 0, y: scene.inset, w: frame.width, h: safeBottom(frame, 0) - 130 - scene.inset, isSmall };
   }
   const box = corner(scene, file);
   const inks = inksOf(scene);

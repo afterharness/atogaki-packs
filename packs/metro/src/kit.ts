@@ -1,4 +1,4 @@
-import { besideFile, clamp, codeBeside, diff, easeBack, easeInOut, measure, middle, part, panel, shortName, terminal, typeOnly, write, type Box, type Brush, type FileState, type PanelStyle, type Point, type Scene, type Shot } from "@atogaki/stage";
+import { besideFile, clamp, codeBeside, codeLane, diff, easeBack, easeInOut, measure, middle, panel, part, safeArea, safeBottom, shortName, terminal, typeOnly, write, type Box, type Brush, type FileState, type PanelStyle, type Point, type Scene, type Shot } from "@atogaki/stage";
 import type { Station } from "./map.js";
 import { NAME } from "./names.js";
 import { inksOf, lineColor, plate, stroke, textOn } from "./print.js";
@@ -63,8 +63,9 @@ export function sign(g: Brush, scene: Scene, words: string, at: Point, { size = 
   const text = typeOnly(words);
   const style = { size, weight, font: fonts.display, color: color ? textOn(color) : colors.onPanel } as const;
   const [w, h] = [measure(g, scene, text, style) + size * 1.1, size * 1.62];
+  const area = safeArea(scene.frame, 30);
   const left = at.x - (anchor === "center" ? w / 2 : anchor === "right" ? w : 0);
-  const box = { x: clamp(left, 30, Math.max(30, scene.frame.width - 30 - w)), y: clamp(at.y - h / 2, scene.inset + 16, scene.frame.height - 30 - h), w, h };
+  const box = { x: clamp(left, area.x, Math.max(area.x, area.x + area.w - w)), y: clamp(at.y - h / 2, scene.inset + 16, safeBottom(scene.frame, 30) - h), w, h };
   if (alpha <= 0) return box;
   g.save();
   g.globalAlpha *= clamp(alpha);
@@ -80,8 +81,8 @@ export function sign(g: Brush, scene: Scene, words: string, at: Point, { size = 
  * as half a sign says nothing, and the overview of the team has the command.
  */
 export function line(g: Brush, scene: Scene, text: string, typed: number, out: number, options: { lines?: { text: string; color: string }[]; mark?: string; from?: string } = {}): Box {
-  const { width, height } = scene.frame;
-  const isTaken = codeBoxes(scene).some(({ x, y, w, h }) => y + h > height - 130 && x < width / 2 + 160 && x + w > width / 2 - 160);
+  const { width } = scene.frame;
+  const isTaken = codeBoxes(scene).some(({ x, y, w, h }) => y + h > safeBottom(scene.frame, 0) - 130 && x < width / 2 + 160 && x + w > width / 2 - 160);
   return terminal(g, scene, text, typed, { ...options, alpha: isTaken ? 0 : 1 - out });
 }
 
@@ -107,7 +108,7 @@ const BAND = 9;
 
 /**
  * Where the display of an edit goes. The camera leaves one side of the frame
- * to it, or the lower half of a square one. `strip` is the height of a
+ * to it, or the lower half of a square or upright one. `strip` is the height of a
  * picture above the code.
  */
 export function displayOf(shot: Pick<Shot<"edit">, "visits" | "data" | "scene">, strip = 0): Display | undefined {
@@ -118,15 +119,16 @@ export function displayOf(shot: Pick<Shot<"edit">, "visits" | "data" | "scene">,
   const isWide = frame.width > frame.height;
   const title = summary(file.path, data);
   const shown = board ? 0 : strip;
-  const style = { title, least: 24, most: isWide ? 38 : 34, wide: frame.width * (isWide ? 0.455 : 0.88), high: (isWide ? frame.height * 0.72 : frame.height * 0.45) - shown * (isWide ? 0.6 : 0.4) };
+  const style = { title, least: 24, most: isWide ? 38 : 34, wide: frame.width * (isWide ? 0.455 : 0.88), high: frame.safe.h * (isWide ? 0.72 : 0.45) - shown * (isWide ? 0.6 : 0.4) };
   const { w, h } = panel(scene, data.lines, style);
   const top = Math.max(36, inset + 20) + shown + BAND;
   const service = serviceOf(scene);
   const side = service?.aside(file.path) ?? 1;
   // Small ones are in the middle of their half of the frame, and large ones reach to its edge.
   const x = !isWide ? (frame.width - w) / 2 : side > 0 ? Math.min(frame.width - 56 - w, frame.width * 0.72 - w / 2) : Math.max(56, frame.width * 0.28 - w / 2);
-  const at = board || !service ? besideFile(scene, file, { w, h }) : { x, y: isWide ? (frame.height - h + shown) / 2 : Math.min(frame.height - h - 56, frame.height * 0.75 - h / 2) };
-  const box = { x: clamp(at.x, 36, Math.max(36, frame.width - 36 - w)), y: clamp(at.y, Math.min(top, frame.height - 36 - h), frame.height - 36 - h), w, h };
+  const area = safeArea(frame);
+  const at = board || !service ? besideFile(scene, file, { w, h }) : { x, y: isWide ? (frame.height - h + shown) / 2 : Math.min(safeBottom(frame, 56) - h, frame.safe.y + frame.safe.h * 0.75 - h / 2) };
+  const box = { x: clamp(at.x, area.x, Math.max(area.x, area.x + area.w - w)), y: clamp(at.y, Math.min(top, safeBottom(frame) - h), safeBottom(frame) - h), w, h };
   return { box, strip: { x: box.x, y: box.y - BAND - shown, w, h: shown }, color: colorOf(scene, file), style };
 }
 
@@ -179,14 +181,15 @@ export function corner(scene: Scene, file: FileState): Box {
   const { frame, inset } = scene;
   const at = stopOf(scene, file);
   const [w, h] = [380, 236];
-  const isLow = at.y > inset + (frame.height - inset) / 2;
-  return { x: clamp(at.x - w / 2, 30, frame.width - 30 - w), y: clamp(isLow ? at.y - h - 44 : at.y + 44, inset + 20, frame.height - 150 - h), w, h };
+  const bottom = safeBottom(frame, 0);
+  const isLow = at.y > inset + (bottom - inset) / 2;
+  return { x: clamp(at.x - w / 2, 30, frame.width - 30 - w), y: clamp(isLow ? at.y - h - 44 : at.y + 44, inset + 20, bottom - 150 - h), w, h };
 }
 
 /**
  * The part of the frame that an edit has its code in while others go on.
- * The film only tells the edit itself, so for everyone else this works it
- * out in the same way: edits that overlap get a lane each.
+ * The film only tells the edit itself, so for everyone else this finds
+ * out which lane it has: edits that overlap get one each.
  */
 function laneOf({ steps, frame, inset }: Scene, index: number): Box | undefined {
   let group: { index: number; lane: number }[] = [];
@@ -205,14 +208,7 @@ function laneOf({ steps, frame, inset }: Scene, index: number): Box | undefined 
   const own = group.find((each) => each.index === index);
   const of = ends.length;
   if (!own || of < 2) return undefined;
-  const { width, height } = frame;
-  if (width > height) {
-    const w = Math.min((width - 72 - 24 * (of - 1)) / of, width * 0.36);
-    const top = Math.max(36, inset);
-    return { x: 36 + (own.lane * (width - 72 - w)) / (of - 1), y: top + 10, w, h: Math.min(height * 0.7, height - top - 150) };
-  }
-  const h = (height * 0.6 - 60 - 24 * (of - 1)) / of;
-  return { x: 36, y: height * 0.4 + own.lane * (h + 24), w: width - 72, h };
+  return codeLane(frame, inset, own.lane, of);
 }
 
 /** Where the code of all edits is that go on at a moment, or the pictures of hidden ones. */

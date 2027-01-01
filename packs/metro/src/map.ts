@@ -55,7 +55,7 @@ export interface TransitMap {
 }
 
 /** The part of the frame that the whole map has to itself: commands and credits are below it. */
-export const room = ({ width, height }: Pick<Frame, "width" | "height">): Box => ({ x: 64, y: 52, w: width - 128, h: height - 52 - 128 });
+export const room = ({ width, safe }: Pick<Frame, "width" | "safe">): Box => ({ x: 64, y: safe.y + 52, w: width - 128, h: safe.h - 52 - 128 });
 
 /** Closest view of a whole map. A small one does not get larger than this. */
 const NEAR = 2;
@@ -207,7 +207,7 @@ function stretch(shape: Shape, space: Box): { width: number; step: number } {
   const size = sizeOf(shape);
   const zoom = Math.min(NEAR, space.w / size.w, space.h / size.h);
   const grown = sizeOf(shape, STEP + 1).h - size.h;
-  return { width: clamp(space.w / zoom, size.w, size.w * 1.45), step: STEP + clamp((space.h / zoom - size.h) / Math.max(1, grown), 0, 20) };
+  return { width: clamp(space.w / zoom, size.w, size.w * 1.45), step: STEP + clamp((space.h / zoom - size.h) / Math.max(1, grown), 0, space.h > space.w * 1.1 ? 60 : 20) };
 }
 
 /**
@@ -218,7 +218,7 @@ function stretch(shape: Shape, space: Box): { width: number; step: number } {
  * stations. So nothing ever has to cross anything, and names have all the
  * room beside the branches to themselves.
  */
-export function layOut(files: FileInfo[], frame: Pick<Frame, "width" | "height">, rng: Rng): TransitMap {
+export function layOut(files: FileInfo[], frame: Pick<Frame, "width" | "safe">, rng: Rng): TransitMap {
   const space = room(frame);
   const [isFlipped, taste] = [rng() < 0.5, rng()];
   const folders = foldersOf(files);

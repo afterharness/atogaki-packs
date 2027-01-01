@@ -1,4 +1,4 @@
-import { clamp, createRng, easeInOut, part, stripRoom, type Box, type Course, type CoursePlan, type FileInfo, type Point } from "@atogaki/stage";
+import { clamp, createRng, easeInOut, part, safeBottom, stripRoom, type Box, type Course, type CoursePlan, type FileInfo, type Point } from "@atogaki/stage";
 import { landOf, type Land } from "./land.js";
 import { layOut, room, type Hub, type Line, type Station, type TransitMap } from "./map.js";
 import { legsOf, pace, routeOf, SPARE, type Berth, type Leg, type Ride } from "./rails.js";
@@ -197,7 +197,7 @@ export class Service implements Course {
     return { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k, zoom: a.zoom + (b.zoom - a.zoom) * k };
   }
 
-  /** Pixels that the overview of several subagents takes up at the top. */
+  /** Pixels at the top that the map keeps clear of: above the safe part, or the overview of several subagents. */
   private inset(t: number): number {
     const { steps, frame } = this.plan;
     let count = 0;
@@ -207,7 +207,7 @@ export class Service implements Course {
       const until = Math.max(end, ...steps.flatMap((slot) => (ids.has(slot.step.agent) || slot.step.meanwhile?.some((deed) => ids.has(deed.agent)) ? [slot.end] : [])));
       if (t < until + 0.5) count += ids.size;
     }
-    return count > 1 ? stripRoom(frame, count) : 0;
+    return count > 1 ? stripRoom(frame, count) : frame.safe.y;
   }
 
   /**
@@ -230,7 +230,7 @@ export class Service implements Course {
     const all = room(frame);
     const does = (action: string) => active.some(({ step }) => step.action === action);
     const top = Math.max(all.y, inset + 24);
-    // Commands, tickets, and the numbers at the end are at the foot of the frame. Output needs more of it, and so does a goods train, or the strip of stops in a square frame.
+    // Commands, tickets, and the numbers at the end are at the foot of the frame. Output needs more of it, and so does a goods train, or the strip of stops in a frame that is not wide.
     const said = Math.max(0, ...active.map(({ step }) => (step.action === "run" ? Math.min(2, step.data.output.length) : 0)));
     const isDone = active.some(({ step }) => step.action === "run" && step.data.ok);
     const foot = does("end") ? 172 : 78 + said * 22 + (isDone || (does("read") && !isWide) ? 30 : 0);
@@ -260,9 +260,10 @@ export class Service implements Course {
     }
     const near = Math.max(wide, edit.spotlight ? 1.75 : 1.5);
     if (edit.data.path.includes("█") || edit.data.lines.length === 0) return look(first, center, near, { x: 120, y: 60 });
-    // The code goes beside the station, or below it in a square frame.
+    // The code goes beside the station, or below it in others.
     if (isWide) return look(first, { x: frame.width * (this.aside(first.path) > 0 ? 0.24 : 0.68), y: space.y + space.h * 0.5 }, near, { x: frame.width, y: 40 });
-    return look(first, { x: frame.width * 0.4, y: inset + (frame.height * 0.5 - inset) * 0.5 }, near, { x: 200, y: frame.height });
+    const shelf = frame.width < frame.height ? safeBottom(frame, 0) - inset : frame.height - 2 * inset;
+    return look(first, { x: frame.width * 0.4, y: inset + shelf * 0.25 }, near, { x: 200, y: frame.height });
   }
 
   /** Works out the camera's path: a spring that follows what is going on, and looks a little ahead. */
