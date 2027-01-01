@@ -1,0 +1,249 @@
+import { clamp, crewStrip, easeInOut, fade, mix, part, rounded, shortName, stripRoom, typeOnly, write, type Box, type Brush, type Crew, type FileState, type Point, type Scene, type World } from "@atogaki/stage";
+import { FACE, SIDE, type Ledge, type Spot } from "./ledges.js";
+import { Reef } from "./reef.js";
+import { drawPlant, heightOf, type Look, type Tone } from "./species.js";
+import { crack, vessel } from "./vessel.js";
+import { backdrop, daylight, stoneAt, waterAt } from "./water.js";
+
+/** The color of a folder's growths. */
+export const paintOf = ({ theme }: Scene, file: FileState): string => theme.colors.files[file.group % theme.colors.files.length] as string;
+
+/** How much water lies between the glass and a row of ledges, from 0 for the nearest. */
+const farOf = (reef: Reef, tier: number): number => (reef.tiers.length < 2 ? 0 : 0.48 * (tier / (reef.tiers.length - 1)) ** 0.62);
+
+/** Follows points with a line that is round at each of them. */
+function smooth(g: Brush, points: Point[]): void {
+  for (const [index, point] of points.entries()) {
+    const next = points[index + 1];
+    if (index === 0) g.moveTo(point.x, point.y);
+    else if (next) g.quadraticCurveTo(point.x, point.y, (point.x + next.x) / 2, (point.y + next.y) / 2);
+    else g.lineTo(point.x, point.y);
+  }
+}
+
+/**
+ * Sheets of rock that a ledge is made of: how far below its top each begins,
+ * and how much of it is lost in the water. Flat sheets look like cut paper,
+ * and a frame full of gradients would take too long to paint.
+ */
+const SHEETS = [[FACE + 8, 0.05], [FACE + 54, 0.15], [FACE + 104, 0.26], [FACE + 160, 0.38], [FACE + 224, 0.5]] as const;
+
+/** One ledge. Its foot is lost in the water, so that whatever stands before it is clear to see. */
+function ledge(g: Brush, scene: Scene, reef: Reef, { edge, x, y, w, tier }: Ledge): void {
+  const far = farOf(reef, tier);
+  const rock = stoneAt(scene, y, far);
+  const light = daylight(scene, y);
+  const last = edge.at(-1) as Point;
+  const sheet = (points: Point[], color: string) => {
+    g.beginPath();
+    smooth(g, points);
+    g.lineTo(last.x, last.y + 700);
+    g.lineTo((edge[0] as Point).x, last.y + 700);
+    g.closePath();
+    g.fillStyle = color;
+    g.fill();
+  };
+  sheet(edge, rock);
+  const flat = edge.slice(SIDE, -SIDE);
+  for (const [nth, [down, lost]] of SHEETS.entries()) {
+    const [left, right] = [edge.slice(0, SIDE).filter((point) => point.y > y + down), edge.slice(-SIDE).filter((point) => point.y > y + down)];
+    const [from, to] = [left.at(-1), right[0]];
+    if (!from || !to) continue;
+    const waves = Array.from({ length: 9 }, (_, index) => ({ x: from.x + 5 + ((to.x - from.x - 10) * (index + 0.5)) / 9, y: y + down + 8 * Math.sin(index * (1.7 + nth * 0.23) + x * 0.05 + down) }));
+    // The lowest row is the nearest, and has no water before it. There, what lies deeper is darker.
+    sheet([...left, ...waves, ...right], tier === 0 ? mix(rock, "#000000", 0.07 + lost * 0.5) : mix(rock, waterAt(scene, y + down), lost));
+  }
+  // Sand lies where it is flat, and catches the light.
+  g.beginPath();
+  smooth(g, [{ x: x - 7, y: y + 9 }, ...flat.map((point) => ({ x: point.x, y: point.y - 3 })), { x: x + w + 7, y: y + 9 }]);
+  for (const [index, point] of flat.toReversed().entries()) g.lineTo(point.x, point.y + (index === 0 || index === flat.length - 1 ? 2 : 5));
+  g.closePath();
+  g.fillStyle = mix(rock, scene.scenery.line, 0.2 + 0.64 * light);
+  g.fill();
+}
+
+/** The sea floor, which the lowest ledges stand on. */
+function floor(g: Brush, scene: Scene, reef: Reef): void {
+  const wide = Math.max(reef.width, scene.frame.width / scene.camera.zoom) + 400;
+  const y = reef.floor + 26;
+  g.beginPath();
+  g.moveTo(-wide, y + 1400);
+  for (let step = 0; step <= 40; step++) {
+    const x = -wide + (step / 40) * wide * 2;
+    g.lineTo(x, y + Math.sin(x * 0.006) * 11 + Math.sin(x * 0.017 + 2) * 5);
+  }
+  g.lineTo(wide, y + 1400);
+  g.fillStyle = mix(stoneAt(scene, y, 0), "#000000", 0.14);
+  g.fill();
+}
+
+/** How well a file is known. One that the session makes is known as soon as it is there, and not before, whoever asked for it. */
+const knownOf = (file: FileState): number => (file.created ? file.born : file.seen);
+
+/**
+ * How a growth looks right now. Nobody knows an unseen one, so it is cut out
+ * of the same dark paper as its rock. Color comes in from the root. While a
+ * check is failing it is bleached, its tips are sore and hang down, and when
+ * an edit mends it, the color comes back branch by branch.
+ */
+export function lookOf(scene: Scene, reef: Reef, file: FileState, spot: Spot, mended = mending(scene, file)): Look {
+  const { colors } = scene.theme;
+  const tier = reef.ledges[spot.ledge]?.tier ?? 0;
+  const rock = stoneAt(scene, spot.y, farOf(reef, tier));
+  const light = daylight(scene, spot.y);
+  const known = knownOf(file);
+  // In the deep, colors are weak until a lamp is on them.
+  const own = mix(paintOf(scene, file), waterAt(scene, spot.y), 0.36 * (1 - light) * (1 - 0.85 * file.heat));
+  const bone = mix(colors.onPanel, rock, 0.18 + 0.2 * (1 - light));
+  const fresh = clamp(file.fresh / 12);
+  const sickAt = (share: number) => file.bad * (1 - part(mended * 1.3 - share, 0, 0.3));
+  const memory = new Map<string, string>();
+  const make = (tone: Tone, share: number): string => {
+    const sick = sickAt(share);
+    const healthy = tone === "tint" ? mix(mix(own, "#ffffff", 0.5), mix(colors.good, "#ffffff", 0.6), 0.6 * fresh) : tone === "shade" ? mix(own, rock, 0.45) : own;
+    const ill = tone === "tint" ? colors.bad : tone === "shade" ? mix(bone, rock, 0.5) : bone;
+    return mix(rock, mix(healthy, ill, sick * (tone === "tint" ? 0.95 : 0.86)), part(known * 1.5 - share * 0.5, 0, 1));
+  };
+  return {
+    reach: heightOf(file.lines) * (file.created ? easeInOut(file.born) : 1),
+    t: scene.t,
+    open: clamp(0.35 + 0.65 * file.heat * known),
+    plain: known <= 0,
+    droop: (share) => 0.75 * sickAt(share),
+    color(tone, share) {
+      const step = Math.round(clamp(share) * 12);
+      const key = `${tone}${step}`;
+      const color = memory.get(key) ?? make(tone, step / 12);
+      memory.set(key, color);
+      return color;
+    },
+  };
+}
+
+/** How far an edit has mended a sick growth, from 0 to 1. */
+function mending({ steps, t }: Scene, file: FileState): number {
+  if (file.bad < 0.05) return 0;
+  const slot = steps.find(({ step, start, end }) => step.action === "edit" && step.data.path === file.path && start <= t && t < end + 0.4);
+  return slot ? easeInOut(part(t, slot.start + (slot.end - slot.start) * 0.2, slot.start + (slot.end - slot.start) * 0.86)) : 0;
+}
+
+/** Light around a growth, which the water carries. */
+function halo(g: Brush, at: Point, radius: number, color: string, strength: number): void {
+  if (strength < 0.025) return;
+  const light = g.createRadialGradient(at.x, at.y, 0, at.x, at.y, radius);
+  light.addColorStop(0, fade(color, strength));
+  light.addColorStop(0.5, fade(color, strength * 0.36));
+  light.addColorStop(1, fade(color, 0));
+  g.fillStyle = light;
+  g.beginPath();
+  g.arc(at.x, at.y, radius, 0, Math.PI * 2);
+  g.fill();
+}
+
+/** One file, with the light it gives off. */
+function growth(g: Brush, scene: Scene, reef: Reef, file: FileState, spot: Spot): void {
+  const look = lookOf(scene, reef, file, spot);
+  if (look.reach < 2) return;
+  const known = knownOf(file);
+  const dim = 1 - daylight(scene, spot.y);
+  const { colors } = scene.theme;
+  const color = mix(mix(paintOf(scene, file), "#ffffff", 0.2), colors.bad, file.bad);
+  halo(g, { x: spot.x, y: spot.y - look.reach * 0.5 }, look.reach * 0.62 + 34, color, known * (0.1 * dim + 0.2 * file.heat * (0.4 + 0.6 * dim) + 0.16 * file.bad));
+  g.save();
+  g.translate(spot.x, spot.y);
+  const tips = drawPlant(g, spot.plant, look);
+  // New polyps shine at the tips, as many as there are new lines.
+  const count = Math.min(tips.length, Math.round(Math.sqrt(file.fresh) * 2.2));
+  if (count > 0) {
+    g.beginPath();
+    for (let index = 0; index < count; index++) {
+      const tip = tips[Math.floor((index * tips.length) / count)] as Point;
+      const size = 2.4 + 1.1 * Math.sin(scene.t * 3 + index * 1.9);
+      g.moveTo(tip.x + size, tip.y);
+      g.arc(tip.x, tip.y, size, 0, Math.PI * 2);
+    }
+    g.fillStyle = fade(mix(colors.good, "#ffffff", 0.45), clamp(file.fresh / 3));
+    g.fill();
+  }
+  g.restore();
+}
+
+/** Size of names in world units. They are large enough in the widest view of a film, and grow less than the rest when the camera comes closer. */
+const nameSize = ({ overall }: Reef, { camera }: Scene): number => clamp(18 / overall, 15, 23) / Math.max(1, camera.zoom / overall) ** 0.5;
+
+/** Names on the rock: those of files below their growths, in two rows so that neighbors have room, and that of the folder. */
+function names(g: Brush, scene: Scene, reef: Reef, { dir, x, y, w, tier }: Ledge, own: { file: FileState; spot: Spot }[]): void {
+  const { colors } = scene.theme;
+  const size = nameSize(reef, scene);
+  const rock = stoneAt(scene, y, farOf(reef, tier));
+  const ink = mix(rock, colors.onPanel, 0.92);
+  const long = Math.floor(((own[0]?.spot.room ?? 120) * (own.length > 1 ? 1.9 : 2.2)) / (size * 0.6));
+  for (const { file, spot } of own) {
+    const known = knownOf(file);
+    if (known <= 0) continue;
+    const name = typeOnly(shortName(file.path));
+    const text = name.length <= long ? name : `${name.slice(0, Math.ceil(long / 2) - 1)}…${name.slice(-Math.floor(long / 2))}`;
+    write(g, scene, text, spot.x, y + 22 + (spot.nth % 2) * (size + 5), { size, align: "center", color: mix(ink, colors.bad, 0.8 * file.bad), alpha: 0.95 * known, scenery: true });
+  }
+  const parts = dir.split("/").filter((name) => name !== "src");
+  const folder = parts.slice(-2).join("/");
+  const seen = Math.max(0, ...own.map(({ file }) => knownOf(file)));
+  if (folder) write(g, scene, folder, x + w / 2, y + FACE - 15, { size: size * 0.88, weight: 800, align: "center", color: mix(rock, mix(scene.scenery.line, colors.files[(own[0]?.file.group ?? 0) % colors.files.length] as string, 0.5), 0.35 + 0.45 * seen), scenery: true });
+}
+
+/** The reef from the back to the front, so that each row of ledges stands before the one above it. */
+function files(g: Brush, scene: Scene): void {
+  const reef = scene.course;
+  if (!(reef instanceof Reef)) return;
+  const byLedge = Map.groupBy(scene.files.flatMap((file) => {
+    const spot = reef.spots.get(file.path);
+    return spot ? [{ file, spot }] : [];
+  }), ({ spot }) => spot.ledge);
+  for (let tier = reef.tiers.length - 1; tier >= 0; tier--) {
+    if (tier === 0) floor(g, scene, reef);
+    for (const [index, item] of reef.ledges.entries()) {
+      if (item.tier !== tier) continue;
+      const own = byLedge.get(index) ?? [];
+      ledge(g, scene, reef, item);
+      for (const { file, spot } of [...own].sort((a, b) => a.file.heat - b.file.heat)) growth(g, scene, reef, file, spot);
+      names(g, scene, reef, item, own);
+    }
+  }
+}
+
+/** The overview of a team: one dark glass for everyone, with a light in their color. */
+function team(g: Brush, scene: Scene, crew: Crew): void {
+  const { colors } = scene.theme;
+  crewStrip(g, scene, crew, (box: Box, { color, done }) => {
+    g.fillStyle = fade(colors.panel, 0.9);
+    rounded(g, box, 26);
+    g.fill();
+    g.lineWidth = 2;
+    g.strokeStyle = fade(color, 0.85 - 0.5 * done);
+    g.stroke();
+  });
+}
+
+/**
+ * The world of this pack: a reef in the deep, seen from the side like layers
+ * of cut paper. It starts in the dark with only a lamp, and ends below the
+ * surface in daylight.
+ */
+export const world: World = {
+  // The course has the places, as only it knows in which order folders matter.
+  layout: (files) => files.map(() => ({ x: 0, y: 0, w: 120, h: 196 })),
+  box({ x, y, w, h }, lines) {
+    const high = Math.min(h, heightOf(lines));
+    const wide = Math.min(w, 24 + high * 0.66);
+    return { x: x + (w - wide) / 2, y: y + h - high, w: wide, h: high };
+  },
+  course: (plan) => new Reef(plan),
+  zoom: { near: 2, far: 0.25 },
+  backdrop,
+  files,
+  agent(g, agent, scene) {
+    vessel(g, agent, scene);
+    if (agent.id === "main") crack(g, scene);
+  },
+  crew: { room: stripRoom, draw: team },
+};
