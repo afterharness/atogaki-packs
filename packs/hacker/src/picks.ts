@@ -1,6 +1,6 @@
-import { clamp, defineAnimation, easeInOut, easeOut, fade, mix, part, pulse, shortName, terminal, type Brush, type FileState, type Scene, type Shot } from "@atogaki/stage";
+import { clamp, defineAnimation, easeInOut, easeOut, fade, mix, part, pulse, terminal, type Brush, type FileState, type Scene, type Shot } from "@atogaki/stage";
 import { NORTH, TURN, curve, cut, piece, spot, turnTo } from "./dial.js";
-import { PIN, caption, faceOf, noise, pinsFor, seatOf, traceByte, type Seat } from "./kit.js";
+import { PIN, caption, engraved, faceOf, noise, pinsFor, seatOf, traceByte, type Seat } from "./kit.js";
 
 /** How an agent looks around: reading and searching, with the care of somebody at a lock. */
 
@@ -39,7 +39,7 @@ export const pick = defineAnimation<"read">({
   id: "hacker/pick",
   handles: "read",
   draw(g, { visits, scene, theme, out }) {
-    const { look, onPanel } = theme.colors;
+    const { look, onPanel } = engraved(scene);
     for (const { file, p } of visits) {
       const alpha = (1 - part(p, 1.15, 1.9)) * (1 - out);
       if (p <= 0.1 || alpha <= 0) continue;
@@ -63,7 +63,7 @@ export const pick = defineAnimation<"read">({
       const reach = part(p, 0.24, 0.9);
       curve(g, dial, outer + 4, a - half, a - half + 2 * half * reach, 2, fade(look, alpha));
       clasp(g, seat, part(p, 0.1, 0.4), fade(look, alpha));
-      caption(g, scene, file, shortName(file.path), alpha * part(p, 0.12, 0.34), look);
+      caption(g, scene, file, alpha * part(p, 0.12, 0.34), theme.colors.look);
     }
   },
 });
@@ -73,7 +73,7 @@ export const scan = defineAnimation<"read">({
   id: "hacker/scan",
   handles: "read",
   draw(g, { visits, scene, theme, out }) {
-    const { look, panel, onPanel } = theme.colors;
+    const { look, panel, onPanel } = engraved(scene);
     const face = faceOf(scene);
     for (const { file, p } of visits) {
       const alpha = (1 - part(p, 1.15, 1.8)) * (1 - out);
@@ -116,14 +116,14 @@ export const scan = defineAnimation<"read">({
       g.fillStyle = fade(mix(look, onPanel, 0.25), alpha);
       g.fill(on);
       clasp(g, seat, part(p, 0.1, 0.35), fade(look, 0.8 * alpha), 6);
-      caption(g, scene, file, shortName(file.path), alpha * part(p, 0.12, 0.34), look);
+      caption(g, scene, file, alpha * part(p, 0.12, 0.34), theme.colors.look);
     }
   },
 });
 
 /** What was looked for, and how often it was found. */
 function asked(g: Brush, { data, p, out, scene, theme }: Shot<"search">): void {
-  const { look, mutedOnPanel } = theme.colors;
+  const { look, mutedOnPanel } = engraved(scene);
   const found = data.hits !== null && p > 0.62 ? [{ text: data.hits.toLocaleString("en-US"), color: data.hits > 0 ? look : mutedOnPanel }] : [];
   terminal(g, scene, data.query, part(p, 0, 0.3), { from: "/", mark: p > 0.62 && data.hits === 0 ? mutedOnPanel : look, lines: found, alpha: 1 - out });
 }
@@ -144,7 +144,7 @@ export const sweep = defineAnimation<"search">({
   handles: "search",
   draw(g, shot) {
     const { p, out, scene, theme, data, visits } = shot;
-    const { look, mutedOnPanel, onPanel } = theme.colors;
+    const { look, mutedOnPanel, onPanel } = engraved(scene);
     const face = faceOf(scene);
     const alpha = 1 - out;
     const k = easeInOut(part(p, 0.06, 0.66));
@@ -187,7 +187,7 @@ export const sweep = defineAnimation<"search">({
       const seat = seatOf(scene, match.file);
       clasp(g, seat, heard, fade(look, alpha));
       const own = visits.find(({ file }) => file === match.file)?.p ?? 0;
-      caption(g, scene, match.file, shortName(match.file.path), part(own, 0, 0.3) * alpha, look);
+      caption(g, scene, match.file, part(own, 0, 0.3) * alpha, theme.colors.look);
     }
     asked(g, shot);
   },
@@ -199,7 +199,7 @@ export const collar = defineAnimation<"search">({
   handles: "search",
   draw(g, shot) {
     const { p, out, scene, theme, data, visits } = shot;
-    const { look, mutedOnPanel } = theme.colors;
+    const { look, mutedOnPanel } = engraved(scene);
     const face = faceOf(scene);
     const alpha = 1 - out;
     const k = easeInOut(part(p, 0.05, 0.64));
@@ -233,7 +233,7 @@ export const collar = defineAnimation<"search">({
       if (at && match.file) {
         curve(g, at.dial, held, at.a - at.half, at.a + at.half, 3.2, fade(look, caught * alpha));
         clasp(g, at, caught, fade(look, alpha));
-        caption(g, scene, match.file, shortName(match.file.path), part(own, 0, 0.3) * alpha, look);
+        caption(g, scene, match.file, part(own, 0, 0.3) * alpha, theme.colors.look);
       } else curve(g, face, held, match.a - 9 / held, match.a + 9 / held, 4, fade(look, caught * alpha));
     }
     asked(g, shot);

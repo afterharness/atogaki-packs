@@ -8,8 +8,8 @@ export const ASKED = 0.82;
 /** Share of a command after which its outcome is known, as the stage has it. */
 export const VERDICT = 0.45;
 
-/** Seconds that the bars take to line up, and to close. */
-const [LINING, CLOSING] = [0.5, 0.35];
+/** Seconds that the bars take to line up, and to close, and that an alarm takes to go off. */
+const [LINING, CLOSING, CALMING] = [0.5, 0.35, 0.2];
 
 /** How far a bar turns when it clicks on by one notch. */
 const NOTCH = TURN / 40;
@@ -118,7 +118,7 @@ export class Vault implements Course {
     let now = { open: 0, alarm: 0 };
     for (const { step, start, end } of steps) {
       if (step.action === "commit") this.marks.push({ at: start + (end - start) * 0.7, kind: "commit" });
-      if (step.action === "end" && step.data.ok) this.turns.push({ at: start + (end - start) * 0.1, open: 1, alarm: 0 });
+      if (step.action === "end") this.turns.push({ at: start + (end - start) * 0.1, open: Number(step.data.ok), alarm: Number(!step.data.ok) });
       if (step.action !== "run") continue;
       const at = start + (end - start) * VERDICT;
       const lasts = CHECKS.includes(step.data.class);
@@ -138,7 +138,7 @@ export class Vault implements Course {
 
   private state(key: "open" | "alarm", t: number): number {
     let [value, goal, since] = [0, 0, 0];
-    const reach = (at: number) => value + (goal - value) * easeInOut((at - since) / (goal > value === (key === "open") ? LINING : CLOSING));
+    const reach = (at: number) => value + (goal - value) * easeInOut((at - since) / (key === "open" && goal > value ? LINING : key === "alarm" && goal < value ? CALMING : CLOSING));
     for (const turn of this.turns) {
       if (turn.at > t) break;
       [value, goal, since] = [reach(turn.at), turn[key], turn.at];
@@ -384,11 +384,12 @@ export class Vault implements Course {
       // In a square frame the code is below, and the vault has what is left above it.
       const above = boardTop(inset) - inset;
       if (code) return edit.spotlight ? show(point, { x: width / 2, y: inset + above * 0.53 }, Math.min(1.2, above / 440)) : show({ x: lean.x, y: 0 }, { x: width / 2, y: inset + above / 2 }, (above - 30) / (2 * size + 20));
-      return show({ x: point.x * 0.7, y: point.y * 0.7 }, { x: width / 2, y: inset + room * 0.46 }, (edit.spotlight ? 1.55 : whole * 1.28) * (wide ? 1 : 0.88));
+      if (edit.spotlight && inset === 0) return show({ x: point.x * 0.7, y: point.y * 0.7 }, { x: width / 2, y: room * 0.46 }, wide ? 1.55 : 1.3);
+      return show({ x: point.x * (wide ? 0.3 : 0.06), y: point.y * 0.2 }, { x: width / 2, y: inset + room * 0.47 }, whole * (wide && inset === 0 ? 1.14 : 1));
     }
     if (plate) {
       const point = spot(center, plate.r, plate.a);
-      return show({ x: point.x * (wide ? 0.3 : 0.12), y: point.y * 0.22 }, { x: width / 2, y: inset + room * 0.47 }, whole * (wide ? 1.16 : 1.05));
+      return show({ x: point.x * (wide ? 0.3 : 0.06), y: point.y * 0.2 }, { x: width / 2, y: inset + room * 0.47 }, whole * (wide && inset === 0 ? 1.16 : 1));
     }
     // Commands are written below the vault, and at the end its numbers.
     const low = active.some(({ step }) => ["run", "search", "commit", "end"].includes(step.action)) ? (wide ? 74 : 60) : active.some(({ step }) => step.action === "web") ? -26 : 30;

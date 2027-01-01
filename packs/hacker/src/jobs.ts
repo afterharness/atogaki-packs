@@ -1,6 +1,6 @@
 import { clamp, defineAnimation, easeInOut, easeOut, fade, measure, mix, part, tag, terminal, write, type Brush, type FileState, type Point, type Scene, type Shot } from "@atogaki/stage";
 import { NORTH, TURN, curve, cut, piece, spot } from "./dial.js";
-import { faceOf, onTrack, paint, seatOf, strokeTrack, toTrack, totals, type Track } from "./kit.js";
+import { engraved, faceOf, onTrack, paint, seatOf, strokeTrack, toTrack, totals, type Track } from "./kit.js";
 import { CHANNEL, spread } from "./plan.js";
 
 /** What goes in and out of the vault: the web, commits, the crew, and the end of the job. */
@@ -12,8 +12,8 @@ import { CHANNEL, spread } from "./plan.js";
 export const tap = defineAnimation<"web">({
   id: "hacker/tap",
   handles: "web",
-  draw(g, { data, p, out, scene, theme, agent, frame, step }) {
-    const { look, onPanel, mutedOnPanel, good, bad } = theme.colors;
+  draw(g, { data, p, out, scene, agent, frame, step }) {
+    const { look, mutedOnPanel, good, bad } = engraved(scene);
     const face = faceOf(scene);
     const alpha = 1 - out;
     const wide = frame.width > frame.height;
@@ -54,7 +54,7 @@ export const tap = defineAnimation<"web">({
       wave(g, track, back ? 1 - head + 0.24 : head - 0.24, back ? 1 - head : head, back, fade(back ? answer : look, alpha));
     }
     const label = { x: clip.x, y: clip.y - 32 };
-    tag(g, scene, data.host, label, { size: 24, alpha: part(p, 0.14, 0.28) * alpha, color: onPanel });
+    tag(g, scene, data.host, label, { size: 24, alpha: part(p, 0.14, 0.28) * alpha });
   },
 });
 
@@ -218,8 +218,8 @@ export const opened = defineAnimation<"end">({
   id: "hacker/opened",
   handles: "end",
   draw(g, shot) {
-    const { data, p, scene, theme } = shot;
-    const { good, bad, onPanel } = theme.colors;
+    const { data, p, scene } = shot;
+    const { good, bad, onPanel } = engraved(scene);
     const face = faceOf(scene);
     const own = new Set(changed(scene).map(({ path }) => path));
     const main = data.ok ? good : bad;
@@ -282,7 +282,7 @@ export const tally = defineAnimation<"end">({
     const main = data.ok ? good : bad;
     const show = part(p, 0.02, 0.16);
     const inner = face.core + 9;
-    const outer = (face.lanes[0] as number) + 6;
+    const outer = Math.min((face.lanes[0] as number) + 6, inner + 110);
     const base = inner + (outer - inner) * 0.3;
     // The bars of the vault that are there make room, and the channel stays free.
     const edge = spread(CHANNEL + 1, inner);

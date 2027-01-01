@@ -1,6 +1,6 @@
 import { clamp, crewStrip, easeInOut, easeOut, fade, mix, part, stripRoom, write, type AgentState, type Box, type Brush, type Crew, type FileState, type Scene, type World } from "@atogaki/stage";
 import { NORTH, TURN, curve, cut, line, piece, spot, type Dial } from "./dial.js";
-import { PIN, depth, paint, pinLength, pinsFor } from "./kit.js";
+import { PIN, depth, engraved, paint, pinLength, pinsFor } from "./kit.js";
 import { CHANNEL, spread, type Note, type Plate } from "./plan.js";
 import { Vault, boardTop } from "./vault.js";
 
@@ -33,7 +33,8 @@ function ground(g: Brush, scene: Scene): void {
   const vault = scene.course;
   if (!(vault instanceof Vault)) return;
   const { floor } = vault;
-  const { scenery, theme: { colors }, t } = scene;
+  const { scenery, t } = scene;
+  const colors = engraved(scene);
   const k = vault.risen(t);
   if (k <= 0) return;
   const [open, alarm] = [vault.open(t), vault.alarm(t)];
@@ -119,7 +120,8 @@ function ground(g: Brush, scene: Scene): void {
  * open a little wherever an agent cuts through, and close behind it.
  */
 function bars(g: Brush, scene: Scene, vault: Vault): void {
-  const { scenery, theme: { colors }, t } = scene;
+  const { scenery, t } = scene;
+  const colors = engraved(scene);
   const [open, alarm] = [vault.open(t), vault.alarm(t)];
   const wake = part(vault.risen(t), 0.05, 0.4);
   const agents = scene.agents.filter(({ presence }) => presence > 0).map(({ id }) => vault.polar(id, t));
@@ -163,7 +165,8 @@ function bars(g: Brush, scene: Scene, vault: Vault): void {
 
 /** The core: segments that light up as the film goes on, and a slot that stands upright when the way to it is open. */
 function core(g: Brush, scene: Scene, vault: Vault): void {
-  const { scenery, theme: { colors }, t, light } = scene;
+  const { scenery, t, light } = scene;
+  const colors = engraved(scene);
   const k = part(vault.risen(t), 0.5, 1);
   if (k <= 0) return;
   const [open, alarm] = [vault.open(t), vault.alarm(t)];
@@ -193,7 +196,8 @@ function core(g: Brush, scene: Scene, vault: Vault): void {
  * has a thicker plate with more pins, and pins for new lines stay lit a while.
  */
 function drawPlate(g: Brush, scene: Scene, vault: Vault, file: FileState, own: Plate): void {
-  const { scenery, theme: { colors }, t } = scene;
+  const { scenery, t } = scene;
+  const colors = engraved(scene);
   const { thick, rings } = vault.floor;
   const turn = rings.length - 1 - own.ring;
   const here = (file.created ? file.born : 1) * easeOut(part(vault.risen(t), 0.3 + turn * 0.09, 0.62 + turn * 0.09));
@@ -230,7 +234,7 @@ function drawPlate(g: Brush, scene: Scene, vault: Vault, file: FileState, own: P
     }
     g.lineWidth = 3;
     g.lineCap = "butt";
-    g.strokeStyle = fresh ? mix(colors.good, colors.bad, file.bad) : mix(mix(scenery.sky, scenery.line, 0.52), mix(base, "#ffffff", 0.3), Math.max(known, file.bad));
+    g.strokeStyle = fresh ? mix(colors.good, colors.bad, file.bad) : mix(mix(scenery.sky, scenery.line, 0.52), mix(base, colors.onPanel, 0.3), Math.max(known, file.bad));
     g.stroke();
   }
   if (file.heat > 0.02) {
@@ -241,15 +245,19 @@ function drawPlate(g: Brush, scene: Scene, vault: Vault, file: FileState, own: P
 
 /** A name beside the vault, with the line that leads to its plate. */
 function drawNote(g: Brush, scene: Scene, vault: Vault, note: Note, group: FileState[]): void {
-  const { scenery, theme: { colors }, t } = scene;
+  const { scenery, t } = scene;
+  const colors = engraved(scene);
   const file = note.path === undefined ? undefined : scene.file(note.path);
   const seen = file ? (file.created ? file.born : file.seen) : 0.4 + 0.6 * Math.max(0, ...group.map((item) => item.seen));
   const end = note.bends.at(-1);
   if (!end) return;
   // Names make way for the code, where it comes over them.
   const wide = scene.frame.width > scene.frame.height;
-  const under = scene.board && (wide ? note.side > 0 : (end.y - scene.camera.y) * scene.camera.zoom + scene.frame.height / 2 > scene.board.y - 20);
-  const alpha = seen * part(vault.risen(t), 0.75, 1) * (under ? 1 - vault.coding(t) : 1) * (1 - 0.85 * vault.hushed(t));
+  const under = scene.board && (wide ? note.side > 0 : (end.y - scene.camera.y) * scene.camera.zoom + scene.frame.height / 2 > scene.board.y - 40);
+  // A name that is half out of the frame is no use to anybody.
+  const edge = (end.x + note.side * (8 + note.text.length * note.size * 0.6) - scene.camera.x) * scene.camera.zoom * note.side;
+  const inside = part(scene.frame.width / 2 - edge, 0, 24);
+  const alpha = inside * seen * part(vault.risen(t), 0.75, 1) * (under ? 1 - vault.coding(t) : 1) * (1 - 0.85 * vault.hushed(t));
   if (alpha <= 0.01) return;
   const own = paint(scene, note);
   const heat = file?.heat ?? 0;
@@ -271,7 +279,7 @@ function drawNote(g: Brush, scene: Scene, vault: Vault, note: Note, group: FileS
 
 /** What is left of a failure: a line from the rim to whoever caused it, until a check passes. */
 function traces(g: Brush, scene: Scene, vault: Vault): void {
-  const { bad } = scene.theme.colors;
+  const { bad } = engraved(scene);
   for (const { at, caught, until, way } of vault.traces) {
     if (scene.t < at || scene.t > until + 0.5) continue;
     const alpha = 1 - part(scene.t, until, until + 0.5);
@@ -281,7 +289,7 @@ function traces(g: Brush, scene: Scene, vault: Vault): void {
 
 /** An agent: a pick that points at the plate it works on, or to where it is going, with a fine trail. */
 function pick(g: Brush, agent: AgentState, scene: Scene): void {
-  const { colors } = scene.theme;
+  const colors = engraved(scene);
   const vault = scene.course;
   const main = agent.id === "main";
   const color = main ? colors.agent : (agent.color ?? colors.look);

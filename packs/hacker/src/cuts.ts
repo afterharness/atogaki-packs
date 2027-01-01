@@ -1,6 +1,6 @@
 import { clamp, defineAnimation, easeInOut, easeOut, fade, glyph, mix, part, pulse, type Brush, type FileState, type Point, type Shot } from "@atogaki/stage";
 import { NORTH, curve, cut, piece, spot, type Dial } from "./dial.js";
-import { PIN, bytesOf, faceOf, feed, noise, onTrack, pinLength, script, seatOf, strokeTrack, toTrack, traceByte, type Seat, type Track } from "./kit.js";
+import { PIN, bytesOf, engraved, faceOf, feed, noise, onTrack, pinLength, script, seatOf, strokeTrack, toTrack, traceByte, type Seat, type Track } from "./kit.js";
 
 /** Edits: what an agent does to a plate. The code is always there to read, and the vault shows what becomes of it. */
 
@@ -319,7 +319,7 @@ export const flood = defineAnimation<"edit">({
     const rows = Math.ceil(cells / columns);
     const gates: Track[] = [0.9, 2.1, 3.4, 4.6, 5.6].map((turn) => (face.vault ? toTrack(face, face.vault.wayIn(file.path, NORTH + turn)) : [spot(face, face.size, NORTH + turn), spot(dial, r, a)]));
     const open = easeInOut(part(p, 0, 0.16));
-    for (const gate of gates) strokeTrack(g, gate, 0, open, 1.4, fade(good, 0.45 * alpha * (1 - part(p, 0.7, 0.85))));
+    for (const gate of gates) strokeTrack(g, gate, 0, open, 1.4, fade(engraved(scene).good, 0.45 * alpha * (1 - part(p, 0.7, 0.85))));
     g.beginPath();
     piece(g, dial, outer + 3, outer + 8 + rows * size, a - half, a + half);
     g.fillStyle = fade(panel, 0.88 * alpha * part(p, 0.08, 0.2));

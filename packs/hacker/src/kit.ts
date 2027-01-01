@@ -1,4 +1,4 @@
-import { besideFile, clamp, diff, fade, keepInside, measure, middle, mix, panel, part, shortName, tag, terminal, typeOnly, write, type Box, type Brush, type FileState, type Point, type Scene, type Shot } from "@atogaki/stage";
+import { besideFile, clamp, contrast, diff, fade, keepInside, measure, middle, mix, panel, part, shortName, tag, terminal, typeOnly, write, type Box, type Brush, type FileState, type Point, type Scene, type Shot, type Theme } from "@atogaki/stage";
 import { NORTH, spot, type Dial, type Way } from "./dial.js";
 import { Vault } from "./vault.js";
 
@@ -27,6 +27,23 @@ export const pinLength = (file: { index: number }, pin: number): number => 5 + 8
 
 /** The color of a file's folder. */
 export const paint = ({ theme }: Scene, { group }: Pick<FileState, "group">): string => theme.colors.files[group % theme.colors.files.length] as string;
+
+/**
+ * The theme's colors for what is drawn on the vault itself. They are made to
+ * be read on a dark panel, and in some themes the surroundings get bright, so
+ * there they come out darker.
+ */
+export function engraved({ theme, scenery }: Scene): Theme["colors"] {
+  const { colors } = theme;
+  const bright = clamp(0.5 + (contrast(scenery.horizon, colors.panel) - contrast(scenery.horizon, colors.onPanel)) * 0.5);
+  if (bright <= 0) return colors;
+  const ink = (color: string, amount: number) => mix(color, colors.panel, amount * bright);
+  return {
+    ...colors,
+    onPanel: ink(colors.onPanel, 0.9), mutedOnPanel: ink(colors.mutedOnPanel, 0.6),
+    agent: ink(colors.agent, 0.4), look: ink(colors.look, 0.45), good: ink(colors.good, 0.45), bad: ink(colors.bad, 0.25),
+  };
+}
 
 export const isCheck = (kind: string): boolean => ["test", "build", "lint"].includes(kind);
 
@@ -155,29 +172,35 @@ export function bytesOf(lines: DiffLine[], most: number): { code: number; op: Di
   return Array.from({ length: most }, (_, index) => all[Math.floor((index * all.length) / most)] as (typeof all)[number]);
 }
 
-export const summary = (path: string, { added, removed }: { added: number; removed: number }): string =>
-  `${shortName(path)}  +${Math.round(added).toLocaleString("en-US")}${removed ? ` −${Math.round(removed).toLocaleString("en-US")}` : ""}`;
+/** The lines of a change, as in `+64 −2`. */
+const counts = ({ added, removed }: { added: number; removed: number }): string => `+${Math.round(added).toLocaleString("en-US")}${removed ? ` −${Math.round(removed).toLocaleString("en-US")}` : ""}`;
 
 /**
  * Writes the name of a file large, in place of its name beside the vault. It
  * grows out of that one and back into it, so the two are never seen at once.
  * In other worlds, which have no names there, it is below the file.
  */
-export function caption(g: Brush, scene: Scene, file: FileState, text: string, show: number, color: string): void {
+export function caption(g: Brush, scene: Scene, file: FileState, show: number, color: string, change?: { added: number; removed: number }): void {
   if (show <= 0.02) return;
+  const name = typeOnly(shortName(file.path));
+  const end = change ? ` ${counts(change)}` : "";
   const face = faceOf(scene);
   const note = face.vault?.floor.notes.find(({ path }) => path === file.path);
-  const end = note?.bends.at(-1);
-  if (!note || !end) {
-    tag(g, scene, text, { x: middle(file.view).x, y: file.view.y + file.view.h + 16 }, { size: 24, anchor: "top", alpha: show, color });
+  const last = note?.bends.at(-1);
+  if (!note || !last) {
+    tag(g, scene, name + end, { x: middle(file.view).x, y: file.view.y + file.view.h + 16 }, { size: 24, anchor: "top", alpha: show, color });
     return;
   }
+  const at = { x: face.x + last.x * face.zoom, y: face.y + last.y * face.zoom };
+  // A long name gets smaller, and then it ends where the frame does, so that it never goes back over the vault.
+  const room = (note.side > 0 ? scene.frame.width - at.x : at.x) - 20 - 20 * face.zoom;
   const small = note.size * face.zoom;
-  const size = small + (25 - small) * clamp(show);
-  const words = typeOnly(text);
+  const large = clamp(room / ((name.length + end.length) * 0.602), 20, 25);
+  const size = small + (large - small) * clamp(show);
+  const most = Math.floor(room / (size * 0.602)) - end.length;
+  const words = (name.length <= most ? name : `${name.slice(0, Math.max(3, most - 1))}…`) + end;
   const style = { size, color: mix(scene.theme.colors.mutedOnPanel, color, show), weight: show > 0.5 ? 800 : 500, scenery: size < 20 } as const;
   const w = measure(g, scene, words, style) + 20 * face.zoom;
-  const at = { x: face.x + end.x * face.zoom, y: face.y + end.y * face.zoom };
   const box = keepInside(scene, { x: note.side > 0 ? at.x - 2 : at.x + 2 - w, y: at.y + 1 - size * 0.66, w, h: size * 1.32 }, 20);
   g.fillStyle = fade(scene.theme.colors.panel, 0.96);
   g.fillRect(box.x, box.y, box.w, box.h);
@@ -197,14 +220,13 @@ export function script(g: Brush, shot: Shot<"edit">, options: { most?: number; f
   if (!file) return null;
   const { from = 0.1, most = 30 } = options;
   const show = part(p, from - 0.1, from) * (1 - out);
-  const title = summary(file.path, data);
   if (scene.abstract || data.lines.length === 0) {
     const k = part(p, from, 0.78);
-    caption(g, scene, file, summary(file.path, { added: data.added * k, removed: data.removed * k }), show, theme.colors.good);
+    caption(g, scene, file, show, theme.colors.good, { added: data.added * k, removed: data.removed * k });
     return null;
   }
   if (show <= 0) return null;
-  const style = { title, most, least: 22 };
+  const style = { title: `${shortName(file.path)}  ${counts(data)}`, most, least: 22 };
   const { w, h } = panel(scene, data.lines, style);
   const { board, frame } = scene;
   const at = board ? { x: board.x + (board.w - w) / 2, y: board.y + (frame.width > frame.height ? (board.h - h) / 2 : 0) } : besideFile(scene, file, { w, h });

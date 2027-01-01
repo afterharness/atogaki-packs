@@ -89,11 +89,9 @@ function dealOut(count: number, room: number[], first: number): number[] {
 }
 
 /**
- * Lays out the vault. Every folder gets a sector of the circle, as wide as it
- * has files, and its files are plates on the rings in there. Files that the
- * film visits are spread over all rings, so that agents have to go in and out.
- *
- * @param idle whether a file is only there, and will never need its name.
+ * Lays out the vault. Every folder gets a sector of the circle, wider for more
+ * files, and its files are plates on the rings in there. Those that the film
+ * visits are spread over all rings, so that agents have to go in and out.
  */
 export function layOut(files: FileInfo[], frame: Frame, rng: Rng): Floor {
   const wide = frame.width > frame.height;
@@ -108,10 +106,15 @@ export function layOut(files: FileInfo[], frame: Frame, rng: Rng): Floor {
   const lanes = [(rings[0] as number) - lane, ...rings.map((r) => r + lane)];
   const locks = [...rings.map((r) => r + Math.min(lock, 36)).reverse()];
   const core = clamp((rings[0] as number) * 0.4, 40, 118);
-  for (let r = (rings[0] as number) - Math.min(lock, 36); r > core + 22; r -= 48) locks.push(r);
+  // Inside there are only a few more, as evenly spaced circles all the way in would look like a target.
+  const inmost = (rings[0] as number) - Math.min(lock, 36);
+  const more = clamp(Math.floor((inmost - core) / 62), 0, 2);
+  for (let bar = 0; bar <= more; bar++) if (inmost > core + 10) locks.push(inmost - ((inmost - core) * bar * 0.94) / (more + 1));
 
   const groups = [...Map.groupBy(files, (file) => file.group).entries()].sort(([a], [b]) => a - b);
-  const total = groups.reduce((sum, [, members]) => sum + members.length + 0.35, 0);
+  // Files that only stand by are narrower than those that the film is about.
+  const weigh = (members: FileInfo[]) => members.reduce((sum, { idle }) => sum + (idle ? 1 : 2), 0.7);
+  const total = groups.reduce((sum, [, members]) => sum + weigh(members), 0);
   const free = spread(CHANNEL + 5, outer);
   // A single file is at the upper right, where its name and the code have room.
   const whole = files.length === 1 ? TURN * 0.36 : TURN - 2 * free;
@@ -120,7 +123,7 @@ export function layOut(files: FileInfo[], frame: Frame, rng: Rng): Floor {
   const cuts: number[][] = rings.map(() => [NORTH]);
   let at = NORTH + free;
   for (const [nth, [group, members]] of groups.entries()) {
-    const sector = { group, dir: members[0]?.dir ?? "", from: at, to: at + (whole * (members.length + 0.35)) / total };
+    const sector = { group, dir: members[0]?.dir ?? "", from: at, to: at + (whole * weigh(members)) / total };
     at = sector.to;
     sectors.push(sector);
     const room = rings.map((r) => {
@@ -184,7 +187,8 @@ function writeNotes(floor: Omit<Floor, "notes">, files: FileInfo[], frame: Frame
   const wide = frame.width > frame.height;
   const [size, head] = wide ? [19, 15] : [17, 14];
   const column = floor.size + (wide ? 44 : 24);
-  const most = Math.min(30, Math.floor((frame.width / 2 - column - 34) / (size * 0.6)));
+  // On the left there is less room in a wide frame, when the vault moves over for the code.
+  const most = (side: number) => Math.min(wide && side < 0 ? 17 : 28, Math.floor((frame.width / 2 - column - 34) / (size * 0.6)));
   const crop = (text: string, max: number) => (text.length <= max ? text : `${text.slice(0, max - 1)}…`);
   const used = new Map<string, number>();
   const blocks: { side: 1 | -1; y: number; rows: { note: Omit<Note, "bends">; from: Point; high: number }[] }[] = [];
@@ -198,12 +202,12 @@ function writeNotes(floor: Omit<Floor, "notes">, files: FileInfo[], frame: Frame
     const home = Math.cos(middle) >= 0 ? 1 : -1;
     for (const side of [1, -1] as const) {
       const rows = own.filter(({ from }) => (from.x >= 0 ? 1 : -1) === side).sort((a, b) => a.from.y - b.from.y)
-        .map(({ file, way, from }) => ({ note: { path: file.path, group: file.group, text: crop(typeOnly(shortName(file.path)), most), side, way, size }, from, high: size * 1.42 }));
+        .map(({ file, way, from }) => ({ note: { path: file.path, group: file.group, text: crop(typeOnly(shortName(file.path)), most(side)), side, way, size }, from, high: size * 1.42 }));
       const parts = sector.dir.split("/").filter((part) => part !== "src");
       const name = parts.slice(-2).join("/");
       if (side === home && name) {
         const way = [{ r: floor.size - 27, a: middle }, { r: floor.size + 7, a: middle }];
-        rows.unshift({ note: { group: sector.group, text: crop(name, Math.floor((most * size) / head)), side, way, size: head } as (typeof rows)[number]["note"], from: spot({ x: 0, y: 0, zoom: 1 }, floor.size + 7, middle), high: head * 1.55 });
+        rows.unshift({ note: { group: sector.group, text: crop(name, Math.floor((most(side) * size) / head)), side, way, size: head } as (typeof rows)[number]["note"], from: spot({ x: 0, y: 0, zoom: 1 }, floor.size + 7, middle), high: head * 1.55 });
       }
       if (rows.length > 0) blocks.push({ side, rows, y: rows.reduce((sum, { from }) => sum + from.y, 0) / rows.length });
     }

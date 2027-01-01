@@ -1,6 +1,6 @@
 import { defineAnimation, easeInOut, easeOut, fade, mix, part, pulse, type Brush, type FileState, type Scene, type Shot } from "@atogaki/stage";
 import { NORTH, TURN, along, curve, cut, line, longOf, piece, spot, type Polar, type Way } from "./dial.js";
-import { command, faceOf, isCheck, seatOf, type Face } from "./kit.js";
+import { command, engraved, faceOf, isCheck, seatOf, type Face } from "./kit.js";
 import { CHANNEL, spread } from "./plan.js";
 import { VERDICT } from "./vault.js";
 
@@ -19,8 +19,8 @@ export const notch = defineAnimation<"run">({
   handles: "run",
   when: { ok: true },
   draw(g, shot) {
-    const { p, out, scene, theme } = shot;
-    const { agent, good } = theme.colors;
+    const { p, out, scene } = shot;
+    const { agent, good } = engraved(scene);
     const face = faceOf(scene);
     const alpha = 1 - out;
     const k = easeInOut(part(p, 0.12, VERDICT + 0.05));
@@ -54,8 +54,8 @@ export const openWay = defineAnimation<"run">({
   handles: "run",
   when: { ok: true, class: "test" },
   draw(g, shot) {
-    const { p, out, scene, theme } = shot;
-    const { good, panel, mutedOnPanel, onPanel } = theme.colors;
+    const { p, out, scene } = shot;
+    const { good, panel, mutedOnPanel, onPanel } = engraved(scene);
     const face = faceOf(scene);
     const alpha = 1 - out;
     // The bolt lies across the channel before the outcome is known.
@@ -122,12 +122,12 @@ export const rounds = defineAnimation<"run">({
   handles: "run",
   when: { ok: true },
   draw(g, shot) {
-    const { p, out, scene, theme, data } = shot;
-    const { onPanel } = theme.colors;
-    const good = isCheck(data.class) ? theme.colors.good : theme.colors.agent;
+    const { p, out, scene, data } = shot;
+    const { onPanel } = engraved(scene);
+    const good = isCheck(data.class) ? engraved(scene).good : engraved(scene).agent;
     const face = faceOf(scene);
     const alpha = 1 - out;
-    const k = easeInOut(part(p, 0.3, 0.9));
+    const k = easeInOut(isCheck(data.class) ? part(p, 0.3, 0.9) : part(p, 0.08, 0.6));
     for (const [index, lane] of face.lanes.entries()) {
       // All lanes get around at the same time, each in the other direction than its neighbors.
       const way = index % 2 ? -1 : 1;
@@ -198,8 +198,8 @@ export const trace = defineAnimation<"run">({
   handles: "run",
   when: { ok: false },
   draw(g, shot) {
-    const { p, out, scene, theme } = shot;
-    const { bad, onPanel } = theme.colors;
+    const { p, out, scene } = shot;
+    const { bad, onPanel } = engraved(scene);
     const face = faceOf(scene);
     const alpha = 1 - out;
     const way = wayOf(shot, face);
@@ -265,8 +265,8 @@ export const lockdown = defineAnimation<"run">({
   handles: "run",
   when: { ok: false },
   draw(g, shot) {
-    const { p, out, scene, theme } = shot;
-    const { bad, panel, onPanel } = theme.colors;
+    const { p, out, scene } = shot;
+    const { bad, panel, onPanel } = engraved(scene);
     const face = faceOf(scene);
     const alpha = 1 - out;
     const at = standing(shot, face);
