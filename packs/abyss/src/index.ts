@@ -1,4 +1,5 @@
 import { definePack } from "@atogaki/stage";
+import * as glimmer from "./glimmer.js";
 import * as growth from "./growth.js";
 import * as lamps from "./lamps.js";
 import * as messages from "./messages.js";
@@ -14,5 +15,6 @@ export default definePack({
     lamps.caustics, lamps.shoal, lamps.polyps,
     lamps.sonar, lamps.drift,
     growth.sap, growth.graft, growth.settle, growth.relight,
+    glimmer.fanlight, glimmer.swarm, glimmer.revive,
   ],
 });

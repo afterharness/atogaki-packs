@@ -14,7 +14,7 @@
       "prompt": ["plankton", "bubbles", "medusae"],
       "read": ["caustics", "shoal", "polyps"],
       "search": ["sonar", "drift"],
-      "edit": ["sap", "graft", "settle", "relight"]
+      "edit": ["sap", "graft", "settle", "relight", "fanlight", "swarm", "revive"]
     }
   }
 }
