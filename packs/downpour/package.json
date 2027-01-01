@@ -1,0 +1,15 @@
+{
+  "name": "downpour",
+  "version": "1.0.0",
+  "description": "Green rain made of signs. It settles into a column for every file, the agent is a bright drop among them, and the sky clears as the work gets done",
+  "author": "AfterHarness",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "atogaki": {
+    "api": 2,
+    "entry": "src/index.ts",
+    "theme": "theme.json",
+    "animations": {}
+  }
+}
