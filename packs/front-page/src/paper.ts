@@ -160,27 +160,68 @@ export function traceLines(g: Brush, x: number, y: number, w: number, { key, pit
   }
 }
 
-/**
- * A printed picture: a grid of dots that are larger where it is darker. What
- * is in it is a view over hills with a low sun, which is different on every one.
- */
+/** How dark a picture is at a place in it, from 0 to 1. `u` and `v` go from 0 to 1, and `wide` is its width compared to its height. */
+type Motif = (u: number, v: number, wide: number, key: number) => number;
+
+/** From 0 to 1 over a soft edge, so that the dots on it get smaller and do not leave teeth. */
+const edge = (value: number, soft: number): number => Math.min(1, Math.max(0, value / soft + 0.5));
+
+/** Hills, one behind the other, with a low sun over them. */
+const hills: Motif = (u, v, wide, key) => {
+  const sun = Math.hypot((u - 0.3 - 0.4 * noise(key, 91)) * wide, v - 0.36);
+  let dark = (0.16 + 0.42 * (1 - v)) * edge(sun - 0.19, 0.05);
+  for (let nth = 0; nth < 3; nth++) {
+    const ridge = 0.48 + nth * 0.15 + 0.09 * Math.sin(u * (4 + nth * 2.4) + noise(key, 50 + nth) * 6) + 0.03 * Math.sin(u * 13 + nth * 2);
+    const on = edge(v - ridge, 0.04);
+    dark += (0.5 + nth * 0.16 - (v - ridge) * 0.7 - dark) * on;
+  }
+  return dark;
+};
+
+/** The roofs of a town against a bright sky, with a few lit windows. */
+const town: Motif = (u, v, wide, key) => {
+  let dark = 0.08 + 0.3 * (1 - v);
+  for (let nth = 0; nth < 2; nth++) {
+    const count = wide * (nth ? 4.4 : 6.4);
+    const house = Math.floor(u * count + nth * 0.4);
+    const within = (u * count + nth * 0.4) % 1;
+    const peak = noise(key + nth, house) < 0.4 ? 0.1 * (1 - Math.abs(within - 0.5) * 2) : 0;
+    const roof = 0.3 + nth * 0.2 + 0.3 * noise(key + nth * 7, house + 20) - peak;
+    const isLit = nth === 1 && noise(house * 9 + Math.floor(within * 4), Math.floor((v - roof) * 16) + key) < 0.2 && v - roof > 0.07;
+    dark += ((isLit ? 0.1 : nth ? 0.92 : 0.5) - dark) * edge(v - roof, 0.03);
+  }
+  return dark;
+};
+
+/** A boat on a calm sea. */
+const sea: Motif = (u, v, wide, key) => {
+  const at = { x: (u - 0.35 - 0.3 * noise(key, 92)) * wide, y: v };
+  const water = edge(v - 0.66, 0.03);
+  let dark = 0.1 + 0.34 * (1 - v);
+  dark += (0.46 + 0.22 * Math.sin(v * 64 + Math.sin(u * 9 + key) * 2) - dark) * water;
+  const mast = (at.y - 0.16) * 0.52;
+  const sails = Math.min(edge(mast - Math.abs(at.x), 0.03), edge(0.58 - at.y, 0.03)) * (at.x > 0.015 || at.x < -0.015 ? 1 : 0);
+  dark += ((at.x > 0 ? 0.72 : 0.9) - dark) * sails;
+  const hull = Math.min(edge(0.3 - (at.y - 0.62) * 0.9 - Math.abs(at.x), 0.03), edge(at.y - 0.62, 0.03), edge(0.73 - at.y, 0.03));
+  return dark + (1 - dark) * hull;
+};
+
+const MOTIFS = [hills, town, sea];
+
+/** A printed picture: a grid of dots on the slant that are larger where it is darker. `key` decides what is in it. */
 export function halftone(g: Brush, box: Box, key: number, pitch: number, color: string): void {
-  const [columns, rows] = [Math.floor(box.w / pitch), Math.floor(box.h / pitch)];
-  const sun = { x: 0.25 + 0.5 * noise(key, 91), y: 0.34, r: 0.2 };
+  const motif = MOTIFS[key % MOTIFS.length] as Motif;
+  const rows = Math.ceil((box.h / pitch) * 2);
+  const columns = Math.ceil(box.w / pitch);
   g.beginPath();
-  for (let row = 0; row < rows; row++) {
-    for (let column = 0; column < columns; column++) {
-      const shift = row % 2 ? 0.5 : 0;
-      const [u, v] = [(column + shift + 0.25) / columns, (row + 0.5) / rows];
-      const ridge = (nth: number) => 0.46 + nth * 0.15 + 0.1 * Math.sin(u * (4 + nth * 2.4) + noise(key, 50 + nth) * 6) + 0.05 * Math.sin(u * 11 + nth * 2 + key);
-      const near = Math.hypot((u - sun.x) * (box.w / box.h), v - sun.y);
-      let dark = near < sun.r ? 0 : 0.2 + 0.34 * (1 - v);
-      for (let nth = 0; nth < 3; nth++) if (v > ridge(nth)) dark = 0.5 + nth * 0.2 - (v - ridge(nth)) * 0.5;
-      const r = pitch * 0.66 * Math.sqrt(Math.max(0, dark));
-      if (r < 0.3) continue;
-      const at = { x: box.x + (column + shift + 0.25) * pitch, y: box.y + (row + 0.5) * pitch };
-      g.moveTo(at.x + r, at.y);
-      g.arc(at.x, at.y, r, 0, Math.PI * 2);
+  for (let row = 0; row <= rows; row++) {
+    for (let column = 0; column <= columns; column++) {
+      const at = { x: (column + (row % 2) / 2) * pitch, y: (row * pitch) / 2 };
+      const dark = motif(at.x / box.w, at.y / box.h, box.w / box.h, key);
+      const r = pitch * 0.53 * Math.sqrt(Math.max(0, dark));
+      if (r < 0.35) continue;
+      g.moveTo(box.x + at.x + r, box.y + at.y);
+      g.arc(box.x + at.x, box.y + at.y, r, 0, Math.PI * 2);
     }
   }
   g.fillStyle = color;

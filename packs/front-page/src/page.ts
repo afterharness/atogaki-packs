@@ -1,4 +1,4 @@
-import { clamp, easeInOut, easeOut, part, stripRoom, type Box, type Course, type CoursePlan, type FileInfo, type Point } from "@atogaki/stage";
+import { clamp, easeInOut, easeOut, panel, part, stripRoom, type Box, type Course, type CoursePlan, type FileInfo, type Point, type Scene } from "@atogaki/stage";
 import { divide, makeUp, sheetOf, type Makeup, type Sheet, type Stack } from "./grid.js";
 
 /** Share of a prompt's time after which it has been read, and moves to its place at the head of the page. */
@@ -19,6 +19,12 @@ const READING = 1.3;
 /** How much of the table the camera shows at most beyond the edge of the page, in world units. */
 const RIM = 40;
 
+/** Share of the page from which on an article is so wide that its code cannot go next to it. */
+export const BROAD = 0.55;
+
+/** Pixels between an article and the slip with its code. */
+export const PROOF_GAP = 64;
+
 /** How far down an article its text begins, in world units. */
 export const HEAD = 30;
 
@@ -31,10 +37,15 @@ interface Errand {
   end: number;
 }
 
+/** Whether an edit has code to show. There is none to read in a film with hidden text. */
+const hasCode = (step: Step): boolean => step.action === "edit" && step.data.lines.length > 0 && !step.data.path.includes("█");
+
 /** A place, and for the camera also how close it is. */
 interface View extends Point {
   zoom: number;
 }
+
+type Step = CoursePlan["steps"][number]["step"];
 
 const KEYS = ["x", "y", "zoom"] as const;
 
@@ -232,6 +243,18 @@ export class Page implements Course {
     return along(this.view, t);
   }
 
+  /** The middle of all articles, which decides on which side of one its code goes. */
+  private center(t: number): number {
+    const places = this.places(t);
+    return [...places.values()].reduce((sum, { x, w }) => sum + x + w / 2, 0) / Math.max(1, places.size);
+  }
+
+  /** How wide the slip with the code of an edit is going to be, in pixels. The size of a panel depends only on the frame. */
+  private proofWidth(steps: Step[]): number {
+    const bare = { frame: this.plan.frame, inset: 0 } as Scene;
+    return Math.max(0, ...steps.map((step) => (step.action === "edit" && hasCode(step) ? panel(bare, step.data.lines, { title: step.data.path.split("/").slice(-2).join("/") }).w : 0)));
+  }
+
   /** What the camera should have in view at a moment: the whole page, or an article with the page around it. */
   private aim(t: number): View {
     const { width, height } = this.plan.frame;
@@ -249,23 +272,30 @@ export class Page implements Course {
     const [left, right] = [Math.min(...boxes.map(({ x }) => x)), Math.max(...boxes.map(({ x, w }) => x + w))];
     const [up, down] = [Math.min(...boxes.map(({ y }) => y)), Math.max(...boxes.map(({ y, h }) => y + h))];
     const edits = active.filter(({ step }) => step.action === "edit");
-    const code = edits.some(({ step }) => step.action === "edit" && step.data.lines.length > 0) && !this.plan.files.some(({ path }) => path.includes("█"));
+    const code = edits.some(({ step }) => hasCode(step));
     // A team is followed from far enough away to see everybody.
     if (count > 0) return whole;
-    const near = edits.some(({ step }) => step.spotlight) ? 1.7 : edits.length > 0 ? 1.5 : READING;
-    const fits = Math.min((width * (code && isWide ? 0.42 : 0.8)) / (right - left + 40), (height * (code && !isWide ? 0.46 : 0.94)) / (down - up + 60));
-    const zoom = clamp(Math.max(near, edits.length > 0 ? 420 / (right - left) : 0), Math.min(READING, fits), Math.max(READING, Math.min(2.1, fits)));
+    const near = edits.some(({ step }) => step.spotlight) ? 1.7 : edits.length > 0 ? (code ? 1.5 : 1.7) : READING;
+    // An article that is as wide as most of the page is best seen with all of the page.
+    if (isWide && right - left > page.w * BROAD) return whole;
+    const proof = code && isWide ? this.proofWidth(edits.map(({ step }) => step)) : 0;
+    const free = { w: width - (proof > 0 ? proof + PROOF_GAP + 90 : width * 0.2), h: height * (code && !isWide ? 0.46 : 0.94) };
+    const fits = Math.min(free.w / (right - left), free.h / (down - up + 60));
+    const zoom = clamp(Math.max(near, edits.length > 0 ? 420 / (right - left) : 0), Math.min(1, fits), Math.max(1, Math.min(2.1, fits)));
     const middle = { x: (left + right) / 2, y: (up + down) / 2 };
     // The code goes beside the article, or below it in a square frame, so the article makes room.
-    const aside = code && isWide ? (middle.x > 0 ? -1 : 1) * width * 0.2 : 0;
+    const side = middle.x > this.center(t) ? 1 : -1;
+    const room = (right - left) * zoom;
+    // It is in the middle of what the code leaves free, but never closer to it than the gap.
+    const aside = proof > 0 ? Math.max(proof + 48 + PROOF_GAP + room / 2, (width + proof + PROOF_GAP) / 2) - width / 2 : 0;
     const above = code && !isWide ? height * 0.22 : 0;
     const half = { x: width / 2 / zoom, y: height / 2 / zoom };
     const reach = Math.max(0, page.w / 2 + RIM - half.x);
     // The view begins below the headline, so that its lines are never cut in half.
-    const top = this.sheet.folio.y - 12 + half.y;
+    const top = zoom < READING - 0.01 ? whole.y : this.sheet.folio.y - 12 + half.y;
     const low = Math.max(top, page.y + page.h + RIM - half.y);
     return {
-      x: aside ? middle.x + aside / zoom : clamp(middle.x, -reach, reach),
+      x: proof > 0 ? middle.x - (side * aside) / zoom : clamp(middle.x, -reach, reach),
       y: above ? Math.max(top, middle.y + above / zoom) : clamp(middle.y, top, low),
       zoom,
     };

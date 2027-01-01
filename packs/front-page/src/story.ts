@@ -188,7 +188,7 @@ function picture(g: Brush, box: Box, key: number, known: number, press: number, 
   g.clip();
   g.fillStyle = mix(stock.paper, stock.ink, 0.05 * strength);
   g.fillRect(x, y, w, h);
-  halftone(g, box, key, clamp(box.w / 52, 4.4, 7), mix(stock.paper, stock.ink, 0.9 * strength));
+  halftone(g, box, key, clamp(box.w / 60, 4.6, 7), mix(stock.paper, stock.ink, 0.9 * strength));
   g.lineWidth = 1.6;
   g.strokeStyle = mix(stock.paper, stock.ink, strength);
   g.strokeRect(x + 0.8, y + 0.8, w - 1.6, h - 1.6);

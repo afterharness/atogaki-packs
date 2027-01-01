@@ -1,5 +1,5 @@
 import { clamp, easeOut, fade, mix, type AgentState, type Box, type Brush, type Point, type Scene } from "@atogaki/stage";
-import { shadow, stockOf } from "./paper.js";
+import { shadow, stockOf, traceLines } from "./paper.js";
 
 /** The tools of the composing room, drawn as they lie on the table: pencils, rollers, rulers, and type. */
 
@@ -109,4 +109,65 @@ export function sort(g: Brush, scene: Scene, box: Box, high = 5): void {
   g.fillStyle = dark;
   g.fillRect(box.x, box.y + box.h - edge, box.w, edge);
   g.fillRect(box.x + box.w - edge, box.y, edge, box.h);
+}
+
+/** A knife with its edge at `at`, to cut paper with. */
+export function knife(g: Brush, scene: Scene, at: Point, size: number, lean: number): void {
+  const [dark, , bright] = stockOf(scene).steel;
+  const blade = () => {
+    g.beginPath();
+    g.moveTo(0, 0);
+    g.lineTo(size * 1.5, -size * 0.34);
+    g.lineTo(size * 1.9, -size * 0.34);
+    g.lineTo(size * 1.9, size * 0.26);
+    g.lineTo(size * 1.2, size * 0.26);
+    g.closePath();
+    g.fill();
+  };
+  g.save();
+  g.translate(at.x + 7, at.y + 12);
+  g.rotate(lean);
+  g.fillStyle = fade("#000000", 0.2);
+  blade();
+  g.fillRect(size * 1.8, -size * 0.4, size * 4.2, size * 0.72);
+  g.restore();
+  g.save();
+  g.translate(at.x, at.y);
+  g.rotate(lean);
+  g.fillStyle = bright;
+  blade();
+  g.lineWidth = 1.2;
+  g.strokeStyle = dark;
+  g.stroke();
+  barrel(g, scene, { x: size * 1.8, y: -size * 0.4, w: size * 4.2, h: size * 0.72 }, false, mix(stockOf(scene).ink, "#4a4f55", 0.4));
+  g.fillStyle = dark;
+  for (const ring of [2.1, 2.4, 2.7]) g.fillRect(size * ring, -size * 0.4, size * 0.1, size * 0.72);
+  g.restore();
+}
+
+/** A hand roller, seen from above, as wide as `w`. Its handle points down if `way` is 1, and up if it is −1. */
+export function brayer(g: Brush, scene: Scene, at: Point, w: number, thick: number, way: 1 | -1, tone: string): void {
+  const [dark, plain] = stockOf(scene).steel;
+  const body = { x: at.x - w / 2, y: at.y - thick / 2, w, h: thick };
+  const reach = thick * 1.25 * way;
+  const grip = { x: at.x - thick * 0.27, y: way > 0 ? at.y + reach : at.y + reach - thick * 2.1, w: thick * 0.54, h: thick * 2.1 };
+  shadow(g, grip, 14);
+  g.fillStyle = dark;
+  for (const side of [-1, 1]) g.fillRect(at.x + side * (w / 2 + 5) - 2, Math.min(at.y, at.y + reach), 4, Math.abs(reach));
+  g.fillRect(body.x - 7, at.y + reach - 2, w + 14, 4);
+  barrel(g, scene, grip, true, scene.theme.colors.look);
+  shadow(g, body, 13);
+  barrel(g, scene, body, false, tone);
+  g.fillStyle = plain;
+  for (const x of [body.x - 7, body.x + w]) g.fillRect(x, at.y - thick * 0.18, 7, thick * 0.36);
+}
+
+/** One line of type, cast in metal. `key` tells the words on it from those of others. */
+export function slug(g: Brush, scene: Scene, box: Box, key: number, high = 4): void {
+  sort(g, scene, box, high);
+  g.beginPath();
+  // The second line of a text, as the first one has an indent.
+  traceLines(g, box.x + box.h * 0.4, box.y - box.h, box.w - box.h * 0.8, { key, pitch: box.h, from: 1, to: 2, weight: 0.36 });
+  g.fillStyle = stockOf(scene).ink;
+  g.fill();
 }

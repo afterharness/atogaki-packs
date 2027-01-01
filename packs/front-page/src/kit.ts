@@ -1,6 +1,6 @@
 import { besideFile, clamp, diff, fade, measure, panel, part, shortName, tag, terminal, write, type Box, type Brush, type FileState, type Point, type Scene, type Shot } from "@atogaki/stage";
 import { setHeadline, writeWord } from "./headline.js";
-import { Page } from "./page.js";
+import { BROAD, Page, PROOF_GAP } from "./page.js";
 import { diamond, doubleRule, rule, shadow, stockOf } from "./paper.js";
 import { setting, type Setting } from "./story.js";
 
@@ -144,6 +144,15 @@ export function notice(g: Brush, scene: Scene, text: string, k: number, alpha: n
 }
 
 /**
+ * Where the slip of an edit begins. Next to a very wide article there is no
+ * room, so it goes on the left, as the lines that are written are at its end.
+ */
+function slipX({ frame, course, board }: Scene, file: FileState, x: number, w: number): number {
+  const isBroad = !board && frame.width > frame.height && course instanceof Page && file.place.w > course.sheet.page.w * BROAD;
+  return isBroad ? 36 : clamp(x, 36, Math.max(36, frame.width - 36 - w));
+}
+
+/**
  * The code of an edit on a galley proof: a long slip of paper beside its
  * article, as it comes out of the press before the page is made up. Returns
  * its place, or nothing when there is no code to read.
@@ -154,10 +163,10 @@ export function galley(g: Brush, { visits, data, p, out, scene }: Shot<"edit">):
   if (!file || scene.abstract || data.lines.length === 0) return null;
   const title = summary({ ...data, path: file.path });
   const size = panel(scene, data.lines, { title });
-  const at = besideFile(scene, file, size, 70);
+  const at = besideFile(scene, file, size, PROOF_GAP);
   const { frame } = scene;
   // The same place as the panel gets, so that the slip is right under it.
-  const box = { x: clamp(at.x, 36, Math.max(36, frame.width - 36 - size.w)), y: clamp(at.y, Math.max(36, scene.inset), Math.max(36, scene.inset, frame.height - 36 - size.h)), w: size.w, h: size.h };
+  const box = { x: slipX(scene, file, at.x, size.w), y: clamp(at.y, Math.max(36, scene.inset), Math.max(36, scene.inset, frame.height - 36 - size.h)), w: size.w, h: size.h };
   g.save();
   g.globalAlpha *= show * (1 - out);
   g.translate(0, (1 - show) * 26);
