@@ -9,7 +9,7 @@ export const ASKED = 0.82;
 export const VERDICT = 0.45;
 
 /** Seconds that the bars take to line up, and to close. */
-const [LINING, CLOSING] = [0.6, 0.4];
+const [LINING, CLOSING] = [0.5, 0.35];
 
 /** How far a bar turns when it clicks on by one notch. */
 const NOTCH = TURN / 40;
@@ -62,6 +62,9 @@ interface Turn {
 
 /** Whether a step has code to read, which the vault has to make room for. In abstract mode there is none. */
 const hasCode = (step: CoursePlan["steps"][number]["step"]): boolean => step.action === "edit" && step.data.lines.length > 0 && !step.data.path.includes("█");
+
+/** Where the code begins in a square frame, below the vault and whatever is at the top. */
+export const boardTop = (inset: number): number => Math.max(566, inset + 330);
 
 const center: Dial = { x: 0, y: 0, zoom: 1 };
 
@@ -171,14 +174,16 @@ export class Vault implements Course {
 
   /** The shortest way along the lanes, and through the cuts of the rings between them. */
   private route(from: Stand, to: Stand): Way {
-    const { cuts, rings } = this.floor;
+    const { cuts, rings, lanes } = this.floor;
     const step = Math.sign(to.lane - from.lane);
+    // Beyond the lanes there is only the rim, which everybody goes around at a distance of their own.
+    const [start, last] = [from, to].map((stand) => (stand.lane === lanes.length ? stand.r : (lanes[stand.lane] as number))) as [number, number];
     let ways: { cost: number; turns: number[]; a: number }[] = [{ cost: 0, turns: [], a: from.a }];
     for (let lane = from.lane; lane !== to.lane; lane += step) {
       const ring = step > 0 ? lane : lane - 1;
       // The scale around the vault can be crossed anywhere.
       const doors = ring < rings.length ? (cuts[ring] as number[]) : [step > 0 ? to.a : from.a];
-      const r = this.lanes[lane] as number;
+      const r = lane === from.lane ? start : (this.lanes[lane] as number);
       ways = doors.map((door) =>
         ways.reduce<(typeof ways)[number]>((best, way) => {
           const turn = turnTo(way.a, door);
@@ -187,7 +192,6 @@ export class Vault implements Course {
         }, { cost: Infinity, turns: [], a: door }),
       );
     }
-    const last = this.lanes[to.lane] as number;
     const best = ways.reduce((a, b) => (a.cost + Math.abs(turnTo(a.a, to.a)) * last <= b.cost + Math.abs(turnTo(b.a, to.a)) * last ? a : b));
     const way: Way = [{ r: from.r, a: from.a }];
     let [a, lane] = [from.a, from.lane];
@@ -197,7 +201,7 @@ export class Vault implements Course {
       if (Math.abs(here.a - next) > 0.0001) way.push({ r, a: next });
     };
     for (const turn of best.turns) {
-      go(this.lanes[lane] as number, (a += turn));
+      go(lane === from.lane ? start : (this.lanes[lane] as number), (a += turn));
       lane += step;
     }
     go(last, a + turnTo(a, to.a));
@@ -376,8 +380,10 @@ export class Vault implements Course {
       const point = spot(center, plate.r, plate.a);
       const code = hasCode(edit);
       const lean = { x: point.x * 0.1, y: point.y * 0.1 };
-      if (code && wide) return edit.spotlight ? show(point, { x: 560, y: inset + room * 0.48 }, 1.5) : show(lean, { x: 648, y: inset + room * 0.47 }, whole);
-      if (code) return edit.spotlight ? show(point, { x: width / 2, y: inset + 300 }, 1.2) : show(lean, { x: width / 2, y: inset > 0 ? inset + 162 : 288 }, inset > 0 ? 0.5 : 0.82);
+      if (code && wide) return edit.spotlight ? show(point, { x: 560, y: inset + room * 0.48 }, 1.5) : show({ x: 0, y: lean.y }, { x: 668, y: inset + room * 0.47 }, whole);
+      // In a square frame the code is below, and the vault has what is left above it.
+      const above = boardTop(inset) - inset;
+      if (code) return edit.spotlight ? show(point, { x: width / 2, y: inset + above * 0.53 }, Math.min(1.2, above / 440)) : show({ x: lean.x, y: 0 }, { x: width / 2, y: inset + above / 2 }, (above - 30) / (2 * size + 20));
       return show({ x: point.x * 0.7, y: point.y * 0.7 }, { x: width / 2, y: inset + room * 0.46 }, (edit.spotlight ? 1.55 : whole * 1.28) * (wide ? 1 : 0.88));
     }
     if (plate) {
@@ -385,7 +391,7 @@ export class Vault implements Course {
       return show({ x: point.x * (wide ? 0.3 : 0.12), y: point.y * 0.22 }, { x: width / 2, y: inset + room * 0.47 }, whole * (wide ? 1.16 : 1.05));
     }
     // Commands are written below the vault, and at the end its numbers.
-    const low = active.some(({ step }) => ["run", "search", "commit", "end"].includes(step.action)) ? (wide ? 74 : 60) : 30;
+    const low = active.some(({ step }) => ["run", "search", "commit", "end"].includes(step.action)) ? (wide ? 74 : 60) : active.some(({ step }) => step.action === "web") ? -26 : 30;
     return show(middle, { x: width / 2, y: inset + room / 2 - low * (inset > 0 ? 0.6 : 1) }, whole);
   }
 
