@@ -15,7 +15,7 @@
 ## Checklist
 
 - [ ] `atogaki pack test packs/<name>` ends with 0 errors
-- [ ] I looked at the pictures in 16:9 and 1:1, and what happens in each step can be recognized
+- [ ] I looked at the pictures in 16:9, 1:1, and 9:16, and what happens in each step can be recognized
 - [ ] I listened to a render, if the pack has sounds
 - [ ] `version` in `package.json` is higher than the published one, if this is an update
 - [ ] The pack has a `LICENSE` file, and I may publish everything in it under that license
