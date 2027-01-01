@@ -56,6 +56,8 @@ export interface Stack extends Box {
   gap: number;
   /** Files that start a new section in the middle of the stack, and so have a label above them. */
   openers: Set<string>;
+  /** Height of such a label. There is less room for it when a column has many. */
+  label: number;
 }
 
 /** A folder of the repo, as a section of the paper. */
@@ -156,6 +158,11 @@ function cuts(length: number, most: number): number[][] {
   return all;
 }
 
+/** A stack of files in a box. */
+const stackIn = (box: Box, span: number, files: FileInfo[], gap: number, openers: Set<string>): Stack => ({
+  ...box, span, files, gap, openers, label: Math.min(LABEL, (0.36 * box.h) / files.length),
+});
+
 /**
  * Lays out one unit. An article that stands out runs across the top of its
  * section, as a lead story does, and the others share the columns below it.
@@ -164,14 +171,14 @@ function fill(files: FileInfo[], box: Box, span: number, column: number, gap: nu
   const sorted = [...files].sort((a, b) => weigh(b) - weigh(a));
   const at = (index: number) => box.x + index * (column + GUTTER);
   const wide = (count: number) => count * column + (count - 1) * GUTTER;
-  if (span === 1 || files.length === 1) return [{ ...box, span, files: openers.size > 0 ? files : sorted, gap, openers }];
+  if (span === 1 || files.length === 1) return [stackIn(box, span, openers.size > 0 ? files : sorted, gap, openers)];
   if (files.length <= span) {
     const spans = share(sorted.map(weigh), span, sorted.map(() => span));
     let from = 0;
     return sorted.map((file, index): Stack => {
       const own = spans[index] as number;
       from += own;
-      return { x: at(from - own), y: box.y, w: wide(own), h: box.h, span: own, files: [file], gap, openers };
+      return stackIn({ x: at(from - own), y: box.y, w: wide(own), h: box.h }, own, [file], gap, openers);
     });
   }
   const [lead, ...rest] = sorted as [FileInfo, ...FileInfo[]];
@@ -179,7 +186,7 @@ function fill(files: FileInfo[], box: Box, span: number, column: number, gap: nu
   if (rest.length >= span && span <= 3 && !lead.idle && box.h * part > LEAST * 2) {
     const h = Math.min(box.h * 0.56, Math.max(box.h * part, LEAST * 2.4));
     const below = { ...box, y: box.y + h + gap, h: box.h - h - gap };
-    return [{ ...box, h, span, files: [lead], gap, openers }, ...fill(rest, below, span, column, gap, openers, weigh)];
+    return [stackIn({ ...box, h }, span, [lead], gap, openers), ...fill(rest, below, span, column, gap, openers, weigh)];
   }
   const loads = Array.from({ length: span }, () => ({ files: [] as FileInfo[], weight: 0 }));
   for (const file of sorted) {
@@ -187,7 +194,7 @@ function fill(files: FileInfo[], box: Box, span: number, column: number, gap: nu
     load.files.push(file);
     load.weight += weigh(file) + 4;
   }
-  return loads.map((load, index): Stack => ({ x: at(index), y: box.y, w: column, h: box.h, span: 1, files: load.files, gap, openers }));
+  return loads.map((load, index) => stackIn({ x: at(index), y: box.y, w: column, h: box.h }, 1, load.files, gap, openers));
 }
 
 /**
@@ -270,7 +277,7 @@ export function divide(stack: Stack, open: (file: FileInfo) => number, work: Wor
   const given = stack.files.map(open);
   const isBare = given.every((value) => value <= 0);
   const here = isBare ? given.map(() => 1) : given;
-  const above = stack.files.map((file, index) => (stack.openers.has(file.path) ? LABEL * (here[index] as number) : 0));
+  const above = stack.files.map((file, index) => (stack.openers.has(file.path) ? stack.label * (here[index] as number) : 0));
   // The rule above an article goes with both of its neighbors, so that the first one of a stack never makes the others jump.
   const gaps = here.map((value, index) => stack.gap * value * Math.max(0, ...here.slice(0, index)));
   const room = stack.h - sum(above, (item) => item) - sum(gaps, (item) => item);

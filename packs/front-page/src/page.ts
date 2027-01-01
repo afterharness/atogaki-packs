@@ -119,7 +119,7 @@ export class Page implements Course {
     this.helpers = steps.flatMap(({ step }) => (step.action === "spawn" ? step.data.agents.map(({ id }) => id) : []));
     this.errands = this.findErrands();
     this.view = chase((t) => this.aim(Math.min(duration - 0.01, t + 0.12)), duration + 1, 6.2);
-    for (const id of ["main", ...this.helpers]) this.ways.set(id, chase((t) => ({ ...this.goal(id, t), zoom: 1 }), duration + 1, 15));
+    for (const id of ["main", ...this.helpers]) this.ways.set(id, chase((t) => ({ ...this.goal(id, t), zoom: 1 }), duration + 1, 11));
   }
 
   /** What was done to a file, compared to the one with the most work. */
@@ -149,6 +149,11 @@ export class Page implements Course {
   /** How many columns an article is wide. */
   spanOf(file: FileInfo): number {
     return this.stackOf.get(file.path)?.span ?? 1;
+  }
+
+  /** Height of the label above an article that begins a section within a column. */
+  labelAbove(file: FileInfo): number {
+    return this.stackOf.get(file.path)?.label ?? 0;
   }
 
   /** Which of the wide articles this is. Each has another picture than its neighbors. */

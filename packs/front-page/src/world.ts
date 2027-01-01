@@ -1,4 +1,4 @@
-import { clamp, crewStrip, easeOut, fade, measure, mix, stripRoom, write, type Box, type Brush, type Crew, type FileState, type Scene, type World } from "@atogaki/stage";
+import { clamp, crewStrip, easeOut, fade, measure, mix, stripRoom, write, type Box, type Brush, type Crew, type Scene, type World } from "@atogaki/stage";
 import { GUTTER, LABEL, type Section } from "./grid.js";
 import { folio, headline } from "./headline.js";
 import { Page } from "./page.js";
@@ -39,9 +39,11 @@ function scales(g: Brush, scene: Scene, { x, y, w, h }: Box): void {
 /** The label of a section: a block in the color of its folder, its name, and a line over all of its columns. */
 function label(g: Brush, scene: Scene, page: Page, { name, group, box, above, files }: Section, stock: Stock): void {
   const { theme, t } = scene;
-  const first = above ? page.place(files[0] as FileState, t) : undefined;
+  const first = files[0];
   const { x, w } = box;
-  const y = first ? first.y - LABEL : box.y;
+  // A section that shares a column with others moves along with its first article.
+  const high = above && first ? page.labelAbove(first) : LABEL;
+  const y = above && first ? page.place(first, t).y - high : box.y;
   const here = Math.max(...files.map((file) => page.opened(file, t))) * page.laid(t);
   const reach = easeOut(here);
   const known = Math.max(0, ...files.map((file) => scene.file(file.path)?.seen ?? 0));
@@ -56,7 +58,7 @@ function label(g: Brush, scene: Scene, page: Page, { name, group, box, above, fi
   // The block grows out of the line as the section comes into use.
   g.fillStyle = mix(stock.pencil, own, 0.25 + 0.75 * known);
   g.fillRect(x, y + 3.4, wide * reach, 2 + 2.6 * known);
-  if (text) write(g, scene, text, x, y + 18, { ...style, size: Math.min(15, (15 * w) / Math.max(w, measure(g, scene, text, style))), alpha: here });
+  if (text) write(g, scene, text, x, y + Math.min(18, high * 0.68), { ...style, size: Math.min(15, high * 0.62, (15 * w) / Math.max(w, measure(g, scene, text, style))), alpha: here });
 }
 
 /** The page without its articles: paper, ornaments, headline, and the rules between sections. */
