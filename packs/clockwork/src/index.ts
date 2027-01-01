@@ -1,4 +1,5 @@
 import { definePack } from "@atogaki/stage";
+import * as opening from "./opening.js";
 import { world } from "./world.js";
 
 /** Clockwork: a session as the work on a watch, whose wheels are the files. */
@@ -6,5 +7,7 @@ export default definePack({
   id: "clockwork",
   name: "Clockwork",
   world,
-  animations: [],
+  animations: [
+    opening.caseback, opening.graverPlate, opening.rosette,
+  ],
 });
