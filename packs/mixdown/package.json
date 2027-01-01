@@ -11,7 +11,10 @@
     "entry": "src/index.ts",
     "theme": "theme.json",
     "animations": {
-      "run": ["overload", "spill", "playback", "in-phase", "metronome"]
+      "run": ["overload", "spill", "playback", "in-phase", "metronome"],
+      "web": ["patch", "tuner"],
+      "commit": ["bounce", "cassette"],
+      "spawn": ["arm", "patchbay"]
     }
   }
 }
