@@ -13,7 +13,8 @@
     "animations": {
       "prompt": ["telegram", "typescript", "cipher"],
       "read": ["loupe", "hand", "annotate"],
-      "search": ["torch", "leads"]
+      "search": ["torch", "leads"],
+      "edit": ["strikes", "paste", "proof", "overlay", "tight"]
     }
   }
 }
