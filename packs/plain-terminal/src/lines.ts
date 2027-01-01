@@ -51,18 +51,23 @@ export const tally = defineAnimation<"search">({
   draw(g, shot) {
     const { data, p, out, scene } = shot;
     const many = data.hits ?? data.paths.length;
-    const { end, right, y, size, script } = lineOf(g, shot, data.query, TIMES.typed.search[1], "/", many > 0 && p > TIMES.answer.search ? { lines: [{ text: count(many), color: scene.theme.colors.look }] } : {});
-    const left = end + size * CHAR * 2;
-    const room = script ? right - size * CHAR * (count(many).length + 1.5) - left : 0;
-    const most = Math.min(many, Math.floor(room / (size * 1.68)) * 5);
+    const number = count(many);
+    // In other worlds the marks go next to the number, on the line below. Spaces keep the panel wide enough for them.
+    const few = Math.min(many, 25);
+    const line = lineOf(g, shot, data.query, TIMES.typed.search[1], "/", many > 0 && p > TIMES.answer.search ? { lines: [{ text: number.padEnd(number.length + 2 + Math.ceil((few / 5) * 3)), color: scene.theme.colors.look }] } : {});
+    const { script, size } = line;
+    const left = script ? line.end + size * CHAR * 2 : line.left - 38 + (number.length + 1) * 26 * CHAR;
+    const y = script ? line.y : line.y + 55;
+    const room = line.right - size * CHAR * (number.length + 1.5) - left;
+    const most = script ? Math.min(many, Math.floor(room / (size * 1.68)) * 5) : few;
     const { text } = shades(scene);
     const k = part(p, TIMES.answer.search - 0.04, 0.76);
     if (most <= 0 || k <= 0) return;
     const wide = Math.ceil(most / 5) * size * 1.68;
     g.globalAlpha *= 1 - out;
     g.fillStyle = groundOf(scene);
-    g.fillRect(left - size * 0.5, y - size * 0.4, (wide + size * 0.2) * Math.min(1, k * 1.3), size * 0.8);
-    tallies(g, { x: left, y }, size, most, k * most, text);
+    if (script) g.fillRect(left - size * 0.5, y - size * 0.4, (wide + size * 0.2) * Math.min(1, k * 1.3), size * 0.8);
+    tallies(g, { x: left, y }, script ? size : 26, most, k * most, text);
   },
 });
 
@@ -73,7 +78,7 @@ export const roundtrip = defineAnimation<"web">({
   draw(g, shot) {
     const { data, p, out, scene, theme, frame } = shot;
     const status = data.status === null ? "" : String(data.status);
-    const { end, right, y, size } = lineOf(g, shot, `${data.method} ${data.host}`, TIMES.typed.web[1], "→", p > TIMES.answer.web && status ? { lines: [{ text: status, color: theme.colors.look }] } : {});
+    const { end, right, y, size } = lineOf(g, shot, `${data.method} ${data.host}`, TIMES.typed.web[1], ">", p > TIMES.answer.web && status ? { lines: [{ text: status, color: theme.colors.look }] } : {});
     const start = end + size * CHAR;
     const away = frame.width + size * 7;
     const going = easeInOut(part(p, TIMES.typed.web[1], 0.44));
@@ -124,13 +129,13 @@ export const signed = defineAnimation<"run">({
     const lines = data.output.map((text) => ({ text, color: good }));
     const line = lineOf(g, shot, data.command, TIMES.typed.run[1], "$", known ? { mark: good, lines } : {});
     const { y, size, row, script, block } = line;
-    // In the line of a job there is no answer at the edge, so it comes right after what the job says.
-    const right = script && !block ? line.end + size * CHAR * 5 : line.right;
+    // In the line of a job there is no answer at the edge, so it comes right after what the job says. In other worlds it is next to the panel.
+    const right = block ? line.right : script ? line.end + size * CHAR * 5 : line.right + size * 2.2;
     const check = ["test", "build", "lint"].includes(data.class);
     const k = easeInOut(part(p, TIMES.answer.run - 0.03, 0.62));
     if (k <= 0) return;
     const small = easeInOut(part(p, 0.74, 0.96));
-    const most = script && !block ? 1.4 : check ? 3.4 : 1.9;
+    const most = block ? (check ? 3.4 : 1.9) : script ? 1.4 : 2.4;
     const grown = most + (1 - most) * small;
     const at = { x: right - size * 0.34 * grown, y: y - size * 0.3 * (grown - 1) };
     g.globalAlpha *= 1 - out;

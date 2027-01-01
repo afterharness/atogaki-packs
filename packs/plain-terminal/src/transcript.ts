@@ -537,7 +537,7 @@ export class Transcript implements Course {
   /** The cursor of an agent, with its jumps evened out into quick glides. */
   cursor(id: string, t: number): Caret {
     const sum = { x: 0, y: 0, size: 0 };
-    const steps = 8;
+    const steps = 16;
     for (let step = 0; step <= steps; step++) {
       const weight = (1 - Math.cos(((step + 1) / (steps + 2)) * Math.PI * 2)) / (steps + 2);
       const { x, y, size } = this.caret(id, Math.max(0, t + ((step / steps) * 2 - 1) * GLIDE));
