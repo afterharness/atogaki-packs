@@ -103,7 +103,7 @@ export const garland = defineAnimation<"read">({
     let before: Point | undefined;
     for (const [nth, { file, p: own }] of there(visits).entries()) {
       const to = { x: crestOf(file).x, y: crestOf(file).y - 12 };
-      const from = before ?? { x: to.x + (to.x > frame.width / 2 ? -1 : 1) * 130, y: scene.inset > 0 ? scene.inset + 6 : -30 };
+      const from = before ?? { x: to.x + (to.x > frame.width / 2 ? -1 : 1) * 130, y: scene.crew ? scene.inset + 6 : -30 };
       const k = easeInOut(part(own, 0, 0.7));
       const long = Math.hypot(to.x - from.x, to.y - from.y);
       const sag = before ? Math.min(120, 24 + long * 0.2) : 24;

@@ -1,4 +1,4 @@
-import { clamp, contrast, easeOut, fade, measure, mix, part, shortName, tag, terminal, typeOnly, write, type Box, type Brush, type FileState, type Point, type Scene, type Shot } from "@atogaki/stage";
+import { clamp, contrast, easeOut, fade, measure, mix, part, safeArea, safeBottom, shortName, tag, terminal, typeOnly, write, type Box, type Brush, type FileState, type Point, type Scene, type Shot } from "@atogaki/stage";
 import { ripple } from "./rain.js";
 import { COLUMN, ink, scatter, standing, type Sign } from "./signs.js";
 
@@ -136,6 +136,9 @@ const signed = (added: number, removed: number): string => [...(added ? [`+${add
 /** A file and how much it changes. */
 export const summary = (path: string, { added, removed }: { added: number; removed: number }): string => `${shortName(path)}  ${signed(added, removed)}`;
 
+/** Where what falls comes into sight: at the top of the frame, or below the overview of a team. */
+export const skyOf = ({ crew, inset }: Scene): number => (crew ? inset : 0);
+
 /** The command of a step, with what it said once it is done. */
 export function command(g: Brush, { data, p, out, scene, theme }: Pick<Shot<"run">, "data" | "p" | "out" | "scene" | "theme">): void {
   const color = data.ok ? theme.colors.good : theme.colors.bad;
@@ -155,7 +158,7 @@ export function asked(g: Brush, { data, p, out, scene, theme }: Pick<Shot<"searc
   const text = data.hits.toLocaleString("en-US");
   const wide = 62 + text.length * 19;
   // It sits on the upper edge, as there may be no room next to it.
-  const at = { x: Math.min(box.x + box.w, scene.frame.width - 36) - wide, y: box.y - 62 };
+  const at = { x: Math.min(box.x + box.w, safeArea(scene.frame).x + safeArea(scene.frame).w) - wide, y: box.y - 62 };
   g.save();
   g.globalAlpha *= show;
   g.fillStyle = panel;
@@ -182,7 +185,7 @@ export function totals(g: Brush, { data, p, scene, theme, frame }: Pick<Shot<"en
   const [size, gap] = [32, 26];
   const letter = size * 0.602;
   const wide = 34 + pieces.reduce((sum, { text }) => sum + text.length * letter + gap, -gap) + 44;
-  const [x, y, high] = [(frame.width - wide) / 2, frame.height - 102, 56];
+  const [x, y, high] = [(frame.width - wide) / 2, safeBottom(frame, 46) - 56, 56];
   g.save();
   g.globalAlpha *= show;
   g.fillStyle = panel;

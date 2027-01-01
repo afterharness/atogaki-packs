@@ -55,9 +55,9 @@ const oldTop = (file: FileState): number => (file.fresh > 0.5 ? stacked(Math.max
 function risen(scene: Scene, file: FileState): number {
   const weather = scene.course;
   if (!(weather instanceof Weather)) return file.born;
-  const { width, height } = scene.frame;
+  const { width, height, safe } = scene.frame;
   const { hush, code } = weather.at(scene.t);
-  const under = width > height ? 0 : code * part(file.view.y + file.view.h, height * 0.5, height * 0.68);
+  const under = width > height ? 0 : code * part(file.view.y + file.view.h, safe.y + safe.h * 0.5, safe.y + safe.h * 0.68);
   const back = hush * (0.45 + 0.85 * under) * (1 - file.heat * (1 - under));
   return file.born * weather.risen(file, scene.t) * (1 - clamp(back));
 }

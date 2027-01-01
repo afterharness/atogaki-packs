@@ -1,4 +1,4 @@
-import { arc, clamp, defineAnimation, easeInOut, easeOut, fade, mix, part, pulse, rounded, tag, terminal, type Brush, type FileState, type Point, type Scene } from "@atogaki/stage";
+import { arc, clamp, defineAnimation, easeInOut, easeOut, fade, mix, part, pulse, rounded, safeBottom, tag, terminal, type Brush, type FileState, type Point, type Scene } from "@atogaki/stage";
 import { bead, changed, crestOf, footOf, lit, splash, streak, totals } from "./kit.js";
 import { FLAT, gleam, horizonOf, ripple } from "./rain.js";
 import { COLUMN, ink, scatter, standing, type Sign } from "./signs.js";
@@ -68,7 +68,7 @@ export const farLightning = defineAnimation<"web">({
     const drop = easeInOut(part(p, 0.46, 0.74));
     if (drop > 0) {
       const size = 27;
-      const top = scene.inset > 0 ? scene.inset + 10 : -10;
+      const top = scene.crew ? scene.inset + 10 : -10;
       const goal = agent.y - 22;
       const head = top + (goal - top) * drop;
       // In the end it runs into the agent, from the top down.
@@ -266,7 +266,7 @@ export const stillWater = defineAnimation<"end">({
     const color = data.ok ? good : bad;
     const files = changed(scene);
     const fall = part(p, 0.05, 0.2);
-    const at = { x: frame.width / 2, y: Math.min(frame.height - 250, Math.max(horizonOf(scene) + 90, frame.height * 0.66)) };
+    const at = { x: frame.width / 2, y: Math.min(safeBottom(frame, 0) - 250, Math.max(horizonOf(scene) + 90, frame.height * 0.66)) };
     if (fall < 1) {
       streak(g, { x: at.x, y: (at.y + 40) * fall ** 1.6 - 60 }, { long: 9, size: 24, key: 7, color: mix(color, shine, 0.4), alpha: part(p, 0.03, 0.07) });
       bead(g, { x: at.x, y: (at.y + 40) * fall ** 1.6 - 40 }, 9, shine);
