@@ -14,7 +14,8 @@
       "prompt": ["telegram", "typescript", "cipher"],
       "read": ["loupe", "hand", "annotate"],
       "search": ["torch", "leads"],
-      "edit": ["strikes", "paste", "proof", "overlay", "tight", "halves", "grille", "developed"]
+      "edit": ["strikes", "paste", "proof", "overlay", "tight", "halves", "grille", "developed"],
+      "run": ["stamped", "cleared", "punched", "lamp-out", "accused"]
     }
   }
 }

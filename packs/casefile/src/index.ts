@@ -1,4 +1,5 @@
 import { definePack } from "@atogaki/stage";
+import * as checks from "./checks.js";
 import * as ciphers from "./ciphers.js";
 import * as drafts from "./drafts.js";
 import * as leads from "./leads.js";
@@ -16,5 +17,6 @@ export default definePack({
     leads.torch, leads.leads,
     drafts.strikes, drafts.paste, drafts.proof, drafts.overlay, drafts.tight,
     ciphers.halves, ciphers.grille, ciphers.developed,
+    checks.stamped, checks.cleared, checks.punched, checks.lampOut, checks.accused,
   ],
 });
