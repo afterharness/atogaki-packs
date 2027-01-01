@@ -12,9 +12,8 @@ export interface Desk {
   names: number;
   /** Where the playhead comes to rest. From then on the tape moves past it. */
   rest: number;
-  /** Lower edge of the tracks, without and with code in the lower half of a square frame. */
+  /** Lower edge of the tracks. */
   floor: number;
-  raised: number;
   /** Upper edge of the deck. */
   deck: number;
   /** The window in the deck that shows the whole song, and every command. */
@@ -38,19 +37,22 @@ export function deskOf({ width, height }: Frame): Desk {
   const dial = (x: number): Box => ({ x, y: deck + 22, w: 148, h: 106 });
   return {
     wide, deck,
-    names: wide ? 300 : 236,
+    names: wide ? 300 : 256,
     rest: wide ? 1020 : 850,
     floor: deck - 22,
-    raised: 488,
-    display: wide ? { x: 330, y: deck + 20, w: 1220, h: 110 } : { x: 236, y: deck + 20, w: 652, h: 110 },
-    reels: wide ? [{ x: 92, y: middle, r: 56 }, { x: 234, y: middle, r: 56 }] : [{ x: 66, y: middle, r: 44 }, { x: 170, y: middle, r: 44 }],
+    display: wide ? { x: 330, y: deck + 20, w: 1220, h: 110 } : { x: 256, y: deck + 20, w: 632, h: 110 },
+    reels: wide ? [{ x: 92, y: middle, r: 56 }, { x: 234, y: middle, r: 56 }] : [{ x: 70, y: middle, r: 45 }, { x: 178, y: middle, r: 45 }],
     dials: wide ? [dial(1580), dial(1744)] : [dial(908)],
   };
 }
 
+/** Lower edge of the tracks while there is code in the lower half of a square frame. Below the overview of a large team they keep some height. */
+export const raisedOf = (inset: number): number => Math.max(488, inset + HEADROOM + 216);
+
 /** The part of the frame for code: the tape that is still empty, or the lower half of a square frame. */
 export function boardOf(frame: Frame, inset: number): Box {
-  const { wide, rest, floor, raised } = deskOf(frame);
+  const { wide, rest, floor } = deskOf(frame);
+  const raised = raisedOf(inset);
   if (!wide) return { x: 36, y: raised + 22, w: frame.width - 72, h: floor - raised - 22 };
   const y = inset + HEADROOM;
   return { x: rest + 66, y, w: frame.width - 36 - rest - 66, h: floor - y };

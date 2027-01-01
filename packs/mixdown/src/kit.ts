@@ -1,4 +1,5 @@
 import { besideFile, clamp, diff, easeBack, easeInOut, easeOut, fade, measure, mix, panel, part, shortName, tag, write, type AgentState, type Box, type Brush, type FileState, type Point, type Scene, type Shot } from "@atogaki/stage";
+import { boardOf } from "./desk.js";
 import { disc, line, paint, plate } from "./hardware.js";
 import { Song } from "./song.js";
 
@@ -52,15 +53,24 @@ export function shared({ scene, age, seconds }: Moment): boolean {
 /** Where the playhead was when a step began, for what must not change its mind halfway. */
 const began = ({ scene, age }: Moment, head: number): number => songOf(scene)?.headX(Math.max(0, scene.t - age)) ?? head;
 
+/** Whether the lower half of a square frame stays free for the whole of a step, as it does between two edits. */
+export function below(shot: Moment): boolean {
+  const song = songOf(shot.scene);
+  const from = shot.scene.t - shot.age;
+  return song !== undefined && !shared(shot) && [0.02, shot.seconds / 2, shot.seconds].every((after) => song.raised(from + after) > 0.9);
+}
+
 /**
  * The room for a picture: the tape that is still empty, next to the playhead.
  * While somebody else's code is there, it is the tape on the other side. A
- * square frame has hardly any that is empty, so there it is most of the tape.
+ * square frame has hardly any that is empty, so there it is the lower half if
+ * that is free, and most of the tape if it is not.
  */
 export function ahead(shot: Moment): Box {
   const { scene } = shot;
   const tape = tapeOf(scene);
   const song = songOf(scene);
+  if (below(shot)) return boardOf(scene.frame, scene.inset);
   if (!song?.desk.wide) return { x: tape.x + 24, y: tape.y, w: tape.w - 48, h: tape.h };
   const from = song.desk.rest + 66;
   const before = began(shot, 0) - 60 - tape.x - 20;
@@ -224,10 +234,11 @@ export function bench(g: Brush, shot: Shot<"edit">, tallest: number, most = 32):
   const size = hasCode ? panel(within, data.lines, style) : { w: Math.min(board.w, wide ? 760 : board.w), h: 0 };
   const w = pictured && !hasCode ? size.w : Math.max(size.w, least);
   const tall = hasCode ? high : Math.min(board.h - 60, wide ? 400 : 300);
-  const all = hasCode ? size.h + (pictured ? high + gap : 0) : tall;
+  // Without code, the name of the file goes below the picture.
+  const all = hasCode ? size.h + (pictured ? high + gap : 0) : tall + 58;
   // Goes by where the track will have come to, so that nothing moves while the code is read.
   const settled = song ? song.lane(file.path, scene.t - age + Math.min(0.5, shot.seconds * 0.4)) : file.view;
-  const y = wide ? clamp(settled.y + settled.h / 2 - Math.min(all * 0.5, high), board.y, Math.max(board.y, board.y + board.h - all)) : board.y + Math.max(0, board.h - all) * 0.3;
+  const y = wide ? clamp(settled.y + settled.h / 2 - Math.min(tall * 0.5, high), board.y, Math.max(board.y, board.y + board.h - all)) : board.y + Math.max(0, board.h - all) * 0.3;
   const x = song || !wide ? (wide ? board.x : board.x + (board.w - w) / 2) : besideFile({ ...scene, inset: scene.inset }, file, { w, h: all }).x;
   const picture = pictured ? { x, y, w, h: tall } : null;
   if (song) {
@@ -239,7 +250,7 @@ export function bench(g: Brush, shot: Shot<"edit">, tallest: number, most = 32):
       disc(g, end, 5 * reach, fade(own, show));
     };
     if (wide) {
-      const level = clamp(from.y, y + 16, y + all - 16);
+      const level = clamp(from.y, y + 16, y + (hasCode ? all : tall) - 16);
       const end = { x: from.x + 24 + (x - from.x - 24) * reach, y: from.y + (level - from.y) * reach };
       cable([{ x: from.x + 24, y: from.y }, { x: x - 30, y: from.y }, { x: x - 30, y: level }].filter((point) => point.x <= end.x + 0.1).concat(end), end);
     } else {
@@ -249,8 +260,12 @@ export function bench(g: Brush, shot: Shot<"edit">, tallest: number, most = 32):
       if (y > bottom) cable([{ x: from.x, y: bottom }, { x: from.x, y: Math.min(bend, end.y) }, ...(end.y > bend ? [{ x: end.x, y: bend }, end] : [])], end.y > bend ? end : { x: from.x, y: end.y });
     }
   }
-  if (hasCode) diff(g, within, data.lines, { x: x + (w - size.w) * (wide ? 0 : 0.5), y: y + (pictured ? high + gap : 0) }, typed, { ...style, alpha: show });
-  else if (picture) label(g, scene, plain, { x: x + w / 2, y: y + tall + 12 }, show * part(p, 0.05, 0.15), { anchor: "top", size: 26 });
+  if (hasCode) {
+    const at = { x: x + (w - size.w) * (wide ? 0 : 0.5), y: y + (pictured ? high + gap : 0) };
+    // In a square frame the panel lets through what is behind it, which would be in the way of reading.
+    plate(g, { ...at, w: size.w, h: size.h }, 10, fade(theme.colors.panel, 0.9 * show));
+    diff(g, within, data.lines, at, typed, { ...style, alpha: show });
+  } else if (picture) label(g, scene, plain, { x: x + w / 2, y: y + tall + 12 }, show * part(p, 0.05, 0.15), { anchor: "top", size: 26 });
   return { picture, show, typed };
 }
 

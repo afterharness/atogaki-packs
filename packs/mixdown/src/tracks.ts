@@ -259,11 +259,13 @@ export function names(g: Brush, scene: Scene, song: Song): void {
     const radius = clamp(h * 0.3, 3, 11);
     const lamp = file.bad > 0.05 ? colors.bad : file.touch === "edit" ? colors.agent : colors.look;
     if (h > 11) knob(g, scene, { x: 30, y: middle }, radius, file.lines, mix(own, column, 0.55 - 0.55 * Math.max(file.seen, file.created ? file.born : 0)), lamp, Math.max(file.heat, file.bad * (0.75 + 0.25 * Math.sin(t * 5))));
-    const size = clamp(h * 0.62, 8, 20 + 4 * part(h, 90, 160));
     if (h > 15) {
-      const room = Math.floor((wide - 50 - 24) / (size * 0.602));
+      const name = shortName(file.path);
+      const room = wide - 50 - 22;
+      // As large as the track allows, as long as all of the name fits.
+      const size = clamp(Math.min(h * 0.44 + 3, room / (name.length * 0.602)), Math.min(h * 0.62, 20), 26);
       const known = Math.max(file.seen, file.created ? 1 : 0);
-      write(g, scene, tail(shortName(file.path), room), 50, middle + 1, { size, weight: file.heat > 0.3 ? 800 : 500, color: mix(mix(metal, colors.mutedOnPanel, 0.45), mix(colors.onPanel, colors.bad, file.bad * 0.6), known), scenery: size < 20, alpha: part(h, 15, 20) });
+      write(g, scene, tail(name, Math.floor(room / (size * 0.602))), 50, middle + 1, { size, weight: file.heat > 0.3 ? 800 : 500, color: mix(mix(metal, colors.mutedOnPanel, 0.45), mix(colors.onPanel, colors.bad, file.bad * 0.6), known), scenery: size < 20, alpha: part(h, 15, 20) });
     }
     ladder(g, { x: wide - 15, y: y + 2, w: 8, h: h - 4 }, song.level(file.path, t) * 1.15, own, fade(metal, 0.28));
   }

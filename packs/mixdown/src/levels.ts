@@ -1,6 +1,6 @@
 import { clamp, defineAnimation, easeInOut, easeOut, fade, mix, part, pulse, rounded, type Box, type Brush, type Point, type Shot } from "@atogaki/stage";
 import { disc, line, paint, plate } from "./hardware.js";
-import { ahead, command, headOf, ownColor, shared, sideOf, songOf, tapeOf } from "./kit.js";
+import { ahead, below, command, headOf, ownColor, shared, sideOf, songOf, tapeOf } from "./kit.js";
 import { VERDICT } from "./song.js";
 import { hash, noise, traceWave } from "./wave.js";
 
@@ -80,7 +80,9 @@ export const spill = defineAnimation<"run">({
     // When the command is over, it is wound up again.
     const k = easeOut(after / Math.max(0.35, seconds * 0.42)) * (1 - easeInOut(out));
     if (k > 0) {
-      const tape = tapeOf(scene);
+      // Down to the deck, also where the tracks have moved up.
+      const { x, y, w } = tapeOf(scene);
+      const tape: Box = { x, y, w, h: (song?.desk.floor ?? frame.height - 160) - y };
       const [from, reach] = [{ x: reel.x + reel.r * 0.6, y: reel.y - reel.r * 0.7 }, wide ? 1500 : 760];
       const settle = easeInOut(part(after, 0.25, 0.9));
       const spot = (at: number): Point => {
@@ -251,12 +253,13 @@ export const metronome = defineAnimation<"run">({
     const { metal, dark } = paint(scene);
     const song = songOf(scene);
     const head = headOf(scene, agent);
-    const tape = tapeOf(scene);
+    const free = below(shot);
     const space = ahead(shot);
+    const tape = free ? space : tapeOf(scene);
     const wide = scene.frame.width > scene.frame.height;
     const size = Math.min(wide ? 1 : 0.9, (tape.h - 30) / 410);
     const side = sideOf(shot, head);
-    const x = wide && song ? space.x + Math.min(300, space.w / 2) : clamp(head.x + side * 230, tape.x + 180, tape.x + tape.w - 180);
+    const x = free ? space.x + space.w / 2 : wide && song ? space.x + Math.min(300, space.w / 2) : clamp(head.x + side * 230, tape.x + 180, tape.x + tape.w - 180);
     const come = easeOut(p / 0.14);
     const foot = { x, y: tape.y + tape.h - 20 + (1 - come) * 60 };
     const done = part(p, VERDICT, VERDICT + 0.08);

@@ -177,7 +177,7 @@ export const pianoRoll = defineAnimation<"prompt">({
     const shown = isOpening(scene) ? 1 : easeOut(p / 0.08);
     curtain(g, scene, alpha * shown);
     const wide = frame.width > frame.height;
-    const area = wide ? { x: 300, y: scene.inset + 130, w: 1320, h: 640 } : { x: 90, y: scene.inset + 110, w: 900, h: 700 };
+    const area = wide ? { x: 190, y: scene.inset + 110, w: 1540, h: 700 } : { x: 90, y: scene.inset + 110, w: 900, h: 700 };
     const high = Math.min(area.h, (frame.height - scene.inset) * 0.66);
     const keys = 16;
     const each = high / keys;

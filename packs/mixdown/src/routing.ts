@@ -339,7 +339,8 @@ export const arm = defineAnimation<"spawn">({
     const count = data.agents.length;
     const each = Math.min(104, tape.h / count);
     const h = Math.min(66, each - 8);
-    const w = wide ? 560 : 440;
+    const w = wide ? 580 : 490;
+    const run = wide ? 126 : 84;
     for (const [index, { id, name }] of data.agents.entries()) {
       const state = scene.agents.find((item) => item.id === id);
       const color = state?.color ?? colors.look;
@@ -358,9 +359,9 @@ export const arm = defineAnimation<"spawn">({
       plate(g, { x, y, w, h }, 11, mix(deck, color, 0.13));
       disc(g, { x: x + 30, y: y + h / 2 }, 11, mix(mix(dark, metal, 0.4), color, lit));
       disc(g, { x: x + 30, y: y + h / 2 }, 5, mix(dark, "#ffffff", lit));
-      const slide = { x: x + w - 150, y: y + h / 2 - 3, w: 126, h: 6 };
+      const slide = { x: x + w - run - 24, y: y + h / 2 - 3, w: run, h: 6 };
       const size = 24;
-      write(g, scene, crop(name, Math.floor((w - 150 - 76) / (size * 0.602))), x + 54, y + h / 2 + 1, { size, weight: 800, color: colors.onPanel, line: index });
+      write(g, scene, crop(name, Math.floor((w - run - 92) / (size * 0.602))), x + 54, y + h / 2 + 1, { size, weight: 800, color: colors.onPanel, line: index });
       plate(g, slide, 3, dark);
       const up = easeBack(part(p, from + 0.2, from + 0.5));
       plate(g, { ...slide, w: slide.w * clamp(up) * 0.86 }, 3, color);

@@ -1,5 +1,5 @@
 import { clamp, easeInOut, easeOut, part, type Box, type Course, type CoursePlan, type FileInfo, type Point, type Stop } from "@atogaki/stage";
-import { deskOf, HEADROOM, type Desk } from "./desk.js";
+import { deskOf, HEADROOM, raisedOf, type Desk } from "./desk.js";
 import { crewSpans, type Span } from "./session.js";
 import { loudness, motifOf, type Motif } from "./wave.js";
 
@@ -88,6 +88,8 @@ export class Song implements Course {
   private readonly opening: number;
   private readonly halts: (Span & { depth: number })[] = [];
   private readonly teams: Span[];
+  /** Stretches with edits in them. */
+  private readonly edits: Span[] = [];
   private readonly room: (count: number) => number;
   private readonly tapes: number[] = [0];
   private readonly order: FileInfo[];
@@ -107,6 +109,12 @@ export class Song implements Course {
     this.opening = first?.step.action === "prompt" ? first.end : 0.2;
     this.ending = steps.find(({ step }) => step.action === "end")?.start ?? duration + 1;
     this.teams = crewSpans(steps);
+    for (const { step, start, end } of steps) {
+      if (step.action !== "edit") continue;
+      const last = this.edits.at(-1);
+      if (last && start - last.end < 1.3) last.end = Math.max(last.end, end);
+      else this.edits.push({ start, end });
+    }
     this.frames = Math.ceil((duration + 2) * RATE);
     for (const dir of new Set(files.map((file) => file.dir))) {
       const tracks = files.filter((file) => file.dir === dir);
@@ -368,26 +376,16 @@ export class Song implements Course {
   /** Upper and lower edge of the tracks at a moment. */
   area(t: number): { top: number; bottom: number } {
     const team = this.teams.reduce((most, { start, end, count = 0 }) => Math.max(most, easeInOut((t - start) / 0.35) * (1 - easeInOut((t - end) / 0.35)) * this.room(count)), 0);
-    const { floor, raised, deck } = this.desk;
+    const { floor, deck } = this.desk;
+    const up = this.raised(t);
     const closing = this.finale(t) * (floor - (deck - 78));
-    return { top: team + HEADROOM, bottom: floor + (raised - floor) * this.coding(t) - closing * (1 - this.coding(t)) };
+    return { top: team + HEADROOM, bottom: floor + (raisedOf(team) - floor) * up - closing * (1 - up) };
   }
 
-  private codes: Span[] | undefined;
-
-  /** How much of the lower half of a square frame an edit has taken, from 0 to 1. Edits close to each other share one stretch, so that the tracks do not pump. */
-  private coding(t: number): number {
+  /** How far the tracks of a square frame have moved up to make room for an edit, from 0 to 1. Edits close to each other share one stretch, so that the tracks do not pump. */
+  raised(t: number): number {
     if (this.desk.wide) return 0;
-    if (!this.codes) {
-      this.codes = [];
-      for (const { step, start, end } of this.plan.steps) {
-        if (step.action !== "edit") continue;
-        const last = this.codes.at(-1);
-        if (last && start - last.end < 1.3) last.end = Math.max(last.end, end);
-        else this.codes.push({ start, end });
-      }
-    }
-    return this.codes.reduce((most, span) => Math.max(most, swell(t, span, 0.3, 0.5)), 0);
+    return this.edits.reduce((most, span) => Math.max(most, swell(t, span, 0.3, 0.5)), 0);
   }
 
   /** How far a track is open at a moment: all the way for a take, and less for the rest. */
@@ -415,7 +413,10 @@ export class Song implements Course {
       const { top, bottom } = this.area(t);
       const rewound = this.finale(t);
       const here = this.order.map((_, at) => ((born[at] as number) < 0 ? 1 : easeInOut(part(t, (born[at] as number) - 0.05, (born[at] as number) + 0.45))));
-      const open = this.order.map(({ path }, at) => this.openness(mine.get(path) ?? [], t) * (here[at] as number) * (1 - rewound));
+      const asked = this.order.map(({ path }, at) => this.openness(mine.get(path) ?? [], t) * (here[at] as number) * (1 - rewound));
+      // The less room there is, the more of it goes to the track that is recorded.
+      const tight = clamp((asked.reduce((sum, item) => sum + item, 0) * (wide ? 74 : 56)) / (0.5 * (bottom - top)) - 1);
+      const open = asked.map((item) => item ** (1 + 2.5 * tight));
       const known = this.order.map(({ path }, at) => easeInOut(part(t, (firsts[at] as number) - 0.28, (firsts[at] as number) + 0.1)) * ((here[at] as number) - (open[at] as number)));
       const total = (list: number[]) => list.reduce((sum, item) => sum + item, 0);
       const [count, opened, kept] = [Math.max(0.001, total(here)), total(open), total(known)];
@@ -423,8 +424,9 @@ export class Song implements Course {
       const labels = this.folders.map(({ tracks }) => {
         const range = [nth, (nth += tracks.length)] as const;
         const busy = Math.max(...known.slice(...range), ...open.slice(...range));
-        const spare = clamp((bottom - top - count * (wide ? 36 : 30)) / this.folders.length, 12, 26);
-        return Math.max(...here.slice(...range)) * (spare + (Math.max(spare, 20) - spare) * busy);
+        const least = clamp((bottom - top) / this.folders.length / 3.4, 6, 12);
+        const spare = clamp((bottom - top - count * (wide ? 36 : 30)) / this.folders.length, least, 26);
+        return Math.max(...here.slice(...range)) * (spare + (Math.max(spare, least * 1.65) - spare) * busy);
       });
       const room = bottom - top - total(labels);
       const even = Math.min(room / count, tallest);
