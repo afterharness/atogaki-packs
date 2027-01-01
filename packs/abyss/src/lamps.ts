@@ -1,5 +1,5 @@
 import { clamp, defineAnimation, easeInOut, easeOut, fade, middle, mix, part, pulse, shortName, terminal, type Brush, type FileState, type Point, type Shot } from "@atogaki/stage";
-import { glowing, label, mote, noise, pop, regrow, spread, tipsOf, traceFish } from "./kit.js";
+import { flower, glowing, label, mote, noise, pop, regrow, spread, tipsOf, traceFish } from "./kit.js";
 import { lampAt } from "./vessel.js";
 
 /** Reading and searching: light and sound that go out into the water, and what they find. */
@@ -97,22 +97,7 @@ export const polyps = defineAnimation<"read">({
         const open = pop(part(p, from, from + 0.3)) * (1 - easeInOut(part(p, 1.2, 1.7)));
         if (open <= 0.02) continue;
         const own = theme.colors.files[file.group % theme.colors.files.length] as string;
-        const petals = 6;
-        g.beginPath();
-        for (let petal = 0; petal < petals; petal++) {
-          const angle = (petal / petals) * Math.PI * 2 + scene.t * 0.3 + index;
-          const end = { x: tip.x + Math.cos(angle) * size * 0.72 * open, y: tip.y + Math.sin(angle) * size * 0.72 * open };
-          g.moveTo(tip.x + Math.cos(angle) * size * 0.34 * open, tip.y + Math.sin(angle) * size * 0.34 * open);
-          g.lineTo(end.x, end.y);
-        }
-        g.lineWidth = size * 0.5 * open;
-        g.lineCap = "round";
-        g.strokeStyle = fade(mix(mix(own, look, 0.35), "#ffffff", 0.55), 0.95 * (1 - out));
-        g.stroke();
-        g.beginPath();
-        g.arc(tip.x, tip.y, size * 0.3 * open, 0, Math.PI * 2);
-        g.fillStyle = fade(mix(own, onPanel, 0.1), 1 - out);
-        g.fill();
+        flower(g, tip, size * open, scene.t * 0.3 + index, mix(mix(own, look, 0.35), "#ffffff", 0.55), mix(own, onPanel, 0.1), 0.95 * (1 - out));
       }
       label(g, scene, shortName(file.path), file, Math.min(part(p, 0.15, 0.4), 1 - part(p, 1.3, 1.9)) * (1 - out));
     }

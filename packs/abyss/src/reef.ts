@@ -72,6 +72,10 @@ export class Reef implements Course {
   /** World height of the surface, which is just in view at the end of the film. */
   readonly surface: number;
   private readonly center: number;
+  /** Where drones go first when they are sent out. */
+  readonly posts = new Map<string, Point>();
+  /** When the submarine gets to the surface, at the end of a film that went well. */
+  readonly surfaced: number;
   private readonly errands: Errand[];
   private readonly helpers: string[] = [];
   private readonly ways = new Map<string, Pose[]>();
@@ -94,7 +98,13 @@ export class Reef implements Course {
     this.film();
     const end = this.around(plan.duration);
     this.surface = end.y - (frame.height / 2 - 92) / end.zoom;
-    for (const id of ["main", ...this.helpers]) this.ways.set(id, this.steer(id));
+    const main = this.steer("main");
+    this.ways.set("main", main);
+    this.lineUp();
+    for (const id of this.helpers) this.ways.set(id, this.steer(id));
+    const rise = plan.steps.find(({ step }) => step.action === "end" && step.data.ok);
+    const at = rise ? main.findIndex(({ y }, index) => index / RATE > rise.start && y < this.surface + 26 / end.zoom) : -1;
+    this.surfaced = at < 0 ? Infinity : at / RATE;
   }
 
   /** Everything that sends somebody somewhere, in order of time. */
@@ -208,6 +218,28 @@ export class Reef implements Course {
     return { x: clamp(at, x - (width * 0.38) / zoom, x + (width * 0.3) / zoom), y: y + (height * 0.15) / zoom };
   }
 
+  /** Gives every new drone a place below the submarine: in rows in a wide frame, and in two columns in a square one. */
+  private lineUp(): void {
+    const { width, height } = this.plan.frame;
+    for (const { step, start, end } of this.plan.steps) {
+      if (step.action !== "spawn") continue;
+      const { agents } = step.data;
+      const view = this.around(end);
+      const sub = (this.ways.get("main") as Pose[])[Math.round(start * RATE)] as Pose;
+      const isWide = width > height;
+      const columns = isWide ? Math.min(4, agents.length) : Math.min(2, agents.length);
+      const rows = Math.ceil(agents.length / columns);
+      const gap = isWide ? 128 : Math.min(128, (height * 0.56) / rows);
+      const top = clamp((sub.y - view.y) * view.zoom + height / 2 + 120, this.inset(end) + 96, Math.max(this.inset(end) + 96, height - 120 - rows * gap));
+      for (const [index, { id }] of agents.entries()) {
+        const row = Math.floor(index / columns);
+        const own = row === rows - 1 ? agents.length - row * columns : columns;
+        const at = { x: ((index % columns) - (own - 1) / 2) * (isWide ? 420 : 480), y: top + row * gap - height / 2 };
+        this.posts.set(id, { x: view.x + at.x / view.zoom, y: view.y + at.y / view.zoom });
+      }
+    }
+  }
+
   /** Works out the way of one vessel through the whole film. */
   private steer(id: string): Pose[] {
     const { duration, steps, frame } = this.plan;
@@ -215,7 +247,8 @@ export class Reef implements Course {
     const nth = this.helpers.indexOf(id) + 1;
     const spawn = steps.find(({ step }) => step.action === "spawn" && step.data.agents.some((agent) => agent.id === id));
     const mother = nth > 0 ? (this.ways.get("main") as Pose[]) : undefined;
-    const from = spawn ? (spawn.start + spawn.end) / 2 : -1;
+    // It is under way before the stage shows it, so that it is at its place when its name is.
+    const from = spawn ? spawn.start : -1;
     const until = mother ? this.until(id) : Infinity;
     const poses: Pose[] = [];
     const origin = mother ? (mother[Math.max(0, Math.round(from * RATE))] ?? this.home) : this.home;
@@ -228,15 +261,17 @@ export class Reef implements Course {
     for (let at = 0; at <= Math.ceil((duration + 1) * RATE) + 1; at++) {
       const t = at / RATE;
       const main = mother?.[at];
-      // A team waits around the submarine, spread out below it.
-      const rest = main && spawn ? { x: main.x + Math.sin(nth * 2.4) * (70 + nth * 12), y: main.y + 74 + 26 * (nth % 3) } : origin;
+      // A team first lines up so that everybody's name can be read, and then waits around the submarine.
+      const rest = !main || !spawn ? origin : t < spawn.end + 0.3 ? (this.posts.get(id) as Point) : { x: main.x + Math.sin(nth * 2.4) * (70 + nth * 12), y: main.y + 74 + 26 * (nth % 3) };
       const goalAt = (time: number): Point => {
         if (main && (time < from || time > until)) return main;
         const index = own.findLastIndex((errand) => errand.start <= time);
         if (index < 0) return rest;
         if (own[index]?.kind !== "rise") return berths[index] as Point;
+        // It comes up into the air if all went well. Otherwise it stays below.
         const { x, zoom } = this.around(duration);
-        return { x: x + (frame.width * 0.17) / zoom, y: this.surface + 52 / zoom };
+        const isFine = steps.findLast(({ step }) => step.action === "end")?.step.data as { ok?: boolean } | undefined;
+        return { x: x + (frame.width * 0.17) / zoom, y: this.surface + (isFine?.ok ? 4 : 120) / zoom };
       };
       const goal = { x: 0, y: 0 };
       for (let sample = 0; sample < 6; sample++) {

@@ -138,3 +138,22 @@ export function traceFish(g: Brush, at: Point, size: number, angle: number, beat
   g.lineTo(...put(-0.62, 0.05));
   g.quadraticCurveTo(...put(0.25, 0.52), ...put(1, 0));
 }
+
+/** A polyp that is open: a small flower on a tip. */
+export function flower(g: Brush, at: Point, size: number, turn: number, petals: string, heart: string, alpha: number): void {
+  if (size <= 0.5 || alpha <= 0) return;
+  g.beginPath();
+  for (let petal = 0; petal < 6; petal++) {
+    const angle = (petal / 6) * Math.PI * 2 + turn;
+    g.moveTo(at.x + Math.cos(angle) * size * 0.34, at.y + Math.sin(angle) * size * 0.34);
+    g.lineTo(at.x + Math.cos(angle) * size * 0.72, at.y + Math.sin(angle) * size * 0.72);
+  }
+  g.lineWidth = size * 0.5;
+  g.lineCap = "round";
+  g.strokeStyle = fade(petals, alpha);
+  g.stroke();
+  g.beginPath();
+  g.arc(at.x, at.y, size * 0.3, 0, Math.PI * 2);
+  g.fillStyle = fade(heart, alpha);
+  g.fill();
+}

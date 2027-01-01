@@ -16,7 +16,10 @@
       "search": ["sonar", "drift"],
       "edit": ["sap", "graft", "settle", "relight", "fanlight", "swarm", "revive"],
       "run": ["spawning", "daybreak", "pressure", "blackout"],
-      "web": ["call", "cable"]
+      "web": ["call", "cable"],
+      "commit": ["vial"],
+      "spawn": ["launch"],
+      "end": ["surfacing", "homecoming"]
     }
   }
 }

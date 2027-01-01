@@ -116,9 +116,9 @@ function cutting(g: Brush, at: Point, size: number, angle: number, color: string
   g.fill();
 }
 
-/** The arm of the submarine from its keel to a point, bent at an elbow, with a grip that is open by `open`. */
-function arm(g: Brush, scene: Scene, from: Point, to: Point, side: number, open: number, alpha: number): void {
-  const { agent, panel: dark } = scene.theme.colors;
+/** The arm of a vessel in its color `agent`, from the keel to a point, bent at an elbow, with a grip that is open by `open`. */
+function arm(g: Brush, scene: Scene, agent: string, from: Point, to: Point, side: number, open: number, alpha: number): void {
+  const { panel: dark } = scene.theme.colors;
   const far = Math.hypot(to.x - from.x, to.y - from.y);
   const reach = Math.max(70, far * 0.56);
   const up = Math.sqrt(Math.max(0, reach ** 2 - (far / 2) ** 2));
@@ -197,7 +197,7 @@ export const graft = defineAnimation<"edit">({
       carried = k < 0.5;
     }
     if (carried) cutting(g, hand, 27, 0, own, tint, alpha);
-    arm(g, scene, keel, hand, facing < 0 ? -1 : 1, open, alpha * part(p, 0, 0.06) * (1 - part(p, 0.9, 1)));
+    arm(g, scene, agent.color ?? theme.colors.agent, keel, hand, facing < 0 ? -1 : 1, open, alpha * part(p, 0, 0.06) * (1 - part(p, 0.9, 1)));
     code(g, shot, theme.colors.good);
   },
 });
