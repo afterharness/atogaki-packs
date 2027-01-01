@@ -11,7 +11,9 @@
     "entry": "src/index.ts",
     "theme": "theme.json",
     "animations": {
-      "prompt": ["telegram", "typescript", "cipher"]
+      "prompt": ["telegram", "typescript", "cipher"],
+      "read": ["loupe", "hand", "annotate"],
+      "search": ["torch", "leads"]
     }
   }
 }

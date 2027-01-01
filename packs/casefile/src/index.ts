@@ -1,4 +1,5 @@
 import { definePack } from "@atogaki/stage";
+import * as leads from "./leads.js";
 import * as notes from "./notes.js";
 import { world } from "./world.js";
 
@@ -9,5 +10,7 @@ export default definePack({
   world,
   animations: [
     notes.telegram, notes.typescript, notes.cipher,
+    leads.loupe, leads.hand, leads.annotate,
+    leads.torch, leads.leads,
   ],
 });
