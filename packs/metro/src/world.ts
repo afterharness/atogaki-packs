@@ -175,15 +175,16 @@ function drawName(g: Brush, scene: Scene, station: Station, file: FileState, ink
   const there = Math.max(0, file.born) * part(laid, 0.6, 1);
   if (there <= 0) return;
   const known = Math.max(file.seen, file.created ? 1 : 0);
-  // The sign goes up and comes down quickly, as nobody can read a name that is half on it.
-  const sign = part(file.heat, 0.4, 0.62);
+  // The sign goes up and comes down quickly, and only while the plain name is gone, as two at once cannot be read.
+  const change = part(file.heat, 0.36, 0.64);
+  const [plain, sign] = [1 - part(change, 0, 0.35), part(change, 0.35, 1)];
   const { x, y, level } = station;
   g.save();
   g.globalAlpha *= there;
-  g.translate(level ? x : x + NAME + 5 * sign, level ? y + 24 + 3 * sign : y);
-  if (sign < 1) {
+  g.translate(level ? x : x + NAME, level ? y + 24 : y);
+  if (plain > 0) {
     g.save();
-    g.globalAlpha *= (0.5 + 0.5 * known) * (1 - sign);
+    g.globalAlpha *= (0.5 + 0.5 * known) * plain;
     writeRows(g, scene, station, file, mix(inks.ink, inks.bad, file.bad), file.touch === "edit" ? 800 : 500);
     g.restore();
   }
