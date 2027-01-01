@@ -146,8 +146,9 @@ export function display(g: Brush, shot: Shot<"edit">, strip = 0, draw?: (strip: 
     const at = stopOf(scene, file);
     const station = stationOf(scene, file);
     const { zoom } = scene.camera;
-    // The station has its name on a sign already, so only the numbers go below that.
-    if (!scene.abstract) sign(g, scene, station ? change(data) : summary(file.path, data), station?.level ? { x: at.x, y: at.y + 27 * zoom + 46 } : { x: at.x + (station ? NAME - 4 : 0) * zoom, y: at.y + 16 * zoom + 24 }, { size: 24, anchor: station?.level ? "center" : "left", alpha: part(p, 0.08, 0.2) * (1 - out) });
+    // The station has its name on a sign already, so only the numbers go below that, or above it where the plate of the line is.
+    const isLast = station?.line.plates.some((own) => own.y > station.y && own.y - station.y < 30 && own.x < station.x + 60 && own.x + own.w > station.x) ?? false;
+    if (!scene.abstract) sign(g, scene, station ? change(data) : summary(file.path, data), station?.level ? { x: at.x, y: at.y + 27 * zoom + 46 } : { x: at.x + (station ? NAME - 4 : 0) * zoom, y: at.y + (isLast ? -1 : 1) * (16 * zoom + 24) }, { size: 24, anchor: station?.level ? "center" : "left", alpha: part(p, 0.08, 0.2) * (1 - out) });
     return undefined;
   }
   const { box, strip: room, color, style } = place;
