@@ -1,4 +1,4 @@
-import { clamp, defineAnimation, easeInOut, easeOut, fade, mix, part, pulse, rounded, type Box, type Brush, type Point, type Shot } from "@atogaki/stage";
+import { clamp, defineAnimation, easeInOut, easeOut, fade, mix, part, pulse, rounded, safeBottom, type Box, type Brush, type Point, type Shot } from "@atogaki/stage";
 import { disc, line, paint, plate } from "./hardware.js";
 import { ahead, below, command, headOf, left, ownColor, shared, sideOf, songOf, tapeOf } from "./kit.js";
 import { VERDICT } from "./song.js";
@@ -75,14 +75,14 @@ export const spill = defineAnimation<"run">({
     const { colors } = theme;
     const song = songOf(scene);
     const wide = frame.width > frame.height;
-    const reel = song?.desk.reels[1] ?? { x: frame.width * 0.2, y: frame.height - 90, r: 50 };
+    const reel = song?.desk.reels[1] ?? { x: frame.width * 0.2, y: safeBottom(frame, 90), r: 50 };
     const after = since(p, seconds);
     // When the command is over, it is wound up again.
     const k = easeOut(after / Math.max(0.35, seconds * 0.42)) * (1 - easeInOut(out));
     if (k > 0) {
       // Down to the deck, also where the tracks have moved up.
       const { x, y, w } = tapeOf(scene);
-      const tape: Box = { x, y, w, h: (song?.desk.floor ?? frame.height - 160) - y };
+      const tape: Box = { x, y, w, h: (song?.desk.floor ?? safeBottom(frame, 160)) - y };
       const [from, reach] = [{ x: reel.x + reel.r * 0.6, y: reel.y - reel.r * 0.7 }, wide ? 1500 : 760];
       const settle = easeInOut(part(after, 0.25, 0.9));
       const spot = (at: number): Point => {

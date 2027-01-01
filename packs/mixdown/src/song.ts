@@ -1,4 +1,4 @@
-import { clamp, easeInOut, easeOut, part, type Box, type Course, type CoursePlan, type FileInfo, type Point, type Stop } from "@atogaki/stage";
+import { clamp, easeInOut, easeOut, part, safeArea, type Box, type Course, type CoursePlan, type FileInfo, type Point, type Stop } from "@atogaki/stage";
 import { deskOf, HEADROOM, raisedOf, type Desk } from "./desk.js";
 import { crewSpans, type Span } from "./session.js";
 import { loudness, motifOf, type Motif } from "./wave.js";
@@ -219,8 +219,8 @@ export class Song implements Course {
   display(t: number): Box {
     const { x, y, w, h } = this.desk.display;
     const [more, wide] = [66 * this.finale(t), this.credited(t)];
-    const full = this.plan.frame.width - 64;
-    return { x: x + (32 - x) * wide, y: y - more, w: w + (full - w) * wide, h: h + more };
+    const { x: edge, w: full } = safeArea(this.plan.frame, 32);
+    return { x: x + (edge - x) * wide, y: y - more, w: w + (full - w) * wide, h: h + more };
   }
 
   /** Pixels that a second of tape takes up. */
@@ -378,11 +378,11 @@ export class Song implements Course {
 
   /** Upper and lower edge of the tracks at a moment. */
   area(t: number): { top: number; bottom: number } {
-    const team = this.teams.reduce((most, { start, end, count = 0 }) => Math.max(most, easeInOut((t - start) / 0.35) * (1 - easeInOut((t - end) / 0.35)) * this.room(count)), 0);
+    const team = this.teams.reduce((most, { start, end, count = 0 }) => Math.max(most, easeInOut((t - start) / 0.35) * (1 - easeInOut((t - end) / 0.35)) * this.room(count)), this.plan.frame.safe.y);
     const { floor, deck } = this.desk;
     const up = this.raised(t);
     const closing = this.finale(t) * (floor - (deck - 78));
-    return { top: team + HEADROOM, bottom: floor + (raisedOf(team) - floor) * up - closing * (1 - up) };
+    return { top: team + HEADROOM, bottom: floor + (raisedOf(this.plan.frame, team) - floor) * up - closing * (1 - up) };
   }
 
   /** How far the tracks of a square frame have moved up to make room for an edit, from 0 to 1. Edits close to each other share one stretch, so that the tracks do not pump. */

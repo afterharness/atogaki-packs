@@ -1,4 +1,4 @@
-import { besideFile, clamp, diff, easeBack, easeInOut, easeOut, fade, measure, mix, panel, part, shortName, tag, write, type AgentState, type Box, type Brush, type FileState, type Point, type Scene, type Shot } from "@atogaki/stage";
+import { besideFile, clamp, diff, easeBack, easeInOut, easeOut, fade, measure, mix, panel, part, safeArea, safeBottom, shortName, tag, write, type AgentState, type Box, type Brush, type FileState, type Point, type Scene, type Shot } from "@atogaki/stage";
 import { boardOf } from "./desk.js";
 import { disc, line, paint, plate } from "./hardware.js";
 import { Song } from "./song.js";
@@ -29,9 +29,9 @@ export const isCheck = (kind: string): boolean => ["test", "build", "lint"].incl
 
 /** The part of the frame that the tape takes up. In another world it is the frame without its edges. */
 export function tapeOf(scene: Scene): Box {
-  const { width, height } = scene.frame;
+  const { width } = scene.frame;
   const song = songOf(scene);
-  if (!song) return { x: 60, y: scene.inset + 60, w: width - 120, h: height - scene.inset - 220 };
+  if (!song) return { x: 60, y: scene.inset + 60, w: width - 120, h: safeBottom(scene.frame, 0) - scene.inset - 220 };
   const { top, bottom } = song.area(scene.t);
   return { x: song.desk.names, y: top, w: width - song.desk.names, h: bottom - top };
 }
@@ -77,7 +77,7 @@ export function ahead(shot: Moment): Box {
   const tape = tapeOf(scene);
   const song = songOf(scene);
   if (below(shot)) return boardOf(scene.frame, scene.inset);
-  if (!song?.desk.wide) return { x: tape.x + 24, y: tape.y, w: tape.w - 48, h: tape.h };
+  if (!song?.desk.wide) return { x: tape.x + 24, y: tape.y, w: Math.min(tape.x + tape.w - 24, scene.frame.safe.x + scene.frame.safe.w) - tape.x - 24, h: tape.h };
   // In the beginning the playhead is still on its way, and the room begins where it will be.
   const from = Math.min(song.desk.rest, song.headX(scene.t - shot.age + shot.seconds)) + 66;
   const before = began(shot, 0) - 60 - tape.x - 20;
@@ -141,7 +141,7 @@ export function readout(g: Brush, scene: Scene, { text, typed = 1, sign, color, 
   const song = songOf(scene);
   const { width, height } = scene.frame;
   const wide = width > height;
-  const base = song?.display(scene.t) ?? { x: width * (wide ? 0.2 : 0.05), y: height - 150, w: width * (wide ? 0.6 : 0.9), h: 110 };
+  const base = song?.display(scene.t) ?? (width < height ? { ...safeArea(scene.frame), y: safeBottom(scene.frame, 150), h: 110 } : { x: width * (wide ? 0.2 : 0.05), y: height - 150, w: width * (wide ? 0.6 : 0.9), h: 110 });
   const size = wide ? 30 : 25;
   const small = wide ? 24 : 22;
   const more = Math.max(0, lines.length * small * 1.45 + size * 1.5 + 30 - base.h);
@@ -226,7 +226,7 @@ export function bench(g: Brush, shot: Shot<"edit">, tallest: number, most = 32):
   const song = songOf(scene);
   const wide = frame.width > frame.height;
   const high = wide ? tallest : tallest * 0.7;
-  const board = scene.board ?? { x: wide ? frame.width * 0.56 : 36, y: wide ? 120 : frame.height * 0.52, w: wide ? frame.width * 0.41 : frame.width - 72, h: frame.height * (wide ? 0.7 : 0.4) };
+  const board = scene.board ?? (frame.width < frame.height ? { ...safeArea(frame), y: frame.safe.y + frame.safe.h * 0.52, h: frame.safe.h * 0.4 } : { x: wide ? frame.width * 0.56 : 36, y: wide ? 120 : frame.height * 0.52, w: wide ? frame.width * 0.41 : frame.width - 72, h: frame.height * (wide ? 0.7 : 0.4) });
   const hasCode = !scene.abstract && data.lines.length > 0;
   const gap = 12;
   // Two edits at a time leave a square frame no room for more than their code.
