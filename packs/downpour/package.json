@@ -1,13 +1,13 @@
 {
   "name": "downpour",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "description": "Green rain made of signs. It settles into a column for every file, the agent is a bright drop among them, and the sky clears as the work gets done",
   "author": "AfterHarness",
   "license": "MIT",
   "private": true,
   "type": "module",
   "atogaki": {
-    "api": 3,
+    "api": 4,
     "entry": "src/index.ts",
     "theme": "theme.json",
     "sounds": "sounds.json",
@@ -21,6 +21,11 @@
       "commit": ["stillness", "high-water"],
       "spawn": ["crown"],
       "end": ["still-water", "first-light"]
+    },
+    "openings": {
+      "struck": "Lightning hits the sea, and a giant ring runs out",
+      "crown": "One drop falls, and a crown stands up where it lands",
+      "held": "The rain stops in the air, and the camera flies through it"
     }
   }
 }

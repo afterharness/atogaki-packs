@@ -1,5 +1,6 @@
 import { definePack } from "@atogaki/stage";
 import * as currents from "./currents.js";
+import * as opens from "./opens.js";
 import * as pours from "./pours.js";
 import * as skies from "./skies.js";
 import * as storms from "./storms.js";
@@ -23,4 +24,5 @@ export default definePack({
     storms.crown,
     skies.stillWater, skies.firstLight,
   ],
+  openings: [opens.struck, opens.crown, opens.held],
 });
