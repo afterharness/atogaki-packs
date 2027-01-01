@@ -1,6 +1,6 @@
 import { clamp, createRng, easeInOut, part, stripRoom, type Box, type Course, type CoursePlan, type FileInfo, type Point } from "@atogaki/stage";
 import { landOf, type Land } from "./land.js";
-import { layOut, room, type Hub, type Station, type TransitMap } from "./map.js";
+import { layOut, room, type Hub, type Line, type Station, type TransitMap } from "./map.js";
 import { legsOf, pace, routeOf, SPARE, type Berth, type Leg, type Ride } from "./rails.js";
 import { STEP, TRACKS } from "./shapes.js";
 
@@ -66,7 +66,6 @@ export class Service implements Course {
   private readonly homes = new Map<string, Berth>();
   private readonly helpers: string[];
   private readonly asked: boolean;
-  private readonly hidden: boolean;
   private readonly views: View[] = [];
 
   constructor(private readonly plan: CoursePlan) {
@@ -76,7 +75,6 @@ export class Service implements Course {
     const first = steps[0];
     this.asked = first?.step.action === "prompt";
     this.opening = first && this.asked ? first.end : 0.6;
-    this.hidden = files.some(({ path }) => path.includes("█"));
     this.helpers = steps.flatMap(({ step }) => (step.action === "spawn" ? step.data.agents.map(({ id }) => id) : []));
     const most = Math.max(0, ...this.map.hubs.map(({ calls }) => calls.length));
     this.depot = this.map.hubs.find(({ calls }) => calls.length === most);
@@ -117,6 +115,12 @@ export class Service implements Course {
       if ((step.action === "commit" || step.action === "end") && known(step.agent) === "main") all.push({ agent: "main", start, end });
     }
     return all.sort((a, b) => a.start - b.start);
+  }
+
+  /** The interchange in the middle of a line, as a distance along it. */
+  middleOf(line: Line): number {
+    const calls = this.map.hubs.flatMap((hub) => hub.calls.filter((call) => call.line === line)).sort((a, b) => a.s - b.s);
+    return calls[Math.floor(calls.length / 2)]?.s ?? line.track.length / 2;
   }
 
   /** Where a train stops at a station. */
@@ -224,9 +228,11 @@ export class Service implements Course {
     const active = steps.flatMap((slot, index) => (slot.start <= t && t < slot.end ? [{ ...slot, index }] : []));
     const inset = this.inset(t);
     const all = room(frame);
-    const ends = active.some(({ step }) => step.action === "end");
+    const does = (action: string) => active.some(({ step }) => step.action === action);
     const top = Math.max(all.y, inset + 24);
-    const space = { ...all, y: top, h: all.y + all.h - top - (ends ? 96 : 0) };
+    // Tickets and strips are at the foot of the frame, and so are the numbers at the end.
+    const foot = does("end") ? 150 : does("read") && active.length === 1 ? 78 : 0;
+    const space = { ...all, y: top, h: all.y + all.h - top - foot };
     const wide = Math.min(this.map.fit, space.w / bounds.w, space.h / bounds.h);
     /** Puts a point of the map at a point of the frame, but never shows more than a little of what is beyond the map. */
     const look = (point: Point, at: Point, zoom: number, loose = { x: 0, y: 0 }): View => {
@@ -248,10 +254,10 @@ export class Service implements Course {
     const edit = active[0]?.step;
     if (edit?.action !== "edit") {
       const middle = { x: spots.reduce((sum, { x }) => sum + x, 0) / spots.length, y: spots.reduce((sum, { y }) => sum + y, 0) / spots.length };
-      return look(middle, center, Math.max(wide, Math.min(1.6, wide * 1.12)));
+      return look(middle, center, Math.max(wide, Math.min(1.6, wide * 1.07)));
     }
     const near = Math.max(wide, edit.spotlight ? 1.75 : 1.5);
-    if (this.hidden || edit.data.lines.length === 0) return look(first, center, near, { x: 120, y: 60 });
+    if (edit.data.path.includes("█") || edit.data.lines.length === 0) return look(first, center, near, { x: 120, y: 60 });
     // The code goes beside the station, or below it in a square frame.
     if (isWide) return look(first, { x: frame.width * (this.aside(first.path) > 0 ? 0.24 : 0.68), y: space.y + space.h * 0.5 }, near, { x: frame.width, y: 40 });
     return look(first, { x: frame.width * 0.4, y: inset + (frame.height * 0.5 - inset) * 0.5 }, near, { x: 200, y: frame.height });

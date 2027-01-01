@@ -72,7 +72,7 @@ function drawLine(g: Brush, scene: Scene, { line, color, pale }: State, inks: In
   stroke(g, plan, WIDTH + 6, inks.paper);
   const [from, to] = [Math.max(low, open[0]), Math.min(high, open[1])];
   if (from > low || to < high) stroke(g, plan, WIDTH, pale, { dash: [9, 5] });
-  if (to - from > 0.5) stroke(g, stretchOf(line, from, to), WIDTH, color, { cap: line.closed ? "butt" : "round" });
+  if (to - from > 0.5) stroke(g, stretchOf(line, from, to), WIDTH, color, { cap: line.closed && laid >= 1 ? "butt" : "round" });
 }
 
 /** The name of a line on a plate at each of its ends, which moves out as the line is extended. */
@@ -96,7 +96,7 @@ function drawPlates(g: Brush, scene: Scene, { line, color, open }: State, laid: 
 }
 
 /** An interchange over all lines that are there, with a signal for each, which shows how the last check went. */
-function drawHub(g: Brush, scene: Scene, { x, calls }: Hub, states: Map<Line, State>, inks: Inks, laid: number): void {
+export function drawHub(g: Brush, scene: Scene, { x, calls }: Hub, states: Map<Line, Pick<State, "color" | "open">>, inks: Inks, laid: number): void {
   const here = calls.filter(({ line }) => line.branches.length === 0 || files(scene, line.stations).some(({ file }) => file.born > 0.5));
   if (here.length === 0 || laid <= 0) return;
   const k = easeOut(part(laid, 0, 0.4));

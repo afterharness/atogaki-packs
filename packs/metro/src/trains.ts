@@ -75,11 +75,11 @@ export function train(g: Brush, { track, s }: Position, livery: Livery, size: nu
   draw((nose) => car(g, livery, nose));
 }
 
-/** A train by itself around a point of the screen, for animations. `turn` is its direction in radians. */
-export function looseTrain(g: Brush, scene: Scene, at: Point, turn: number, size: number, livery: Livery): void {
+/** A train by itself around a point of the screen, for animations. `turn` is its direction in radians, and `ground` what it runs on. */
+export function looseTrain(g: Brush, scene: Scene, at: Point, turn: number, size: number, livery: Livery, ground = inksOf(scene).paper): void {
   const far = { x: Math.cos(turn) * 1000, y: Math.sin(turn) * 1000 };
   const line = { spot: (s: number) => ({ x: at.x + (far.x * s) / 1000, y: at.y + (far.y * s) / 1000 }) } as Position["track"];
-  train(g, { track: line, s: 0 }, livery, size, inksOf(scene).paper);
+  train(g, { track: line, s: 0 }, livery, size, ground);
 }
 
 /** The way that a train has just come, as a thin line in its color that fades after it has arrived. */

@@ -1,4 +1,4 @@
-import { besideFile, clamp, codeBeside, diff, easeBack, easeInOut, measure, middle, part, panel, shortName, terminal, typeOnly, write, type Box, type Brush, type FileState, type Point, type Scene, type Shot } from "@atogaki/stage";
+import { besideFile, clamp, codeBeside, diff, easeBack, easeInOut, measure, middle, part, panel, shortName, terminal, typeOnly, write, type Box, type Brush, type FileState, type PanelStyle, type Point, type Scene, type Shot } from "@atogaki/stage";
 import type { Station } from "./map.js";
 import { inksOf, lineColor, plate, stroke, textOn } from "./print.js";
 import { Service } from "./service.js";
@@ -89,6 +89,8 @@ export interface Display {
   /** A strip that belongs to the display. Empty unless it was asked for. */
   strip: Box;
   color: string;
+  /** What `panel` and `diff` have to be called with to get the same size. */
+  style: PanelStyle;
 }
 
 /** Height of the band in the color of the line, along the top of a display. */
@@ -99,7 +101,7 @@ const BAND = 9;
  * to it, or the lower half of a square one. `strip` is the height of a
  * picture above the code.
  */
-export function displayOf(shot: Pick<Shot<"edit">, "visits" | "data" | "scene">, strip = 0): (Display & { title: string; high: number }) | undefined {
+export function displayOf(shot: Pick<Shot<"edit">, "visits" | "data" | "scene">, strip = 0): Display | undefined {
   const { visits, data, scene } = shot;
   const file = visits[0]?.file;
   if (!file || scene.abstract || data.lines.length === 0) return undefined;
@@ -107,14 +109,14 @@ export function displayOf(shot: Pick<Shot<"edit">, "visits" | "data" | "scene">,
   const isWide = frame.width > frame.height;
   const title = summary(file.path, data);
   const shown = board ? 0 : strip;
-  const high = (isWide ? frame.height * 0.7 : frame.height * 0.44) - (isWide ? shown * 0.6 : shown * 0.4);
-  const { w, h } = panel(scene, data.lines, { title, high });
+  const style = { title, least: 24, wide: frame.width * (isWide ? 0.455 : 0.88), high: (isWide ? frame.height * 0.72 : frame.height * 0.45) - shown * (isWide ? 0.6 : 0.4) };
+  const { w, h } = panel(scene, data.lines, style);
   const top = Math.max(36, inset + 20) + shown + BAND;
   const at = board || !serviceOf(scene)
     ? besideFile(scene, file, { w, h })
     : isWide ? { x: (serviceOf(scene)?.aside(file.path) ?? 1) > 0 ? frame.width - 56 - w : 56, y: (frame.height - h + shown) / 2 } : { x: (frame.width - w) / 2, y: frame.height - h - 56 };
   const box = { x: clamp(at.x, 36, Math.max(36, frame.width - 36 - w)), y: clamp(at.y, Math.min(top, frame.height - 36 - h), frame.height - 36 - h), w, h };
-  return { box, strip: { x: box.x, y: box.y - BAND - shown, w, h: shown }, color: colorOf(scene, file), title, high };
+  return { box, strip: { x: box.x, y: box.y - BAND - shown, w, h: shown }, color: colorOf(scene, file), style };
 }
 
 /**
@@ -134,7 +136,7 @@ export function display(g: Brush, shot: Shot<"edit">, strip = 0, draw?: (strip: 
     if (!scene.abstract) sign(g, scene, summary(file.path, data), { x: at.x, y: at.y + 70 }, { alpha: part(p, 0.08, 0.2) * (1 - out) });
     return undefined;
   }
-  const { box, strip: room, color, title, high } = place;
+  const { box, strip: room, color, style } = place;
   const all = { x: box.x, y: room.y, w: box.w, h: box.y + box.h - room.y };
   g.save();
   g.globalAlpha *= show * (1 - out);
@@ -149,9 +151,19 @@ export function display(g: Brush, shot: Shot<"edit">, strip = 0, draw?: (strip: 
   g.fillStyle = color;
   g.fillRect(box.x, box.y - BAND, box.w, BAND);
   g.restore();
-  diff(g, scene, data.lines, box, (p - 0.1) / 0.7, { title, high });
+  diff(g, scene, data.lines, box, (p - 0.1) / 0.7, style);
   g.restore();
   return box;
+}
+
+/** Lets the map step back behind something that is shown in front of it. */
+export function veil(g: Brush, scene: Scene, alpha: number): void {
+  if (alpha <= 0) return;
+  g.save();
+  g.globalAlpha *= alpha;
+  g.fillStyle = inksOf(scene).paper;
+  g.fillRect(0, 0, scene.frame.width, scene.frame.height);
+  g.restore();
 }
 
 /** A line with turns of 45 degrees on the screen, drawn as far as `k`, with a rim of paper around it. */
