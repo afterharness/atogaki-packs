@@ -33,6 +33,19 @@ function strokesOf(key: number): Point[][] {
 /** More than the script has, so that all of its signs are among them. */
 const SIGNS = Array.from({ length: 96 }, (_, key) => strokesOf(key));
 
+/** Sizes in a file's column, as shares of its width: a sign, the space between two rows, and how far each strand is from the middle. */
+export const COLUMN = { sign: 0.76, row: 0.66, apart: 0.25 };
+
+/**
+ * Which sign stands in a row of a file's column, and how bright it is by
+ * nature. Animations that light up a column draw the same signs again.
+ */
+export function standing(file: number, side: number, row: number, t: number): { key: number; still: number } {
+  const still = scatter(file, side + 5, row);
+  // A few of them keep turning into others.
+  return { key: Math.floor(still * 997) + (still > 0.86 ? Math.floor(t * 0.9 + still * 40) : 0), still };
+}
+
 /** One sign somewhere in the picture. */
 export interface Sign extends Point {
   /** Any whole number. */
@@ -72,4 +85,21 @@ export function ink(g: Brush, signs: Sign[], size: number, color: (light: number
     g.strokeStyle = color(step / steps);
     g.stroke();
   }
+}
+
+/**
+ * Points along the strokes of one very large sign, at even distances, for
+ * shapes that are made of many small ones.
+ */
+export function outline(key: number, at: Point, size: number, apart: number): Point[] {
+  const points: Point[] = [];
+  for (const stroke of SIGNS[(key >>> 0) % SIGNS.length] as Point[][]) {
+    for (const [index, to] of stroke.slice(1).entries()) {
+      const from = stroke[index] as Point;
+      const count = Math.max(1, Math.round((Math.hypot(to.x - from.x, to.y - from.y) * size) / apart));
+      // The corner between two lines belongs to the first of them.
+      for (let nth = index > 0 ? 1 : 0; nth <= count; nth++) points.push({ x: at.x + (from.x + ((to.x - from.x) * nth) / count) * size, y: at.y + (from.y + ((to.y - from.y) * nth) / count) * size });
+    }
+  }
+  return points;
 }

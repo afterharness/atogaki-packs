@@ -1,13 +1,8 @@
 import { clamp, crewStrip, easeInOut, easeOut, fade, mix, part, rounded, shortName, stripRoom, tail as shorten, typeOnly, write, type AgentState, type Box, type Brush, type Crew, type FileState, type Scene, type World } from "@atogaki/stage";
 import { gleam, horizonOf, rain, ripple } from "./rain.js";
 import { folderName, settle, stacked, type Bank } from "./shore.js";
-import { ink, scatter, type Sign } from "./signs.js";
+import { COLUMN, ink, scatter, standing, type Sign } from "./signs.js";
 import { Weather } from "./weather.js";
-
-/** Sizes in a column, as shares of its width: a sign, the space between two rows, and how far the two strands are apart. */
-const SIGN = 0.76;
-const ROW = 0.66;
-const APART = 0.25;
 
 /** Signs a second that run through the column of a file nobody has opened. */
 const RUN = 5;
@@ -52,8 +47,18 @@ function backdrop(g: Brush, scene: Scene): void {
 /** Which rows of a file are new: those from this height up. */
 const oldTop = (file: FileState): number => (file.fresh > 0.5 ? stacked(Math.max(0, file.lines - file.fresh), file.place.h) : Infinity);
 
-/** How much of a file there is to see: new ones appear, and all of them wait for the opening prompt. */
-const risen = (scene: Scene, file: FileState): number => file.born * (scene.course instanceof Weather ? scene.course.risen(file, scene.t) : 1);
+/**
+ * How much of a file there is to see. New ones appear, and all of them wait
+ * for the opening prompt. While there is something to read, those that nobody
+ * is at step back, and more so in a frame where the text lies on top of them.
+ */
+function risen(scene: Scene, file: FileState): number {
+  const weather = scene.course;
+  if (!(weather instanceof Weather)) return file.born;
+  const { width, height } = scene.frame;
+  const under = width > height ? 0.45 : 0.45 + 0.75 * part(file.view.y + file.view.h, height * 0.5, height * 0.68);
+  return file.born * weather.risen(file, scene.t) * (1 - clamp(weather.at(scene.t).hush * under * (1 - file.heat)));
+}
 
 /**
  * One file: signs that the rain has left standing on top of each other, in
@@ -67,11 +72,11 @@ function column(g: Brush, scene: Scene, weather: Weather, file: FileState): void
   const { theme: { colors }, scenery, t, light } = scene;
   const { x, w } = file.box;
   const foot = file.place.y;
-  // The rain fills it up from the water.
-  const h = file.box.h * (0.3 + 0.7 * here);
+  // In the opening, the rain fills it up from the water.
+  const h = file.box.h * (0.3 + 0.7 * file.born * weather.risen(file, t));
   const y = foot - h;
-  const size = w * SIGN;
-  const row = w * ROW;
+  const size = w * COLUMN.sign;
+  const row = w * COLUMN.row;
   const known = Math.max(file.seen, file.created ? file.born : 0);
   const color = mix(paint(scene, file), file.touch === "edit" ? colors.good : colors.look, 0.4 * file.heat);
   const shine = gleam(scene);
@@ -95,11 +100,9 @@ function column(g: Brush, scene: Scene, weather: Weather, file: FileState): void
     for (let nth = -1; nth * row < h + row; nth++) {
       const up = (nth + 0.5 + moved - whole) * row;
       // Signs keep who they are while they move on to the next row.
-      const own = nth - whole;
-      const still = scatter(file.index, side + 5, own);
-      const key = Math.floor(still * 997) + (still > 0.86 ? Math.floor(t * 0.9 + still * 40) : 0);
+      const { key, still } = standing(file.index, side, nth - whole, t);
       const inside = clamp((h - up) / row + 0.5) * clamp(up / row + 0.5);
-      if (inside > 0) put({ x: middle + side * w * APART, y: foot - up, key, light: inside * (0.62 + 0.38 * still) }, up);
+      if (inside > 0) put({ x: middle + side * w * COLUMN.apart, y: foot - up, key, light: inside * (0.62 + 0.38 * still) }, up);
     }
   };
   for (const side of [-1, 1]) {
@@ -107,15 +110,15 @@ function column(g: Brush, scene: Scene, weather: Weather, file: FileState): void
       // It lights up from the top down, just as the drop of the agent falls through it.
       const lit = known >= 1 ? 1 : clamp((known * (h + row * 4) - (h - up)) / (row * 4));
       const calm = 1 - file.bad;
-      if (up > fresh) young.push({ ...sign, light: Math.max(0.85, sign.light) * calm });
+      if (up > fresh) young.push({ ...sign, light: Math.max(0.85, sign.light) * calm * here });
       else old.push({ ...sign, light: sign.light * (0.3 + 0.7 * lit) * calm * here });
     });
     if (file.bad <= 0) continue;
     // What comes loose goes on rising above the column, and is lost there.
-    strand(side, t * (side < 0 ? 2.1 : 2.8), (sign) => upset.push({ ...sign, light: sign.light * file.bad }));
+    strand(side, t * (side < 0 ? 2.1 : 2.8), (sign) => upset.push({ ...sign, light: sign.light * file.bad * (0.4 + 0.6 * here) }));
     for (let nth = 0; nth < 7; nth++) {
       const k = (scatter(file.index, nth, side + 9) + t * (0.22 + 0.1 * scatter(nth, side + 3))) % 1;
-      upset.push({ x: middle + side * w * (APART + 0.25 * k * scatter(nth, 2)), y: y - k * row * 9, key: nth * 7 + file.index, light: 0.9 * (1 - k) * clamp(k * 6) * file.bad });
+      upset.push({ x: middle + side * w * (COLUMN.apart + 0.25 * k * scatter(nth, 2)), y: y - k * row * 9, key: nth * 7 + file.index, light: 0.9 * (1 - k) * clamp(k * 6) * file.bad });
     }
   }
   const plain = mix(mix(scenery.line, scenery.sky, 0.2), color, known);
@@ -146,7 +149,7 @@ function reflection(g: Brush, scene: Scene, file: FileState, scale: number): voi
   g.save();
   g.translate(x + w / 2, foot + 25 * scale);
   g.rotate(Math.PI / 2);
-  write(g, scene, shorten(typeOnly(shortName(file.path)), 14), 0, 0, { size: PRINT * scale, weight: 800, color: mix(mix(color, colors.onPanel, 0.72), colors.bad, file.bad * 0.6), alpha: known * 0.95, scenery: true });
+  write(g, scene, shorten(typeOnly(shortName(file.path)), 14), 0, 0, { size: PRINT * scale, weight: 800, color: mix(mix(color, colors.onPanel, 0.72), colors.bad, file.bad * 0.6), alpha: known * 0.95 * here, scenery: true });
   g.restore();
 }
 
