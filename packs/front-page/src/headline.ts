@@ -1,4 +1,4 @@
-import { fade, measure, write, type Box, type Brush, type Point, type Scene } from "@atogaki/stage";
+import { easeOut, fade, measure, write, type Box, type Brush, type Point, type Scene } from "@atogaki/stage";
 import { Page } from "./page.js";
 import { diamond, rule, stockOf } from "./paper.js";
 
@@ -15,7 +15,7 @@ export interface Word extends Point {
 /** The space between two lines of a headline, as a share of its size. */
 const LEADING = 1.1;
 
-/** What makes a line of a headline too long or too short to stand alone. */
+/** Puts words on lines that are no longer than `room`, as indexes. */
 function breakLines(words: { text: string; w: number }[], space: number, room: number): number[][] {
   const lines: number[][] = [];
   let used = Infinity;
@@ -110,15 +110,16 @@ export function headline(g: Brush, scene: Scene, page: Page): void {
  */
 export function folio(g: Brush, scene: Scene, page: Page): void {
   const { folio: box } = page.sheet;
-  const { ink, paper } = stockOf(scene);
+  const { ink } = stockOf(scene);
   const middle = box.y + box.h / 2;
-  rule(g, { x: box.x, y: box.y }, { x: box.x + box.w, y: box.y }, 1.4, ink);
-  rule(g, { x: box.x, y: box.y + box.h }, { x: box.x + box.w, y: box.y + box.h }, 1.4, ink);
+  const laid = easeOut(page.laid(scene.t));
+  if (laid <= 0) return;
+  for (const y of [box.y, box.y + box.h]) rule(g, { x: box.x + (box.w / 2) * (1 - laid), y }, { x: box.x + (box.w / 2) * (1 + laid), y }, 1.4, ink);
   const commits = scene.steps.flatMap(({ step, start, end }) => (step.action === "commit" && scene.t > start + (end - start) * 0.5 ? [{ subject: step.data.subject, k: Math.min(1, (scene.t - start - (end - start) * 0.5) / 0.3) }] : [])).reverse();
   const latest = commits[0];
-  const plain = latest ? 1 - latest.k * (commits.length > 1 ? 0 : 1) : 1;
+  const plain = latest ? 1 - latest.k : 1;
   if (!latest || commits.length === 1) {
-    for (const [share, size] of [[0.5, 6], [0.25, 3], [0.75, 3]] as const) diamond(g, { x: box.x + box.w * share, y: middle }, size, fade(ink, plain * 0.8));
+    for (const [share, size] of [[0.5, 6], [0.25, 3], [0.75, 3]] as const) diamond(g, { x: box.x + box.w * share, y: middle }, size * laid, fade(ink, plain * 0.8));
   }
   if (!latest) return;
   const style = { size: 21, font: scene.theme.fonts.display, scenery: true } as const;
@@ -135,5 +136,4 @@ export function folio(g: Brush, scene: Scene, page: Page): void {
     write(g, scene, text, x + 24, middle + 1, { ...style, weight, color: index === 0 ? ink : scene.scenery.line, alpha: k, line: index });
     x += wide + 54;
   }
-  void paper;
 }

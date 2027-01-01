@@ -43,8 +43,10 @@ export function stockOf({ theme, scenery }: Scene): Stock {
 
 /** A small, stable number from 0 to 1 for a pair of whole numbers. */
 export const noise = (a: number, b: number): number => {
-  const mixed = Math.imul((a * 7919 + 13) ^ (b * 104729 + 7), 0x85ebca6b) >>> 0;
-  return ((mixed ^ (mixed >>> 13)) >>> 0) % 1000 / 1000;
+  let state = Math.imul(a + 0x9e3779b9, 0x85ebca6b) ^ Math.imul(b + 0x7f4a7c15, 0xc2b2ae35);
+  state = Math.imul(state ^ (state >>> 15), 0x2c1b3c6d);
+  state = Math.imul(state ^ (state >>> 12), 0x297a2d39);
+  return ((state ^ (state >>> 15)) >>> 0) / 4294967296;
 };
 
 /** The shadow of something flat that lies `high` pixels above what is below it. All light comes from the top left. */

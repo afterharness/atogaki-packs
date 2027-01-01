@@ -10,6 +10,10 @@
     "api": 2,
     "entry": "src/index.ts",
     "theme": "theme.json",
-    "animations": {}
+    "animations": {
+      "prompt": ["typeset", "roller", "typecase"],
+      "read": ["gauge", "loupe", "pick-up"],
+      "search": ["underscore", "flags"]
+    }
   }
 }
