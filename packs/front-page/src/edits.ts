@@ -207,12 +207,12 @@ export const proofMarks = defineAnimation<"edit">({
       handRing(g, ring, key, easeInOut(part(p, 0.02, 0.24)), 3.2, color);
       const rows = Math.round(spot.h / set.pitch);
       const row = (nth: number) => spot.y + ((nth % rows) + 0.5) * set.pitch;
-      const struck = Math.min(3, data.removed);
+      const struck = Math.min(3, data.removed, Math.ceil(rows / 2));
       for (let nth = 0; nth < struck; nth++) {
         const from = spot.x + spot.w * 0.08 * noise(key, nth);
         strike(g, { x: from, y: row(nth) }, { x: from + spot.w * (0.5 + 0.35 * noise(key, nth + 9)), y: row(nth) }, part(p, 0.2 + nth * 0.06, 0.36 + nth * 0.06), 2.8, color, key + nth);
       }
-      for (let nth = 0; nth < Math.min(4, data.added); nth++) {
+      for (let nth = 0; nth < Math.min(4, data.added, Math.ceil(rows / 2)); nth++) {
         caret(g, { x: spot.x + spot.w * (0.14 + 0.74 * noise(key + 2, nth)), y: row(struck + 1 + nth * 2) }, set.pitch * 1.15, part(p, 0.36 + nth * 0.05, 0.46 + nth * 0.05), 2.8, color);
       }
     });

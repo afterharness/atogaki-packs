@@ -1,4 +1,4 @@
-import { besideFile, clamp, diff, fade, measure, panel, part, shortName, tag, terminal, write, type Box, type Brush, type FileState, type Point, type Scene, type Shot } from "@atogaki/stage";
+import { besideFile, clamp, diff, fade, measure, mix, panel, part, shortName, tag, terminal, write, type Box, type Brush, type FileState, type Point, type Scene, type Shot } from "@atogaki/stage";
 import { setHeadline, writeWord } from "./headline.js";
 import { BROAD, Page, PROOF_GAP } from "./page.js";
 import { diamond, doubleRule, rule, shadow, stockOf } from "./paper.js";
@@ -146,7 +146,9 @@ export function notice(g: Brush, scene: Scene, text: string, k: number, alpha: n
   doubleRule(g, box.x + 14, box.y + 12, box.w - 28, theme.colors.onPanel, 3);
   doubleRule(g, box.x + 14, box.y + box.h - 12, box.w - 28, theme.colors.onPanel, 3, -1);
   const shown = clamp(k) * words.length;
-  for (const [index, word] of words.entries()) writeWord(g, scene, { ...word, x: word.x + box.x + 42 - left, y: word.y + box.y + 21 - up }, index, theme.colors.onPanel, clamp(shown - index));
+  // Hidden words in the plain color of text would come out in many colors, and this is black print.
+  const ink = mix(theme.colors.onPanel, theme.colors.panel, 0.02);
+  for (const [index, word] of words.entries()) writeWord(g, scene, { ...word, x: word.x + box.x + 42 - left, y: word.y + box.y + 21 - up }, index, ink, clamp(shown - index));
   g.restore();
 }
 

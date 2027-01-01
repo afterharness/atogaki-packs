@@ -69,9 +69,18 @@ export function setHeadline(g: Brush, scene: Scene, text: string, box: Box, { mo
   });
 }
 
-/** Writes one word of a headline. `nth` keeps hidden words apart. */
+/**
+ * Writes one word of a headline. `nth` keeps hidden words apart. Their signs
+ * stand still, unlike those of other hidden text: what is set in type or
+ * printed does not change. They are drawn around the origin, as the stage picks
+ * the signs of scenery by where they are, and a word may move.
+ */
 export function writeWord(g: Brush, scene: Scene, word: Word, nth: number, color: string, alpha = 1): void {
-  write(g, scene, word.text, word.x, word.y, { size: word.size, weight: 800, color, font: scene.theme.fonts.display, alpha, line: nth, scenery: word.size < 20 });
+  const isHidden = word.text.includes("█");
+  g.save();
+  g.translate(word.x, word.y);
+  write(g, scene, word.text, 0, 0, { size: word.size, weight: 800, color, font: scene.theme.fonts.display, alpha, line: nth, scenery: isHidden || word.size < 20 });
+  g.restore();
 }
 
 /** The largest that a headline on the page gets. Short ones would shout otherwise. */
