@@ -256,9 +256,10 @@
       { "voice": "lift", "from": 0.62 }
     ],
     "corridor": [
-      { "voice": "whirr", "from": 0, "to": 0.95, "stretch": true, "gain": 1.6 },
-      { "voice": ["slide", "slide-back"], "follow": "pace", "pace": 0.2, "from": 0.02, "to": 0.9, "every": 0.1, "gain": 0.6 },
-      { "voice": "arrive", "from": 0.8 }
+      { "voice": "drop", "from": 0, "gain": 1.4 },
+      { "voice": "whirr", "from": 0, "to": 0.95, "stretch": true, "gain": 3.6 },
+      { "voice": ["slide", "slide-back"], "follow": "pace", "pace": 0.2, "from": 0.02, "to": 0.9, "every": 0.1, "gain": 1.8 },
+      { "voice": "bolt", "from": 0.84, "gain": 1.1 }
     ],
     "lock": [
       { "voice": "set", "from": 0.05 },
