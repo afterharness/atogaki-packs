@@ -1,0 +1,22 @@
+{
+  "id": "mixdown",
+  "start": { "sky": "#171412", "horizon": "#211d1a", "ground": "#2b2622", "line": "#71655b" },
+  "finish": { "sky": "#26201c", "horizon": "#342b25", "ground": "#43372f", "line": "#a8978a" },
+  "colors": {
+    "panel": "#14110f",
+    "onPanel": "#f7efe4",
+    "mutedOnPanel": "#b3a598",
+    "agent": "#ffe2ae",
+    "look": "#a6dcf5",
+    "good": "#5df08c",
+    "bad": "#ff5040",
+    "files": ["#f08a5d", "#54a8e8", "#f2b63c", "#a587ee", "#33b8a8", "#ee7ba4", "#b5c44c", "#d9c4a3"]
+  },
+  "fonts": { "display": "Space Grotesk", "code": "JetBrains Mono" },
+  "files": [
+    { "family": "Space Grotesk", "weight": 500, "file": "@fontsource/space-grotesk/files/space-grotesk-latin-500-normal.woff2" },
+    { "family": "Space Grotesk", "weight": 700, "file": "@fontsource/space-grotesk/files/space-grotesk-latin-700-normal.woff2" },
+    { "family": "JetBrains Mono", "weight": 500, "file": "@fontsource/jetbrains-mono/files/jetbrains-mono-latin-500-normal.woff2" },
+    { "family": "JetBrains Mono", "weight": 800, "file": "@fontsource/jetbrains-mono/files/jetbrains-mono-latin-800-normal.woff2" }
+  ]
+}

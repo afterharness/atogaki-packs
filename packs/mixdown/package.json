@@ -1,0 +1,15 @@
+{
+  "name": "mixdown",
+  "version": "1.0.0",
+  "description": "A multitrack recorder. Files are tracks, edits are takes recorded as the tape runs, and the session is a song when it is done",
+  "author": "AfterHarness",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "atogaki": {
+    "api": 2,
+    "entry": "src/index.ts",
+    "theme": "theme.json",
+    "animations": {}
+  }
+}
