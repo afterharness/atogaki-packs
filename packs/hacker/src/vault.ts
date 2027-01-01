@@ -60,6 +60,9 @@ interface Turn {
   alarm: number;
 }
 
+/** Whether a step has code to read, which the vault has to make room for. In abstract mode there is none. */
+const hasCode = (step: CoursePlan["steps"][number]["step"]): boolean => step.action === "edit" && step.data.lines.length > 0 && !step.data.path.includes("█");
+
 const center: Dial = { x: 0, y: 0, zoom: 1 };
 
 /**
@@ -79,7 +82,6 @@ export class Vault implements Course {
   readonly traces: Trace[] = [];
   /** Whether the film opens with a prompt, which the vault waits for. */
   private readonly asked: boolean;
-  private readonly hidden: boolean;
   private readonly turns: Turn[] = [];
   private readonly trips = new Map<string, Trip[]>();
   /** Where each subagent comes in, as a direction. */
@@ -94,7 +96,6 @@ export class Vault implements Course {
     const first = steps[0];
     this.asked = first?.step.action === "prompt";
     this.opening = first && this.asked ? first.end : 0.7;
-    this.hidden = files.some(({ path }) => path.includes("█"));
     this.floor = layOut(files, frame, rng);
     this.lanes = [...this.floor.lanes, this.floor.size + 20];
     this.loose = this.floor.locks.map((_, index) => (index % 2 ? -1 : 1) * rng.between(0.22, 0.86) * Math.PI);
@@ -322,8 +323,7 @@ export class Vault implements Course {
 
   /** How far the code has taken over its part of the frame, from 0 to 1. */
   coding(t: number): number {
-    if (this.hidden) return 0;
-    return this.plan.steps.reduce((most, { step, start, end }) => (step.action === "edit" && step.data.lines.length > 0 ? Math.max(most, Math.min(part(t, start - 0.05, start + 0.2), 1 - part(t, end, end + 0.35))) : most), 0);
+    return this.plan.steps.reduce((most, { step, start, end }) => (hasCode(step) ? Math.max(most, Math.min(part(t, start - 0.05, start + 0.2), 1 - part(t, end, end + 0.35))) : most), 0);
   }
 
   camera(t: number): Point & { zoom: number } {
@@ -364,11 +364,11 @@ export class Vault implements Course {
     const edit = active.find(({ step }) => step.action === "edit")?.step;
     if (plate && edit?.action === "edit") {
       const point = spot(center, plate.r, plate.a);
-      const code = edit.data.lines.length > 0 && !this.hidden;
+      const code = hasCode(edit);
       const lean = { x: point.x * 0.1, y: point.y * 0.1 };
       if (code && wide) return edit.spotlight ? show(point, { x: 560, y: inset + room * 0.48 }, 1.5) : show(lean, { x: 648, y: inset + room * 0.47 }, whole);
       if (code) return edit.spotlight ? show(point, { x: width / 2, y: inset + 300 }, 1.2) : show(lean, { x: width / 2, y: inset > 0 ? inset + 162 : 288 }, inset > 0 ? 0.5 : 0.82);
-      return show({ x: point.x * 0.7, y: point.y * 0.7 }, { x: width / 2, y: inset + room * 0.46 }, edit.spotlight ? 1.55 : whole * 1.28);
+      return show({ x: point.x * 0.7, y: point.y * 0.7 }, { x: width / 2, y: inset + room * 0.46 }, (edit.spotlight ? 1.55 : whole * 1.28) * (wide ? 1 : 0.88));
     }
     if (plate) {
       const point = spot(center, plate.r, plate.a);

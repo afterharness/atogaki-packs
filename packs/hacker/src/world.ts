@@ -244,7 +244,12 @@ function drawNote(g: Brush, scene: Scene, vault: Vault, note: Note, group: FileS
   const { scenery, theme: { colors }, t } = scene;
   const file = note.path === undefined ? undefined : scene.file(note.path);
   const seen = file ? (file.created ? file.born : file.seen) : 0.4 + 0.6 * Math.max(0, ...group.map((item) => item.seen));
-  const alpha = seen * part(vault.risen(t), 0.75, 1) * (note.side > 0 && scene.board && scene.frame.width > scene.frame.height ? 1 - vault.coding(t) : 1);
+  const end = note.bends.at(-1);
+  if (!end) return;
+  // Names make way for the code, where it comes over them.
+  const wide = scene.frame.width > scene.frame.height;
+  const under = scene.board && (wide ? note.side > 0 : (end.y - scene.camera.y) * scene.camera.zoom + scene.frame.height / 2 > scene.board.y - 20);
+  const alpha = seen * part(vault.risen(t), 0.75, 1) * (under ? 1 - vault.coding(t) : 1);
   if (alpha <= 0.01) return;
   const own = paint(scene, note);
   const heat = file?.heat ?? 0;
@@ -258,8 +263,6 @@ function drawNote(g: Brush, scene: Scene, vault: Vault, note: Note, group: FileS
     g.strokeStyle = fade(color, (0.38 + 0.5 * heat) * alpha);
     g.stroke();
   }
-  const end = note.bends.at(-1);
-  if (!end) return;
   write(g, scene, note.text, end.x + note.side * 8, end.y + 1, {
     size: note.size, align: note.side > 0 ? "left" : "right", scenery: true, alpha,
     color: file ? mix(mix(scenery.line, colors.onPanel, 0.62), hot, Math.max(0.85 * heat, file.bad)) : mix(own, scenery.line, 0.25),

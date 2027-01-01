@@ -11,7 +11,10 @@
     "entry": "src/index.ts",
     "theme": "theme.json",
     "animations": {
-      "prompt": ["decode", "tumblers", "cipher"]
+      "prompt": ["decode", "tumblers", "cipher"],
+      "read": ["pick", "scan"],
+      "search": ["sweep", "collar"],
+      "edit": ["inject", "recut", "splice", "last-pin", "flood"]
     }
   }
 }
