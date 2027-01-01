@@ -1,13 +1,12 @@
 import { clamp, defineAnimation, easeInOut, easeOut, fade, middle, mix, part, pulse, rounded, type Box, type Brush, type FileState, type Point, type Scene } from "@atogaki/stage";
 import { between, command, isCheck, pencil, pinAt, tick } from "./kit.js";
-import { grease, loop, noise, onPaper, sheet, tonesOf } from "./material.js";
+import { grease, loop, noise, sheet, tonesOf } from "./material.js";
 
 /** Commands: what is tried out on the case, and whether it holds. */
 
 /** The print of a stamp: a check in a frame, with spots that took no ink. */
 function print(g: Brush, scene: Scene, { x, y, w, h }: Box, color: string, strength: number): void {
   if (strength <= 0) return;
-  const { paper } = tonesOf(scene);
   g.save();
   g.globalAlpha *= strength;
   g.translate(x + w / 2, y + h / 2);
@@ -28,7 +27,7 @@ function print(g: Brush, scene: Scene, { x, y, w, h }: Box, color: string, stren
   }
   g.lineWidth = h * 0.05;
   g.stroke();
-  g.fillStyle = fade(paper, 0.75);
+  g.fillStyle = fade(scene.theme.colors.panel, 0.75);
   for (let spot = 0; spot < 26; spot++) g.fillRect((noise(spot, 51) - 0.5) * w, (noise(spot, 52) - 0.5) * h, 1.5 + 3 * noise(spot, 53), 1.5 + 2 * noise(spot, 54));
   g.restore();
 }
@@ -77,7 +76,7 @@ export const stamped = defineAnimation<"run">({
     const box = command(g, shot, 168);
     const mark = { w: 124, h: 58 };
     const at = { x: box.x + box.w - mark.w / 2 - 30, y: box.y + 7 + mark.h };
-    const color = onPaper(theme, isCheck(data.class) ? theme.colors.good : theme.colors.look);
+    const color = isCheck(data.class) ? theme.colors.good : theme.colors.look;
     const down = easeInOut(part(p, 0.24, 0.45)) ** 1.6;
     const up = easeInOut(part(p, 0.53, 0.74));
     print(g, scene, { x: at.x - mark.w / 2, y: at.y - mark.h, ...mark }, color, 0.92 * part(p, 0.45, 0.46) * alpha);
@@ -128,7 +127,7 @@ export const punched = defineAnimation<"run">({
     if (show <= 0 || to <= from) return;
     g.save();
     g.globalAlpha *= clamp(1 - 3 * out);
-    sheet(g, scene, { x: from, y, w: to - from, h: high }, { key: 90, color: mix(theme.colors.panel, theme.colors.files[0] as string, 0.18), lift: 12, rough: 0.6 });
+    sheet(g, scene, { x: from, y, w: to - from, h: high }, { key: 90, color: mix(tones.leaf, theme.colors.files[0] as string, 0.18), lift: 12, rough: 0.6 });
     g.beginPath();
     for (let column = Math.ceil((from + 14 - shift) / pitch); column * pitch + shift < to - 10; column++) {
       const x = column * pitch + shift;
@@ -167,7 +166,7 @@ export const punched = defineAnimation<"run">({
     g.arc(reader.x + reader.w / 2, reader.y + 10, 5, 0, Math.PI * 2);
     g.fillStyle = mix(theme.colors.files[0] as string, theme.colors.good, cut);
     g.fill();
-    if (cut > 0) tick(g, { x: slipBox.x + slipBox.w - 4, y: slipBox.y + 4 }, 46, easeOut(cut), onPaper(theme, isCheck(data.class) ? theme.colors.good : theme.colors.look), 8);
+    if (cut > 0) tick(g, { x: slipBox.x + slipBox.w - 4, y: slipBox.y + 4 }, 46, easeOut(cut), isCheck(data.class) ? theme.colors.good : theme.colors.look, 8);
     g.restore();
   },
 });
@@ -209,7 +208,7 @@ export const lampOut = defineAnimation<"run">({
     g.globalCompositeOperation = "lighter";
     const beam = g.createLinearGradient(0, 112, 0, 760);
     const warm = mix(scene.scenery.horizon, theme.colors.files[0] as string, 0.4);
-    beam.addColorStop(0, fade(warm, 0.07 * power * come));
+    beam.addColorStop(0, fade(warm, 0.07 * (1 - 0.65 * scene.light) * power * come));
     beam.addColorStop(1, fade(warm, 0));
     g.fillStyle = beam;
     // Cones within each other, so that its edge is soft.
@@ -271,9 +270,11 @@ export const accused = defineAnimation<"run">({
     const { p, out, scene, theme, agent } = shot;
     const red = theme.colors.bad;
     const alpha = 1 - out;
-    const box = command(g, shot);
     const { files, isKnown } = suspects(scene, agent);
     const some = files.slice(0, 4);
+    // The world circles what a check points at. For other commands it has to be done here.
+    if (!isKnown) for (const file of some) grease(g, loop(file.view, file.index, 20), 6, red, easeOut(part(p, 0.46, 0.64)), alpha);
+    const box = command(g, shot);
     let tip: Point | undefined;
     for (const [index, file] of some.entries()) {
       const { view } = file;
@@ -296,7 +297,6 @@ export const accused = defineAnimation<"run">({
       const lean = Math.atan2(end.y - (line[17] as Point).y, end.x - (line[17] as Point).x);
       for (const side of [-1, 1]) grease(g, [0, 0.5, 1].map((step) => ({ x: end.x - Math.cos(lean + side * 0.55) * 30 * step, y: end.y - Math.sin(lean + side * 0.55) * 30 * step })), 6, red, head, alpha);
       if (k > 0) tip = line[Math.floor(k * 20)];
-      if (!isKnown) grease(g, loop(view, file.index, 20), 6, red, easeOut(part(p, 0.46, 0.64)), alpha);
     }
     const under = easeInOut(part(p, 0.44, 0.5));
     grease(g, [0, 0.2, 0.4, 0.6, 0.8, 1].map((step) => ({ x: box.x + 30 + (box.w - 64) * step, y: box.y + box.h - 7 + Math.sin(step * 9) * 1.6 })), 4, red, under, clamp(1 - 3 * out));

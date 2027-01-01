@@ -193,7 +193,8 @@ export function held(g: Brush, scene: Scene, file: FileState, at: Point, size: n
   if (!(scene.course instanceof Case) || alpha <= 0) return;
   const spot = scene.course.spot(file.path);
   // Close to the eye it is as bright as paper gets, however dark the board is.
-  const tones = { ...tonesOf(scene), paper: mix(tonesOf(scene).paper, "#ffffff", 0.06) };
+  const own = tonesOf(scene);
+  const tones = { ...own, paper: mix(own.paper, own.leaf, 0.5) };
   const { w, h } = file.box;
   g.save();
   g.globalAlpha *= clamp(alpha);
@@ -217,7 +218,8 @@ export function held(g: Brush, scene: Scene, file: FileState, at: Point, size: n
 export function magnified(g: Brush, scene: Scene, files: FileState[], at: Point, size: number): void {
   if (!(scene.course instanceof Case)) return;
   const { camera, frame, course } = { ...scene, course: scene.course };
-  const tones = { ...tonesOf(scene), paper: mix(tonesOf(scene).paper, "#ffffff", 0.08) };
+  const own = tonesOf(scene);
+  const tones = { ...own, paper: own.leaf };
   g.save();
   g.translate(at.x, at.y);
   g.scale(size, size);

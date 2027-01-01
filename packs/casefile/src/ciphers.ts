@@ -147,7 +147,7 @@ export const grille = defineAnimation<"edit">({
     if (show <= 0) return;
     g.save();
     g.globalAlpha *= show;
-    sheet(g, scene, { x: center.x - wide / 2, y: center.y - wide / 2, w: wide, h: wide }, { key: 610, lift: 18 });
+    sheet(g, scene, { x: center.x - wide / 2, y: center.y - wide / 2, w: wide, h: wide }, { key: 610, lift: 18, color: tones.leaf });
     const size = cell * 0.68;
     const good = onPaper(theme, colors.good);
     for (const [index, key] of keys.entries()) {
@@ -213,7 +213,7 @@ export const developed = defineAnimation<"edit">({
     if (show <= 0) return;
     g.save();
     g.globalAlpha *= show;
-    sheet(g, scene, box, { key: 640, lift: 18 });
+    sheet(g, scene, box, { key: 640, lift: 18, color: tones.leaf });
     const warm = part(p, 0.12, 0.82) * rows;
     for (const [row, { key, long, gone }] of words.entries()) {
       const count = Math.round(((w - 60) / 27) * long);

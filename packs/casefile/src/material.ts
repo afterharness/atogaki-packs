@@ -12,6 +12,8 @@ export function noise(a: number, b: number): number {
 /** The colors of the materials, from those of the theme. */
 export interface Tones {
   paper: string;
+  /** Paper that is held close to the eye, which is bright however dark the board is. */
+  leaf: string;
   /** The back of a sheet, and sheets below another one. */
   back: string;
   ink: string;
@@ -28,8 +30,11 @@ export function paperAndInk({ colors: { panel, onPanel } }: Theme): [string, str
 export function tonesOf({ theme, scenery, light }: Scene): Tones {
   const [paper, ink] = paperAndInk(theme);
   const lit = mix(paper, scenery.ground, 0.14 * (1 - light) + 0.02);
-  return { paper: lit, back: mix(lit, mix(scenery.ground, ink, 0.35), 0.58), ink, cork: scenery.ground, dark: mix(scenery.sky, "#000000", 0.55) };
+  return { paper: lit, leaf: mix(paper, "#ffffff", 0.05), back: mix(lit, mix(scenery.ground, ink, 0.35), 0.58), ink, cork: scenery.ground, dark: mix(scenery.sky, "#000000", 0.55) };
 }
+
+/** A strip of paper on a panel: a little lighter than the panel, and still one that its text can be read on. */
+export const pasted = ({ colors: { panel, onPanel } }: Theme): string => mix(panel, "#ffffff", contrast(panel, "#ffffff") < contrast(onPanel, "#ffffff") ? 0.5 : 0.07);
 
 /** A color as it has to be to stand out on paper: a pale one of a theme made for dark panels gets darker. */
 export function onPaper(theme: Theme, color: string, least = 3.4): string {

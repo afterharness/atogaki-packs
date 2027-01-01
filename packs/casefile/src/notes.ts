@@ -2,7 +2,7 @@ import { clamp, createRng, defineAnimation, easeInOut, easeOut, fade, glyph, mea
 import { Case, FILED, READ } from "./case.js";
 import { strips } from "./cards.js";
 import { blend, boxBetween, briefAt, pop } from "./kit.js";
-import { cord, grease, noise, pin, sheet, tonesOf } from "./material.js";
+import { cord, grease, noise, onPaper, pasted, pin, sheet, tonesOf } from "./material.js";
 
 /** The prompts: the case comes in on paper, is read, and is pinned to the corner of the board where its string begins. */
 
@@ -28,7 +28,7 @@ function lay(g: Brush, { data, age, scene, frame }: Shot<"prompt">, large: numbe
  * into the strokes that it has there, so that the world can go on drawing it.
  * `content` draws on the sheet, with its corner at 0, 0.
  */
-function file(g: Brush, { p, out, scene, agent, theme }: Shot<"prompt">, home: Box, key: number, content: () => void, enter = 1): void {
+function file(g: Brush, { p, out, scene, agent, theme }: Shot<"prompt">, home: Box, key: number, content: () => void, color = theme.colors.panel): void {
   const k = easeInOut(part(p, READ, FILED - 0.05));
   const ours = scene.course instanceof Case;
   if (ours && p >= FILED) return;
@@ -36,11 +36,11 @@ function file(g: Brush, { p, out, scene, agent, theme }: Shot<"prompt">, home: B
   const goal = briefAt(scene, agent);
   const box = boxBetween(home, goal, k);
   g.save();
-  g.globalAlpha *= (ours ? 1 : 1 - part(k, 0.7, 1)) * (1 - out) * enter;
+  g.globalAlpha *= (ours ? 1 : 1 - part(k, 0.7, 1)) * (1 - out);
   g.translate(box.x + box.w / 2, box.y);
   g.rotate((ours ? -0.025 : 0) * k);
   g.translate(-box.w / 2, 0);
-  sheet(g, scene, { x: 0, y: 0, w: box.w, h: box.h }, { key, color: mix(theme.colors.panel, tones.paper, k), lift: blend(30, 7, k), rough: blend(1.8, 1.4, k) });
+  sheet(g, scene, { x: 0, y: 0, w: box.w, h: box.h }, { key, color: mix(color, tones.paper, k), lift: blend(30, 7, k), rough: blend(1.8, 1.4, k) });
   const shown = 1 - part(k, 0.5, 0.85);
   if (shown > 0) {
     g.save();
@@ -110,7 +110,7 @@ export const telegram = defineAnimation<"prompt">({
     const come = first ? 1 : easeOut(part(p, 0, 0.16));
     const home = { x: (frame.width - wide) / 2, y: top - (1 - come) * (high + 120), w: wide, h: high };
     file(g, shot, home, 401, () => {
-      const rule = fade(mix(colors.look, tones.paper, 0.2), 0.55);
+      const rule = fade(colors.look, 0.45);
       if (first) {
         // A form has boxes to fill in. What was filled in is too far gone to read.
         g.beginPath();
@@ -129,9 +129,9 @@ export const telegram = defineAnimation<"prompt">({
         g.stroke();
         g.fillStyle = rule;
         for (const [share, long] of [[0, 84], [0.2, 128], [0.46, 62]] as const) g.fillRect(38 + (wide - 52) * share, 34, Math.min(long, (wide - 52) * 0.16), 6);
-        g.fillStyle = fade(tones.ink, 0.5);
+        g.fillStyle = fade(colors.onPanel, 0.5);
         for (const [share, long] of [[0, 104], [0.2, 190], [0.46, 120]] as const) g.fillRect(38 + (wide - 52) * share, 66, Math.min(long, (wide - 52) * 0.17), 10);
-        postmark(g, { x: wide - 190, y: 74 }, 52, fade(mix(colors.look, tones.ink, 0.3), 0.42));
+        postmark(g, { x: wide - 190, y: 74 }, 52, fade(mix(colors.look, colors.onPanel, 0.3), 0.42));
       }
       let left = reached(all, p);
       for (const [index, line] of all.entries()) {
@@ -144,7 +144,7 @@ export const telegram = defineAnimation<"prompt">({
         g.save();
         g.translate(size * 0.75 + (noise(index, 61) - 0.5) * 14, head + index * row + size * 0.75);
         g.rotate((noise(index, 62) - 0.5) * 0.011);
-        sheet(g, scene, { x: 0, y: -size * 0.75, w, h: size * 1.5 }, { key: 410 + index, color: mix(colors.panel, "#ffffff", 0.5), lift: 3, rough: 1.1 });
+        sheet(g, scene, { x: 0, y: -size * 0.75, w, h: size * 1.5 }, { key: 410 + index, color: pasted(theme), lift: 3, rough: 1.1 });
         write(g, scene, shown, size * 0.5, size * 0.06, style);
         g.restore();
       }
@@ -327,7 +327,7 @@ function wheel(g: Brush, scene: Scene, at: Point, r: number, inner: number, turn
     g.save();
     g.translate(at.x + Math.cos(angle) * ((r + inner) / 2 - size * 0.08), at.y + Math.sin(angle) * ((r + inner) / 2 - size * 0.08));
     g.rotate(angle + Math.PI / 2);
-    glyph(g, { x: 0, y: 0 }, size * (1 + 0.2 * near), key + sign * 7, mix(tones.ink, scene.theme.colors.agent, near));
+    glyph(g, { x: 0, y: 0 }, size * (1 + 0.2 * near), key + sign * 7, mix(tones.ink, onPaper(scene.theme, scene.theme.colors.agent), near));
     g.restore();
   }
   g.restore();
@@ -366,8 +366,8 @@ export const cipher = defineAnimation<"prompt">({
       const from = turn(Math.floor(step));
       const angle = from + (turn(Math.floor(step) + 1) - from) * (step % 1);
       const still = 1 - Math.sin((step % 1) * Math.PI);
-      wheel(g, scene, at, r, r * 0.74, -Math.PI / 2 - angle * 0.5, 24, 300, still, mix(colors.panel, tones.ink, 0.06));
-      wheel(g, scene, at, r * 0.73, r * 0.47, -Math.PI / 2 + angle, 24, 900, still, colors.panel);
+      wheel(g, scene, at, r, r * 0.74, -Math.PI / 2 - angle * 0.5, 24, 300, still, mix(tones.leaf, tones.ink, 0.06));
+      wheel(g, scene, at, r * 0.73, r * 0.47, -Math.PI / 2 + angle, 24, 900, still, tones.leaf);
       // A window over both rings, where the pair stands that is read.
       g.beginPath();
       g.roundRect(at.x - r * 0.1, at.y - r * 1.03, r * 0.2, r * 0.58, r * 0.04);
@@ -384,11 +384,11 @@ export const cipher = defineAnimation<"prompt">({
       for (const [index, key] of keys.entries()) {
         const k = clamp(known - index);
         if (k <= 0) continue;
-        glyph(g, { x: size * 1.2 + index * size * 0.92, y: strip.h / 2 }, size * (1.35 - 0.35 * easeOut(k)), key, mix(tones.ink, colors.agent, 1 - part(known - index, 0.6, 2.4)));
+        glyph(g, { x: size * 1.2 + index * size * 0.92, y: strip.h / 2 }, size * (1.35 - 0.35 * easeOut(k)), key, mix(tones.ink, onPaper(theme, colors.agent), 1 - part(known - index, 0.6, 2.4)));
       }
       const end = { x: size * 1.2 + Math.min(count - 0.4, known) * size * 0.92, y: strip.h * 0.8 };
-      grease(g, Array.from({ length: 12 }, (_, step) => ({ x: size * 0.8 + ((end.x - size * 0.8) * step) / 11, y: strip.h * 0.84 + Math.sin(step * 1.4) * 1.5 })), 4, colors.look, 1, 0.75);
-    });
+      grease(g, Array.from({ length: 12 }, (_, step) => ({ x: size * 0.8 + ((end.x - size * 0.8) * step) / 11, y: strip.h * 0.84 + Math.sin(step * 1.4) * 1.5 })), 4, onPaper(theme, colors.look), 1, 0.75);
+    }, tones.leaf);
     const tied = middle(strip);
     if (put < 1 && known > 1) cord(g, { x: at.x, y: at.y }, { x: tied.x, y: strip.y + 6 }, 0, 3, colors.agent, tones.dark, (1 - put) * (1 - out) * pop(part(known, 1, 2)));
   },

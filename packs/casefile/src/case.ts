@@ -144,7 +144,8 @@ export class Case implements Course {
   /**
    * Finds the string that each failure snaps: the last one to the file that was
    * changed before it, as that is where the trouble is. It is tied again at the
-   * turning point of the film, or else by the next command that passes.
+   * turning point of the film, or else by the next command that passes, or at
+   * the latest when the case is solved.
    */
   private snap(): void {
     for (const { at, ok } of this.verdicts) {
@@ -155,7 +156,8 @@ export class Case implements Course {
       const thread = free.findLast(({ ends }) => ends.includes(culprit)) ?? free.at(-1);
       const turn = this.plan.steps.find(({ step, start }) => step.spotlight && start > at);
       const pass = this.verdicts.find((item) => item.ok && item.at > at);
-      const mended = Math.min(turn ? turn.start + (turn.end - turn.start) * TIED : Infinity, pass?.at ?? Infinity);
+      const solved = this.plan.steps.find(({ step }) => step.action === "end" && step.data.ok);
+      const mended = Math.min(turn ? turn.start + (turn.end - turn.start) * TIED : Infinity, pass?.at ?? Infinity, solved ? solved.start + 0.2 : Infinity);
       if (thread) this.breaks.push({ thread, at, mended });
     }
   }

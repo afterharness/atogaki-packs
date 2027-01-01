@@ -11,26 +11,30 @@ function backdrop(g: Brush, scene: Scene): void {
   g.fillRect(0, 0, width, height);
 }
 
-/** Cork: a few tones of crumbs, each drawn in one go, and some large, faint spots. */
+/** Cork: a few tones of crumbs, each drawn in one go, over large, faint patches. */
 function cork(g: Brush, scene: Scene, { x, y, w, h }: Box): void {
   const { scenery, camera } = scene;
   const rng = createRng(41);
   g.fillStyle = scenery.ground;
   g.fillRect(x, y, w, h);
-  for (let spot = 0; spot < 9; spot++) {
-    const at = { x: x + rng() * w, y: y + rng() * h };
-    const far = (0.16 + 0.2 * rng()) * w;
-    const light = g.createRadialGradient(at.x, at.y, 0, at.x, at.y, far);
-    const color = spot % 2 ? scenery.line : mix(scenery.ground, "#ffffff", 0.4);
-    light.addColorStop(0, fade(color, 0.15));
-    light.addColorStop(1, fade(color, 0));
-    g.fillStyle = light;
-    g.fillRect(at.x - far, at.y - far, far * 2, far * 2);
+  g.lineCap = "round";
+  // Pale and dark patches, as broad strokes. Gradients would take most of the time of a frame.
+  for (const [color, alpha] of [[scenery.line, 0.035], [mix(scenery.ground, "#ffffff", 0.5), 0.035]] as const) {
+    for (const share of [0.13, 0.09, 0.05]) {
+      g.beginPath();
+      for (let patch = 0; patch < 9; patch++) {
+        const at = { x: x + rng() * w, y: y + rng() * h };
+        g.moveTo(at.x, at.y);
+        g.lineTo(at.x + (rng() - 0.5) * w * 0.22, at.y + (rng() - 0.5) * h * 0.2);
+      }
+      g.lineWidth = share * w;
+      g.strokeStyle = fade(color, alpha);
+      g.stroke();
+    }
   }
   // As many crumbs for every board, so a large one costs no more than a small one.
   const unit = Math.sqrt((w * h) / 2_000_000);
   const near = clamp(camera.zoom * unit, 0.7, 2);
-  g.lineCap = "round";
   for (const [count, size, color, alpha] of [[170, 17, mix(scenery.ground, "#ffffff", 0.4), 0.07], [210, 13, scenery.line, 0.09], [240, 5.5, scenery.line, 0.3], [260, 3.4, scenery.line, 0.42], [230, 4.4, mix(scenery.ground, "#ffffff", 0.34), 0.34], [150, 2.6, mix(scenery.line, "#000000", 0.4), 0.5]] as const) {
     g.beginPath();
     for (let index = 0; index < count; index++) {
@@ -207,13 +211,14 @@ function lamplight(g: Brush, scene: Scene, course: Case): void {
   g.fillStyle = shade;
   g.fillRect(view.x, view.y, view.w, view.h);
   g.globalCompositeOperation = "lighter";
-  const warm = g.createRadialGradient(x, y, 0, x, y, far * 0.8);
+  const wide = far * 0.8;
+  const warm = g.createRadialGradient(x, y, 0, x, y, wide);
   const strength = (0.2 - 0.1 * light) * power * (1 - 0.8 * trouble);
   warm.addColorStop(0, fade(scenery.horizon, strength));
   warm.addColorStop(0.5, fade(scenery.horizon, strength * 0.45));
   warm.addColorStop(1, fade(scenery.horizon, 0));
   g.fillStyle = warm;
-  g.fillRect(view.x, view.y, view.w, view.h);
+  g.fillRect(x - wide, y - wide, wide * 2, wide * 2);
   g.restore();
 }
 
@@ -246,7 +251,7 @@ function carrier(g: Brush, agent: AgentState, scene: Scene): void {
 function team(g: Brush, scene: Scene, crew: Crew): void {
   const tones = tonesOf(scene);
   crewStrip(g, scene, crew, (box: Box, { color, done, index }) => {
-    sheet(g, scene, box, { key: 300 + index, lift: 7, rough: 1.4, color: mix(scene.theme.colors.panel, tones.back, 0.25 * done) });
+    sheet(g, scene, box, { key: 300 + index, lift: 7, rough: 1.4, color: mix(scene.theme.colors.panel, tones.back, 0.16 * done) });
     g.fillStyle = color;
     g.fillRect(box.x + 2, box.y + 2, 6, box.h - 4);
     pin(g, { x: box.x + box.w - 24, y: box.y + 13 }, 7.5, color, tones.dark);

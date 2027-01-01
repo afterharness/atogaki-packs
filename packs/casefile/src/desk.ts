@@ -156,14 +156,14 @@ export const letter = defineAnimation<"web">({
       g.translate(spotted.x, spotted.y - 70 * pulse(go));
       g.rotate((side * 0.05 - 0.04) * (1 - go) + go * side * -0.5);
       g.scale(size, size);
-      sheet(g, scene, { x: -w * 0.44, y: -94, w: w * 0.88, h: 188 }, { key: 702, lift: 6 + 16 * go });
+      sheet(g, scene, { x: -w * 0.44, y: -94, w: w * 0.88, h: 188 }, { key: 702, lift: 6 + 16 * go, color: tones.leaf });
       g.beginPath();
       for (let row = 0; row < 7; row++) {
         g.moveTo(-w * 0.44 + 30, -66 + row * 21);
         g.lineTo(-w * 0.44 + 30 + (w * 0.88 - 60) * (row === 6 ? 0.4 : 0.72 + 0.28 * noise(row, 91)), -66 + row * 21);
       }
       g.lineWidth = 5;
-      g.strokeStyle = fade(failed ? colors.bad : tones.ink, 0.5);
+      g.strokeStyle = fade(failed ? onPaper(theme, colors.bad) : tones.ink, 0.5);
       g.stroke();
       g.restore();
     };
@@ -177,7 +177,7 @@ export const letter = defineAnimation<"web">({
     g.globalAlpha *= 1 - leave;
     g.translate(spot.x, spot.y);
     g.rotate(tilt);
-    sheet(g, scene, { x: -w / 2, y: -h / 2, w, h }, { key: 701, lift: 16, color: mix(colors.panel, "#ffffff", 0.25) });
+    sheet(g, scene, { x: -w / 2, y: -h / 2, w, h }, { key: 701, lift: 16, color: mix(tones.leaf, "#ffffff", 0.2) });
     // The striped edge that letters have that came a long way.
     g.save();
     g.beginPath();
@@ -198,7 +198,7 @@ export const letter = defineAnimation<"web">({
     g.restore();
     g.save();
     g.translate(w / 2 - 100, -h / 2 + 32);
-    g.fillStyle = mix(colors.panel, "#ffffff", 0.6);
+    g.fillStyle = mix(tones.leaf, "#ffffff", 0.5);
     g.fillRect(0, 0, 66, 78);
     g.translate(6, 6);
     g.beginPath();
@@ -264,7 +264,7 @@ export const dossier = defineAnimation<"commit">({
     sheet(g, scene, box, { key: 720, lift: 20, color: mix(buff, tones.ink, 0.1) });
     // A few edges of what is in it already.
     const inside = Math.round(4 * part(p, 0.2, 0.52));
-    for (let index = 0; index < inside; index++) sheet(g, scene, { x: box.x + 26 * size + index * 9, y: box.y + (20 - index * 7) * size, w: w - 76 * size, h: h - 40 * size }, { key: 730 + index, lift: 4 });
+    for (let index = 0; index < inside; index++) sheet(g, scene, { x: box.x + 26 * size + index * 9, y: box.y + (20 - index * 7) * size, w: w - 76 * size, h: h - 40 * size }, { key: 730 + index, lift: 4, color: tones.leaf });
     g.restore();
     collect(g, scene, changedFiles(scene), center, part(p, 0.08, 0.56), 1.05 * size, alpha);
     // The front swings up from its lower edge.
@@ -282,7 +282,7 @@ export const dossier = defineAnimation<"commit">({
       g.stroke();
       g.globalAlpha *= part(shut, 0.6, 1);
       const field = { x: w * 0.12, y: -h * 0.8, w: w * 0.5, h: h * 0.3 };
-      sheet(g, scene, field, { key: 722, lift: 2 });
+      sheet(g, scene, field, { key: 722, lift: 2, color: tones.leaf });
       g.beginPath();
       for (const [row, long] of [0.8, 0.62, 0.34].entries()) {
         g.moveTo(field.x + 18, field.y + field.h * (0.28 + row * 0.24));
@@ -336,7 +336,7 @@ export const bundle = defineAnimation<"commit">({
       g.save();
       g.translate(center.x + (noise(index, 96) - 0.5) * 16, center.y + (noise(index, 97) - 0.5) * 14 - index * 1.5);
       g.rotate((noise(index, 98) - 0.5) * 0.14 * (1 - 0.6 * part(p, 0.5, 0.6)));
-      sheet(g, scene, { x: -w / 2, y: -h / 2, w, h }, { key: 740 + index, lift: index === 0 ? 18 : 3, color: index === there - 1 ? colors.panel : mix(colors.panel, tones.ink, 0.08) });
+      sheet(g, scene, { x: -w / 2, y: -h / 2, w, h }, { key: 740 + index, lift: index === 0 ? 18 : 3, color: index === there - 1 ? tones.leaf : mix(tones.leaf, tones.ink, 0.08) });
       if (index === there - 1) {
         g.beginPath();
         for (let row = 0; row < 12; row++) {
