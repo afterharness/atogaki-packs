@@ -3,6 +3,7 @@ import * as paper from "./paper.js";
 import * as draft from "./draft.js";
 import * as marks from "./marks.js";
 import { plan } from "./plan.js";
+import * as opens from "./opens.js";
 
 /** Blueprint: a session drafted onto the floor plan of its repo. */
 export default definePack({
@@ -21,4 +22,5 @@ export default definePack({
     paper.maquette, paper.rubbing, paper.unroll, paper.inlay,
     paper.bind, paper.foundation, paper.foldout, paper.dividers,
   ],
+  openings: [opens.compasses, opens.tower, opens.pencil],
 });
