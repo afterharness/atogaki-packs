@@ -1,4 +1,4 @@
-import { besideFile, clamp, codeBeside, defineAnimation, diff, easeInOut, easeOut, fade, glyph, mix, panel, part, pulse, ring, shortName, type Brush, type FileState, type Point, type Scene, type Shot } from "@atogaki/stage";
+import { besideFile, clamp, defineAnimation, diff, easeInOut, easeOut, fade, glyph, keepInside, mix, panel, part, pulse, ring, rounded, shortName, type Brush, type FileState, type Point, type Scene, type Shot } from "@atogaki/stage";
 import { around, chips, clearOfNames, label, line, noise, pop, summary, takeOut, wheelOn, workAngle, type Shown } from "./kit.js";
 import { bevel, button, cast, disc, groove, jewel, paintWheel, ruby, screw, sheen, tones, wheelPath, type Look } from "./metal.js";
 import { movementOf, type Movement } from "./movement.js";
@@ -9,9 +9,29 @@ import { metals, spring } from "./plate.js";
 const WHITE = "#ffffff";
 const BLACK = "#000000";
 
+/**
+ * The code beside a wheel, `gap` pixels away. Returns whether there was any.
+ * In a frame that is not wide, the panel of `diff` lets through what is behind
+ * it. Here that is bright brass full of teeth, so a firm plate goes below it.
+ */
+function code(g: Brush, { scene, data, p, out }: Shot<"edit">, file: FileState, gap = 90): boolean {
+  if (scene.abstract || data.lines.length === 0) return false;
+  const title = summary(file.path, data);
+  const { w, h } = panel(scene, data.lines, { title });
+  const at = keepInside(scene, { ...besideFile(scene, file, { w, h }, gap), w, h });
+  const alpha = part(p, 0, 0.12) * (1 - out);
+  if (scene.frame.width <= scene.frame.height) {
+    rounded(g, at, 10);
+    g.fillStyle = fade(scene.theme.colors.panel, 0.82 * alpha);
+    g.fill();
+  }
+  diff(g, scene, data.lines, at, (p - 0.1) / 0.7, { title, alpha });
+  return true;
+}
+
 /** The code beside the wheel, or its name if there is no code to read. A wheel that stays in its place has its name on it as well. */
 function finish(g: Brush, shot: Shot<"edit">, file: FileState, shown: Shown, isInPlace = false): void {
-  if (!codeBeside(g, shot)) name(g, shot, file, shown);
+  if (!code(g, shot, file)) name(g, shot, file, shown);
   else if (isInPlace) own(g, shot, file, shown);
 }
 
@@ -26,12 +46,8 @@ function name(g: Brush, shot: Shot<"edit">, file: FileState, shown: Shown): void
 
 /** The same with more room between the code and the wheel, for the work of a hammer. */
 function finishApart(g: Brush, shot: Shot<"edit">, file: FileState, shown: Shown): void {
-  const { scene, data, p, out } = shot;
-  if (scene.abstract || data.lines.length === 0) return name(g, shot, file, shown);
-  const title = summary(file.path, data);
-  const at = besideFile(scene, file, panel(scene, data.lines, { title }), shown.unit * 12);
-  diff(g, scene, data.lines, at, (p - 0.1) / 0.7, { title, alpha: part(p, 0, 0.12) * (1 - out) });
-  own(g, shot, file, shown);
+  if (!code(g, shot, file, shown.unit * 12)) name(g, shot, file, shown);
+  else own(g, shot, file, shown);
 }
 
 /** The teeth are cut one after another with a mill, which backs off after each, and the chips fly. */
