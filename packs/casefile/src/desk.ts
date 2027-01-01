@@ -169,14 +169,14 @@ export const letter = defineAnimation<"web">({
     };
     g.save();
     g.globalAlpha *= alpha;
-    const leave = easeInOut(part(p, 0.8, 1));
+    // The envelope goes back to where it came from, as a fade would show what is behind its parts.
+    const leave = part(p, 0.8, 1) ** 2;
     const tilt = side * 0.05 + side * (1 - come) * 0.3;
     // Until it is out, the sheet is behind the front of the envelope.
     if (go <= 0 && rise > 0) paper();
     g.save();
-    g.globalAlpha *= 1 - leave;
-    g.translate(spot.x, spot.y);
-    g.rotate(tilt);
+    g.translate(spot.x + side * 960 * leave, spot.y);
+    g.rotate(tilt + side * 0.2 * leave);
     sheet(g, scene, { x: -w / 2, y: -h / 2, w, h }, { key: 701, lift: 16, color: mix(tones.leaf, "#ffffff", 0.2) });
     // The striped edge that letters have that came a long way.
     g.save();
@@ -218,7 +218,7 @@ export const letter = defineAnimation<"web">({
     g.restore();
     if (go > 0) paper();
     g.restore();
-    label(g, scene, data.host, { x: spot.x - 18, y: spot.y + 18 }, { size: 26, alpha: part(p, 0.14, 0.28) * alpha * (1 - leave), key: 32 });
+    label(g, scene, data.host, { x: spot.x - 18, y: spot.y + 18 }, { size: 26, alpha: part(p, 0.14, 0.28) * alpha * (1 - part(p, 0.78, 0.84)), key: 32 });
   },
 });
 
