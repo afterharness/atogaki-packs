@@ -1,6 +1,6 @@
 import { clamp, createRng, crewStrip, easeBack, easeOut, fade, mix, part, stripRoom, write, type AgentState, type Box, type Brush, type Crew, type FileState, type Scene, type World } from "@atogaki/stage";
-import { Case, FILED, sheetBox } from "./case.js";
-import { back, face, folderColor, fromPin, stack } from "./cards.js";
+import { Case, sheetBox } from "./case.js";
+import { back, face, folderColor, fromPin, stack, strips } from "./cards.js";
 import { kindOf, PIN } from "./layout.js";
 import { cord, grease, loop, loose, noise, outline, pin, sheet, slack, tape, tonesOf, type Tones } from "./material.js";
 
@@ -136,8 +136,8 @@ function hung(g: Brush, scene: Scene, course: Case, file: FileState, tones: Tone
 /** The prompt, where it was pinned after it had been read. Every further one is another sheet on top of it. */
 function brief(g: Brush, scene: Scene, course: Case, tones: Tones): void {
   const { note } = course.layout;
-  const count = course.asked.filter((at, index) => scene.t >= at + (index === 0 ? course.opening * FILED : 0.5)).length;
-  if (course.asked.length > 0 && count === 0) return;
+  const count = course.filed.filter((at) => scene.t >= at).length;
+  if (course.filed.length > 0 && count === 0) return;
   for (let index = Math.max(1, count); index > 0; index--) {
     g.save();
     g.translate(note.x + note.w / 2, note.y + PIN);
@@ -150,26 +150,8 @@ function brief(g: Brush, scene: Scene, course: Case, tones: Tones): void {
   pin(g, { x: note.x + note.w / 2, y: note.y + PIN }, 6.5, mix(scene.theme.colors.agent, tones.ink, 0.2), tones.dark);
 }
 
-/** The strips of type on the pinned prompt. Too small to be read there, so they are only strokes. */
-function strips(g: Brush, tones: Tones, { w, h }: Box): void {
-  for (let row = 0; row < 4; row++) {
-    const wide = (w - 36) * (row === 3 ? 0.55 : 0.84 + 0.16 * noise(5, row));
-    const y = 27 + row * ((h - 38) / 4);
-    g.fillStyle = mix(tones.paper, "#ffffff", 0.45);
-    g.fillRect(18, y, wide, 17);
-    g.beginPath();
-    for (let x = 24, word = 0; x < wide + 8; word++) {
-      const long = Math.min(wide + 10 - x, 12 + 26 * noise(row + 20, word));
-      g.moveTo(x, y + 9);
-      g.lineTo(x + long, y + 9);
-      x += long + 7;
-    }
-    g.lineWidth = 4.4;
-    g.lineCap = "butt";
-    g.strokeStyle = fade(tones.ink, 0.66);
-    g.stroke();
-  }
-}
+/** Seconds in which a string gets tight before it snaps. */
+const TAUT = 0.3;
 
 /** All string on the board: what was fixed, and what an agent is just carrying over to the next pin. */
 function strings(g: Brush, scene: Scene, course: Case, tones: Tones): void {
@@ -185,8 +167,10 @@ function strings(g: Brush, scene: Scene, course: Case, tones: Tones): void {
     const bad = Math.max(...thread.ends.map((path) => scene.file(path)?.bad ?? 0));
     const color = mix(mix(colorOf(thread.agent), scene.scenery.ground, 0.45 * (1 - strength)), tones.dark, 0.25 * bad);
     const width = thread.agent === "main" ? 3.2 : 2.5;
-    const broken = course.breaks.find((item) => item.thread === thread && t >= item.at);
-    if (broken && t < broken.mended) loose(g, thread.from, thread.to, t - broken.at, width, color, tones.dark, strength);
+    const broken = course.breaks.find((item) => item.thread === thread && t >= item.at - TAUT);
+    // It gets tight before it snaps.
+    if (broken && t < broken.at) cord(g, thread.from, thread.to, slack(thread.from, thread.to) * (1 - easeOut(part(t, broken.at - TAUT, broken.at))), width, color, tones.dark, strength);
+    else if (broken && t < broken.mended) loose(g, thread.from, thread.to, t - broken.at, width, color, tones.dark, strength);
     else {
       // One that was tied again is tight for the rest of the film.
       const tight = broken ? 0.12 + 0.5 * Math.exp(-4 * (t - broken.mended)) * Math.sin(26 * (t - broken.mended)) : 1;

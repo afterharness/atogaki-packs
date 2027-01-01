@@ -1,7 +1,7 @@
 import { clamp, easeInOut, easeOut, part, pulse, stripRoom, type Box, type Course, type CoursePlan, type FileInfo, type Point } from "@atogaki/stage";
 import { arrange, heightOf, PIN, type Layout, type Spot } from "./layout.js";
 
-/** Share of the first prompt after which it has been read, and goes up on the board. */
+/** Share of a prompt after which it has been read, and goes up on the board. */
 export const READ = 0.66;
 
 /** Share of it at which it hangs there, and the world goes on drawing it. */
@@ -70,8 +70,8 @@ export class Case implements Course {
   readonly verdicts: { at: number; ok: boolean }[];
   /** When the first prompt is over. */
   readonly opening: number;
-  /** When each prompt was asked. */
-  readonly asked: number[];
+  /** When each prompt was pinned to the board. */
+  readonly filed: number[];
   private readonly trips = new Map<string, Trip[]>();
   private readonly helpers: string[] = [];
   private readonly view: Aim[] = [];
@@ -82,7 +82,7 @@ export class Case implements Course {
     this.layout = arrange(files, frame, rng);
     const first = steps[0];
     this.opening = first?.step.action === "prompt" ? first.end : 0;
-    this.asked = steps.flatMap(({ step, start }) => (step.action === "prompt" ? [start] : []));
+    this.filed = steps.flatMap(({ step, start, end }) => (step.action === "prompt" ? [start + (end - start) * FILED] : []));
     this.hidden = files.some(({ path }) => path.includes("█"));
     this.verdicts = steps.flatMap(({ step, start, end }) => (step.action === "run" ? [{ at: start + (end - start) * 0.45, ok: step.data.ok }] : []));
     this.travel();
@@ -275,12 +275,15 @@ export class Case implements Course {
     const middle = [...this.layout.spots.values()].reduce((sum, spot) => sum + spot.x + spot.w / 2, 0) / this.layout.spots.size;
     const aside = code && isWide ? ((box.x > middle ? -1 : 1) * width * 0.19) / zoom : 0;
     const above = code && !isWide ? (height * 0.23) / zoom : 0;
-    // The view keeps to the board, as there is only a wall beyond it, unless the code needs the room.
-    const spare = aside ? 150 : 0;
+    // The view keeps to the board, as there is only a wall beyond it.
     const half = { w: width / 2 / zoom, h: height / 2 / zoom };
     const keep = (value: number, from: number, size: number, reach: number) => (reach * 2 > size + 2 * EDGE ? from + size / 2 : clamp(value, from - EDGE + reach, from + size + EDGE - reach));
+    const kept = keep(box.x + aside, board.x, board.w, half.w);
+    // Only when that leaves no room for the code does it go a little further.
+    const free = half.w - Math.sign(aside) * (box.x - kept) - box.w / 2;
+    const lacking = aside ? clamp((width * 0.36 + 150) / zoom - free, 0, 130) * Math.sign(aside) : 0;
     return {
-      x: keep(box.x + aside, board.x - spare, board.w + spare * 2, half.w),
+      x: kept + lacking,
       y: above ? box.y + above : keep(box.y, board.y, board.h, half.h) - inset / 2 / zoom,
       zoom,
       lampX: box.x, lampY: box.y, reach: (height * 0.5) / zoom + Math.max(box.w, box.h) * 0.5,

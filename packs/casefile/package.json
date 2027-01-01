@@ -10,6 +10,8 @@
     "api": 2,
     "entry": "src/index.ts",
     "theme": "theme.json",
-    "animations": {}
+    "animations": {
+      "prompt": ["telegram", "typescript", "cipher"]
+    }
   }
 }

@@ -1,4 +1,4 @@
-import { clamp, fade, measure, mix, shortName, typeOnly, write, type Brush, type FileState, type Scene } from "@atogaki/stage";
+import { clamp, fade, measure, mix, shortName, typeOnly, write, type Box, type Brush, type FileState, type Scene } from "@atogaki/stage";
 import { PIN, type Spot } from "./layout.js";
 import { noise, onPaper, outline, type Tones } from "./material.js";
 
@@ -288,3 +288,24 @@ export function stack(g: Brush, file: FileState, { kind }: Spot, tones: Tones): 
 
 /** Moves the brush from a pin to the corner of the sheet that hangs on it. */
 export const fromPin = (g: Brush, w: number): void => g.translate(-w / 2, -PIN);
+
+/** The strips of type on the pinned prompt. Too small to be read there, so they are only strokes. */
+export function strips(g: Brush, tones: Tones, { w, h }: Box): void {
+  for (let row = 0; row < 4; row++) {
+    const wide = (w - 36) * (row === 3 ? 0.55 : 0.84 + 0.16 * noise(5, row));
+    const y = 27 + row * ((h - 38) / 4);
+    g.fillStyle = mix(tones.paper, "#ffffff", 0.45);
+    g.fillRect(18, y, wide, 17);
+    g.beginPath();
+    for (let x = 24, word = 0; x < wide + 8; word++) {
+      const long = Math.min(wide + 10 - x, 12 + 26 * noise(row + 20, word));
+      g.moveTo(x, y + 9);
+      g.lineTo(x + long, y + 9);
+      x += long + 7;
+    }
+    g.lineWidth = 4.4;
+    g.lineCap = "butt";
+    g.strokeStyle = fade(tones.ink, 0.66);
+    g.stroke();
+  }
+}

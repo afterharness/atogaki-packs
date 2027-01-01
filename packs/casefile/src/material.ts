@@ -226,6 +226,21 @@ export function loop({ x, y, w, h }: Box, key: number, room = 20): Point[] {
  */
 export function loose(g: Brush, a: Point, b: Point, since: number, width: number, color: string, dark: string, alpha = 1): void {
   const long = Math.min(112, Math.hypot(b.x - a.x, b.y - a.y) * 0.5);
+  // Fibers fly off where it broke.
+  const puff = clamp(since / 0.55);
+  if (puff < 1) {
+    g.beginPath();
+    for (let fiber = 0; fiber < 14; fiber++) {
+      const turn = noise(fiber, 81) * Math.PI * 2;
+      const far = (14 + 60 * noise(fiber, 82)) * (1 - (1 - puff) ** 2);
+      const at = { x: (a.x + b.x) / 2 + Math.cos(turn) * far, y: (a.y + b.y) / 2 + Math.sin(turn) * far + 50 * puff * puff };
+      g.moveTo(at.x, at.y);
+      g.lineTo(at.x + Math.cos(turn * 3) * 8, at.y + Math.sin(turn * 3) * 8);
+    }
+    g.lineWidth = width * 0.5;
+    g.strokeStyle = fade(color, alpha * (1 - puff));
+    g.stroke();
+  }
   const fall = 1 - Math.exp(-5 * since);
   for (const [from, to, side] of [[a, b, 1], [b, a, -1]] as const) {
     const aim = Math.atan2(to.y - from.y, to.x - from.x);
