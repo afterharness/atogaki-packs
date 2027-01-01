@@ -13,7 +13,8 @@
     "animations": {
       "prompt": ["caseback", "graver", "rosette"],
       "read": ["loupe", "oil", "gauge"],
-      "search": ["regulator", "raking"]
+      "search": ["regulator", "raking"],
+      "edit": ["mill", "overhaul", "chapter", "exploded", "trued", "punch", "coil"]
     }
   }
 }

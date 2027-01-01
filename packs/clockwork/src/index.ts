@@ -1,4 +1,5 @@
 import { definePack } from "@atogaki/stage";
+import * as cutting from "./cutting.js";
 import * as inspection from "./inspection.js";
 import * as opening from "./opening.js";
 import { world } from "./world.js";
@@ -12,5 +13,6 @@ export default definePack({
     opening.caseback, opening.graverPlate, opening.rosette,
     inspection.loupe, inspection.oil, inspection.gauge,
     inspection.regulator, inspection.raking,
+    cutting.mill, cutting.overhaul, cutting.chapter, cutting.exploded, cutting.trued, cutting.punch, cutting.coil,
   ],
 });

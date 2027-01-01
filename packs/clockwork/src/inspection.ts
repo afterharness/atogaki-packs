@@ -1,5 +1,5 @@
 import { clamp, defineAnimation, easeInOut, easeOut, fade, mix, part, pulse, ring, shortName, write, type Brush, type FileState, type Point, type Scene } from "@atogaki/stage";
-import { around, asked, label, line, onScreen, pop, wheelOn, type Shown } from "./kit.js";
+import { around, asked, inMovement, label, line, onScreen, pop, wheelOn, type Shown } from "./kit.js";
 import { bevel, cast, disc, jewel, paintWheel, ruby, sheen, tones, wheelPath } from "./metal.js";
 import { movementOf } from "./movement.js";
 import { metals } from "./plate.js";
@@ -12,15 +12,13 @@ const BLACK = "#000000";
 
 /** Draws the movement once more, as large as if it was seen through a lens with its middle at a point. */
 function enlarge(g: Brush, scene: Scene, at: Point, power: number): void {
-  const { frame, camera } = scene;
   g.translate(at.x, at.y);
   g.scale(power, power);
   g.translate(-at.x, -at.y);
-  g.translate(frame.width / 2, frame.height / 2);
-  g.scale(camera.zoom, camera.zoom);
-  g.translate(-camera.x, -camera.y);
-  world.ground?.(g, scene);
-  world.files(g, scene);
+  inMovement(g, scene, () => {
+    world.ground?.(g, scene);
+    world.files(g, scene);
+  });
 }
 
 /** A watchmaker's loupe glides from wheel to wheel, and shows each of them enlarged. */

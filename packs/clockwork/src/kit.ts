@@ -1,7 +1,8 @@
-import { clamp, easeBack, fade, measure, middle, mix, part, rounded, shortName, tag, terminal, write, type Box, type Brush, type FileState, type Point, type Scene, type Shot, type TextStyle } from "@atogaki/stage";
+import { clamp, easeBack, fade, measure, middle, mix, part, ring, rounded, shortName, tag, terminal, write, type Box, type Brush, type FileState, type Point, type Scene, type Shot, type TextStyle } from "@atogaki/stage";
 import { MODULE, piercingFor, teethFor } from "./gears.js";
-import { tones, type Look } from "./metal.js";
+import { button, disc, paintWheel, tones, type Look } from "./metal.js";
 import { movementOf } from "./movement.js";
+import { barrel, metals } from "./plate.js";
 import { lookOf, paint } from "./world.js";
 
 /** What the animations share: where wheels are on screen, letters cut into metal, and the texts that go with an action. */
@@ -35,6 +36,52 @@ export function wheelOn(scene: Scene, file: FileState): Shown {
   const teeth = teethFor(Math.max(file.before, file.after));
   const r = clamp(Math.min(file.view.w, file.view.h) / 2, 30, 110);
   return { at, r, unit: (2 * r) / teeth, look: { teeth, phase: scene.t * 0.3, metal: paint(scene, file), piercing: piercingFor(file.index, teeth), pivot: { steel: scene.scenery.line } } };
+}
+
+/** Draws in the units of the movement, where it is on screen. */
+export function inMovement(g: Brush, { frame, camera }: Scene, draw: () => void): void {
+  g.save();
+  g.translate(frame.width / 2, frame.height / 2);
+  g.scale(camera.zoom, camera.zoom);
+  g.translate(-camera.x, -camera.y);
+  draw();
+  g.restore();
+}
+
+/**
+ * Takes a wheel out of the movement, so that an animation can hold it, turn
+ * it over, or put it together from parts: what is left is its recess, with
+ * the teeth of its neighbors reaching into it. `alpha` brings that in gently.
+ */
+export function takeOut(g: Brush, scene: Scene, file: FileState, { at, r, unit }: Shown, alpha = 1): void {
+  const movement = movementOf(scene);
+  if (!movement || alpha <= 0) return;
+  const { pocket, steel } = metals(scene);
+  const reach = r + unit * 1.35;
+  g.save();
+  g.globalAlpha *= alpha;
+  g.beginPath();
+  g.arc(at.x, at.y, reach, 0, Math.PI * 2);
+  g.clip();
+  disc(g, at, reach, pocket);
+  for (let circle = 0.25; circle < 0.95; circle += 0.17) ring(g, at, r * circle, 1, fade(scene.scenery.line, 0.1));
+  disc(g, at, unit * 1.9, mix(pocket, "#000000", 0.5));
+  button(g, at, unit * 1.2, steel, 1);
+  const { barrel: drum } = movement.train;
+  const center = onScreen(scene, drum);
+  if (Math.hypot(center.x - at.x, center.y - at.y) < reach + drum.tip * scene.camera.zoom) inMovement(g, scene, () => barrel(g, scene, movement, movement.clock.swing(scene.t)));
+  for (const other of scene.files) {
+    if (other.path === file.path || other.born < 0.5) continue;
+    const near = wheelOn(scene, other);
+    if (Math.hypot(near.at.x - at.x, near.at.y - at.y) < near.r + near.unit + reach) paintWheel(g, near.at, near.r, near.look, 1);
+  }
+  g.restore();
+}
+
+/** Where on the rim an edit is at work, as an angle around the wheel. */
+export function workAngle({ scene, age }: Shot<"edit">, file: FileState, { look }: Shown): number {
+  const tooth = movementOf(scene)?.working(file.path, scene.t - age, scene.t) ?? 0;
+  return look.phase + (tooth * Math.PI * 2) / look.teeth;
 }
 
 /** A point at a distance from another one. */

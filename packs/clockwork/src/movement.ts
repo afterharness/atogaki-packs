@@ -61,14 +61,12 @@ export class Movement implements Course {
   private readonly changes = new Map<string, Change[]>();
   private readonly before = new Map<string, number>();
   private readonly view: View[] = [];
-  private readonly hidden: boolean;
 
   constructor(private readonly plan: CoursePlan) {
     const { steps, files, stops, frame, rng, duration } = plan;
     const first = steps[0];
     this.asked = first?.step.action === "prompt";
     this.opening = first && this.asked ? first.end : 0;
-    this.hidden = files.some(({ path }) => path.includes("█"));
     for (const { step } of steps) if (step.action === "spawn") for (const { id } of step.data.agents) this.helpers.push(id);
     const seen = new Map<string, number>();
     for (const { path, step, kind, start } of stops) {
@@ -82,6 +80,7 @@ export class Movement implements Course {
     this.strikes = this.clock.jams.map((jam) => this.strike(jam));
     this.errands = this.errandsOf();
     this.noteChanges();
+    this.present();
     this.film();
   }
 
@@ -100,6 +99,24 @@ export class Movement implements Course {
       if (step.action !== "edit") continue;
       const { path, added, removed } = step.data;
       this.changes.set(path, [...(this.changes.get(path) ?? []), { start: start + (end - start) * 0.2, end: end + 0.1, lines: added - removed }]);
+    }
+  }
+
+  /**
+   * Turns the wheels that get longer by whole teeth, which changes nothing
+   * about how they mesh, until the place where their new teeth are cut is on
+   * the far side of the code, in the middle of the work.
+   */
+  private present(): void {
+    const all = [...this.train.wheels.values()];
+    const center = all.reduce((sum, { x }) => sum + x, 0) / Math.max(1, all.length);
+    for (const wheel of all) {
+      const change = (this.changes.get(wheel.path) ?? []).reduce<Change | undefined>((most, item) => (item.lines > (most?.lines ?? 0) ? item : most), undefined);
+      if (!change) continue;
+      const t = (change.start + change.end) / 2;
+      const step = (Math.PI * 2) / wheel.teeth;
+      const aim = this.plan.frame.width <= this.plan.frame.height ? -Math.PI / 2 : wheel.x > center ? -0.5 : Math.PI + 0.5;
+      wheel.phase += Math.round((aim - this.phase(wheel, t)) / step - this.working(wheel.path, change.start, t)) * step;
     }
   }
 
@@ -170,6 +187,11 @@ export class Movement implements Course {
     }, 0);
   }
 
+  /** Meshes between one file's wheel and those of all others, for animations that run through the train. */
+  stepsFrom(path: string): Map<string, number> {
+    return new Map([...hops(this.train, this.train.wheels.get(path) ?? this.train.barrel)].filter(([wheel]) => wheel.path !== "").map(([wheel, steps]) => [wheel.path, steps]));
+  }
+
   /** Files that were committed until a moment have a ruby for a bearing. Returns how far it is set, from 0 to 1. */
   jewelled(path: string, t: number): number {
     for (const { step, start, end } of this.plan.steps) {
@@ -189,15 +211,24 @@ export class Movement implements Course {
     return (this.changes.get(path) ?? []).reduce((sum, { start, end, lines }) => sum + lines * easeInOut((t - start) / (end - start)), this.before.get(path) ?? 0);
   }
 
+  /**
+   * The tooth that an edit is about, while it plays: the one that is being cut,
+   * or the bent one, if the movement was jammed when the edit began. A share
+   * of a tooth is a place between two.
+   */
+  working(path: string, start: number, t: number): number {
+    const wheel = this.train.wheels.get(path);
+    const file = this.plan.files.find((item) => item.path === path);
+    if (!wheel || !file) return 0;
+    return this.clock.jamAt(start)?.isCheck ? this.bent(wheel, start) : Movement.cut(file, this.linesAt(path, t)) * wheel.teeth - 0.5;
+  }
+
   /** Where an agent works on a wheel: over its arbor to read, and at the tooth in question to change it. */
   private post({ path, kind, start }: Errand, t: number): Point {
     const wheel = this.train.wheels.get(path);
     if (kind === "home" || !wheel) return this.home(t);
     if (kind === "read") return { x: wheel.x + Math.cos(t * 3.1) * 2.5, y: wheel.y + Math.sin(t * 2.3) * 2.5 };
-    const file = this.plan.files.find((item) => item.path === path) as FileInfo;
-    // Whoever comes while it is jammed comes for the bent tooth, and stays with it.
-    const tooth = this.clock.jamAt(start)?.isCheck ? this.bent(wheel, start) : Movement.cut(file, this.linesAt(path, t)) * wheel.teeth - 0.5;
-    const angle = this.phase(wheel, t) + (tooth * Math.PI * 2) / wheel.teeth;
+    const angle = this.phase(wheel, t) + (this.working(path, start, t) * Math.PI * 2) / wheel.teeth;
     return { x: wheel.x + Math.cos(angle) * wheel.r, y: wheel.y + Math.sin(angle) * wheel.r };
   }
 
@@ -289,8 +320,10 @@ export class Movement implements Course {
     const [up, down] = [Math.min(...wheels.map(({ y, tip }) => y - tip)), Math.max(...wheels.map(({ y, tip }) => y + tip))];
     const box = { x: (left + right) / 2, y: (up + down) / 2, w: right - left, h: down - up };
     const edits = active.filter(({ step }) => step.action === "edit");
-    const close = edits.some(({ step }) => step.spotlight) ? 2.3 : edits.length > 0 ? 1.85 : 1.8;
-    const edit = edits.length === 1 && !this.hidden && edits[0]?.step.action === "edit" && edits[0].step.data.lines.length > 0;
+    // Small wheels are looked at from closer, so that the work on each can be seen.
+    const size = Math.max(...wheels.map(({ tip }) => tip)) * 2;
+    const close = edits.some(({ step }) => step.spotlight) ? clamp(440 / size, 2.2, 3.4) : edits.length > 0 ? clamp(370 / size, 1.7, 2.9) : clamp(320 / size, 1.5, 2.3);
+    const edit = edits.length === 1 && edits[0]?.step.action === "edit" && edits[0].step.data.lines.length > 0 && !edits[0].step.data.path.includes("█");
     const room = edit ? (isWide ? { w: 0.44, h: 0.62 } : { w: 0.66, h: 0.44 }) : { w: 0.66, h: 0.66 };
     const zoom = Math.max(wide, Math.min(close, (width * room.w) / box.w, ((height - inset) * room.h) / box.h));
     // The code goes beside the wheel, or below it in a square frame, so the wheel makes room.
