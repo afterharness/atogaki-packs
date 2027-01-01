@@ -174,7 +174,7 @@ export function passage({ steps, t }: Scene): number {
 export function passerAt(scene: Scene): Point {
   const { width, height } = scene.frame;
   const k = passage(scene);
-  return { x: width * (0.98 - 0.52 * k), y: height * (0.25 + 0.03 * Math.sin(k * 5)) };
+  return { x: width * (0.98 - 0.52 * k), y: height * (0.19 + 0.03 * Math.sin(k * 5)) };
 }
 
 /** A great animal far away, hardly more than a darker patch of water. */

@@ -208,7 +208,7 @@ function callOut(g: Brush, scene: Scene, reef: Reef, file: FileState, spot: Spot
   const text = shorten(typeOnly(shortName(file.path)), 34);
   const [wide, high] = [text.length * size * 0.6 + size * 1.1, size * 1.56];
   const edge = frame.width / 2 / camera.zoom - 24 / camera.zoom - wide / 2;
-  const at = { x: clamp(spot.x, camera.x - edge, camera.x + edge), y: (reef.ledges[spot.ledge] as Ledge).y + rowOf(spot, small) + (size - small) * 0.4 };
+  const at = { x: clamp(spot.x, camera.x - edge, camera.x + edge), y: (reef.ledges[spot.ledge] as Ledge).y + rowOf(spot, small) + (size - small) * (0.4 + 1.3 * (spot.nth % 2)) };
   g.fillStyle = fade(theme.colors.panel, 0.82 * show);
   rounded(g, { x: at.x - wide / 2, y: at.y - high / 2, w: wide, h: high }, high * 0.36);
   g.fill();
