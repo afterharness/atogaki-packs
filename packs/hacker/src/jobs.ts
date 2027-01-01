@@ -1,7 +1,7 @@
-import { clamp, defineAnimation, easeInOut, easeOut, fade, measure, mix, part, pulse, tag, terminal, write, type Brush, type FileState, type Point, type Scene, type Shot } from "@atogaki/stage";
+import { clamp, defineAnimation, easeInOut, easeOut, fade, measure, mix, part, tag, terminal, write, type Brush, type FileState, type Point, type Scene, type Shot } from "@atogaki/stage";
 import { NORTH, TURN, curve, cut, piece, spot } from "./dial.js";
 import { faceOf, onTrack, paint, seatOf, strokeTrack, toTrack, totals, type Track } from "./kit.js";
-import { CHANNEL } from "./plan.js";
+import { CHANNEL, spread } from "./plan.js";
 
 /** What goes in and out of the vault: the web, commits, the crew, and the end of the job. */
 
@@ -17,11 +17,12 @@ export const tap = defineAnimation<"web">({
     const face = faceOf(scene);
     const alpha = 1 - out;
     const wide = frame.width > frame.height;
-    // It leaves on the side where the agent is not, above the names if there is no room beside them.
+    // It leaves on the side where the agent is not, over the top of the names.
     const way = agent.x > face.x ? -1 : 1;
-    const a = NORTH + way * (wide ? 0.72 : 0.5);
+    const a = NORTH + way * 0.3;
     const rim = spot(face, face.size + 4, a);
-    const bend = { x: rim.x + way * 46, y: Math.max(scene.inset + 74, rim.y - 46) };
+    const y = Math.max(scene.inset + 86, face.y - (face.size + 40) * face.zoom);
+    const bend = { x: rim.x + way * Math.abs(rim.y - y), y };
     const end = { x: way > 0 ? frame.width + 20 : -20, y: bend.y };
     const inside: Track = face.vault ? toTrack(face, face.vault.wayTo(step.agent, scene.t, a)).reverse() : [agent];
     const track: Track = [...inside, rim, bend, end];
@@ -29,7 +30,7 @@ export const tap = defineAnimation<"web">({
     strokeTrack(g, track, 0, grown, 1.6, fade(mutedOnPanel, 0.9 * alpha));
     // Two parallel lines outside, like a cable.
     for (const off of [-4, 4]) strokeTrack(g, [{ x: bend.x, y: bend.y + off }, { x: end.x, y: end.y + off }], 0, part(grown, 0.7, 1), 1.2, fade(mutedOnPanel, 0.5 * alpha));
-    const clip = { x: bend.x + way * (wide ? 150 : 96), y: bend.y };
+    const clip = { x: bend.x + way * (wide ? 210 : 150), y };
     const shut = easeOut(part(p, 0.2, 0.34));
     const answer = data.status !== null && data.status >= 400 ? bad : good;
     const color = mix(look, answer, part(p, 0.74, 0.84));
@@ -37,12 +38,12 @@ export const tap = defineAnimation<"web">({
     g.lineCap = "butt";
     g.lineJoin = "miter";
     for (const side of [-1, 1]) {
-      const y = clip.y + side * (9 + 26 * (1 - shut));
+      const edge = clip.y + side * (10 + 24 * (1 - shut));
       g.beginPath();
-      g.moveTo(clip.x - 20, y + side * 12);
-      g.lineTo(clip.x - 20, y);
-      g.lineTo(clip.x + 20, y);
-      g.lineTo(clip.x + 20, y + side * 12);
+      g.moveTo(clip.x - 24, edge + side * 13);
+      g.lineTo(clip.x - 24, edge);
+      g.lineTo(clip.x + 24, edge);
+      g.lineTo(clip.x + 24, edge + side * 13);
       g.strokeStyle = fade(color, part(p, 0.12, 0.2) * alpha);
       g.stroke();
     }
@@ -52,7 +53,7 @@ export const tap = defineAnimation<"web">({
       const head = easeInOut(k) * 1.24;
       wave(g, track, back ? 1 - head + 0.24 : head - 0.24, back ? 1 - head : head, back, fade(back ? answer : look, alpha));
     }
-    const label = { x: clip.x, y: clip.y - 30 };
+    const label = { x: clip.x, y: clip.y - 32 };
     tag(g, scene, data.host, label, { size: 24, alpha: part(p, 0.14, 0.28) * alpha, color: onPanel });
   },
 });
@@ -259,13 +260,17 @@ export const opened = defineAnimation<"end">({
   },
 });
 
-/** The balance around the rim: for every changed file, a bar as long as it grew, and one inwards for what was removed. */
+/**
+ * The balance, around the core: for every changed file, in the direction of its
+ * plate, a bar outwards for the lines that it gained, and one inwards for those
+ * that it lost.
+ */
 export const tally = defineAnimation<"end">({
   id: "hacker/tally",
   handles: "end",
   draw(g, shot) {
-    const { data, p, scene, theme, frame } = shot;
-    const { good, bad, onPanel, panel } = theme.colors;
+    const { data, p, scene, theme } = shot;
+    const { good, bad, panel, mutedOnPanel } = theme.colors;
     const face = faceOf(scene);
     const sums = new Map<string, { added: number; removed: number }>();
     for (const { step } of scene.steps) {
@@ -274,43 +279,53 @@ export const tally = defineAnimation<"end">({
         sums.set(change.path, { added: sum.added + change.added, removed: sum.removed + change.removed });
       }
     }
-    const most = Math.max(1, ...[...sums.values()].map(({ added, removed }) => added + removed));
-    const room = Math.min(64, (Math.min(frame.width, frame.height) / 2 / face.zoom - face.size) * 0.5);
-    const base = face.size + 22;
     const main = data.ok ? good : bad;
-    const around = easeInOut(part(p, 0.06, 0.36));
-    curve(g, face, base, NORTH, NORTH + TURN * around, 1.6, fade(onPanel, 0.45));
-    for (const file of scene.files) {
-      const sum = sums.get(file.path);
-      if (!sum) continue;
-      const seat = seatOf(scene, file);
-      const turn = (((seat.a - NORTH) % TURN) + TURN) % TURN;
+    const show = part(p, 0.02, 0.16);
+    const inner = face.core + 9;
+    const outer = (face.lanes[0] as number) + 6;
+    const base = inner + (outer - inner) * 0.3;
+    // The bars of the vault that are there make room, and the channel stays free.
+    const edge = spread(CHANNEL + 1, inner);
+    g.beginPath();
+    piece(g, face, inner, outer, NORTH + edge, NORTH + TURN - edge);
+    g.fillStyle = fade(panel, 0.94 * show);
+    g.fill();
+    g.lineWidth = 1.4;
+    g.strokeStyle = fade(mutedOnPanel, 0.5 * show);
+    g.stroke();
+    curve(g, face, base, NORTH + edge, NORTH + edge + (TURN - 2 * edge) * easeInOut(part(p, 0.04, 0.34)), 1.4, fade(mutedOnPanel, 0.8));
+    const files = scene.files.filter((file) => sums.has(file.path)).map((file) => ({ file, seat: seatOf(scene, file), sum: sums.get(file.path) as { added: number; removed: number } }));
+    files.sort((a, b) => turnOf(a.seat.a) - turnOf(b.seat.a));
+    const most = Math.max(1, ...files.map(({ sum }) => Math.max(sum.added, sum.removed)));
+    const wide = clamp(64 / Math.max(4, files.length), 3.5, 9);
+    // Plates behind each other would share a place, so their bars move on a little.
+    let last = edge;
+    for (const { seat, sum } of files) {
+      const turn = Math.max(turnOf(seat.a), last + (wide * 2.4) / inner);
+      last = turn;
       const from = 0.1 + (turn / TURN) * 0.3;
       const k = easeOut(part(p, from, from + 0.24));
       if (k <= 0) continue;
-      const wide = Math.min(seat.half * 0.8, 0.11);
+      const a = NORTH + turn;
       // Square roots, so that a small change next to a large one can still be seen.
-      const scale = (lines: number) => (lines > 0 ? 5 + room * Math.sqrt(lines / most) : 0);
-      for (const [lines, color, side] of [[sum.added, main, -1], [sum.removed, data.ok ? mix(bad, panel, 0.25) : mix(bad, panel, 0.5), 1]] as const) {
-        const long = scale(lines) * k;
-        if (long <= 0) continue;
+      const long = (lines: number, room: number) => (lines > 0 ? 3 + (room - 5) * Math.sqrt(lines / most) : 0) * k;
+      g.lineWidth = wide * face.zoom;
+      g.lineCap = "butt";
+      for (const [far, color] of [[base + 2 + long(sum.added, outer - base - 6), main], [base - 2 - long(sum.removed, base - inner - 4), mix(bad, panel, data.ok ? 0 : 0.45)]] as const) {
         g.beginPath();
-        const [low, high] = side < 0 ? [seat.a - wide, seat.a + wide * 0.25] : [seat.a + wide * 0.35, seat.a + wide];
-        piece(g, face, base + 3, base + 3 + long, low, high);
-        g.fillStyle = color;
-        g.fill();
+        cut(g, face, a, base + (far > base ? 2 : -2), far);
+        g.strokeStyle = color;
+        g.stroke();
       }
       g.beginPath();
       piece(g, seat.dial, seat.r - seat.tall / 2, seat.r + seat.tall / 2, seat.a - seat.half, seat.a + seat.half);
-      g.lineWidth = 2.4;
+      g.lineWidth = 2.2;
       g.strokeStyle = fade(main, k);
-      g.stroke();
-      g.beginPath();
-      cut(g, face, seat.a, seat.r + seat.tall / 2, seat.r + seat.tall / 2 + (base - seat.r - seat.tall / 2) * k);
-      g.lineWidth = 1.4;
-      g.strokeStyle = fade(main, 0.4 * k * (1 - 0.5 * pulse(part(p, 0.6, 1))));
       g.stroke();
     }
     totals(g, shot);
   },
 });
+
+/** How far clockwise from the top a direction is. */
+const turnOf = (a: number): number => (((a - NORTH) % TURN) + TURN) % TURN;

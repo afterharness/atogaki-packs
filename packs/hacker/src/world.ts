@@ -2,7 +2,7 @@ import { clamp, crewStrip, easeInOut, easeOut, fade, mix, part, stripRoom, write
 import { NORTH, TURN, curve, cut, line, piece, spot, type Dial } from "./dial.js";
 import { PIN, depth, paint, pinLength, pinsFor } from "./kit.js";
 import { CHANNEL, spread, type Note, type Plate } from "./plan.js";
-import { Vault } from "./vault.js";
+import { Vault, boardTop } from "./vault.js";
 
 /** The world draws around zero, in units that are pixels while the whole vault is in view. */
 const DIAL: Dial = { x: 0, y: 0, zoom: 1 };
@@ -360,7 +360,7 @@ export const world: World = {
   box: (place) => place,
   course: (plan) => new Vault(plan),
   board: ({ width, height }, inset) => {
-    if (width <= height) return { x: 54, y: Math.max(566, inset + 330), w: width - 108, h: height - 146 - Math.max(566, inset + 330) };
+    if (width <= height) return { x: 54, y: boardTop(inset), w: width - 108, h: height - 146 - boardTop(inset) };
     const y = Math.max(110, inset + 14);
     return { x: width - 60 - 780, y, w: 780, h: height - y - 150 };
   },

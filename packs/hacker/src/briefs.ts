@@ -19,6 +19,14 @@ function typeSize({ data, frame }: Shot<"prompt">, first: boolean): number {
   return Math.round(Math.max(24, (first ? (long < 60 ? 60 : long < 130 ? 50 : long < 230 ? 40 : 32) : 28) * (frame.width > frame.height ? 1 : 0.8)));
 }
 
+/** Wraps text into as few lines as it needs, and makes them about equally long, so that no word is left alone on the last one. */
+function balanced(text: string, max: number): string[] {
+  const count = wrap(text, max).length;
+  let room = Math.floor(max);
+  while (room > 12 && wrap(text, room - 1).length === count) room--;
+  return wrap(text, room);
+}
+
 /** A scale of ticks. `bend` rolls it up from a straight line into a full circle that closes at the top. */
 function scale(g: Brush, center: { x: number; y: number }, long: number, bend: number, done: number, [on, off]: [string, string]): void {
   const turn = bend * TURN;
@@ -66,9 +74,10 @@ export const decode = defineAnimation<"prompt">({
     const wide = frame.width > frame.height;
     const size = typeSize(shot, first);
     const style = { size, color: colors.onPanel, font: fonts.display };
-    const most = first ? frame.width * (wide ? 0.62 : 0.82) : frame.width * (wide ? 0.5 : 0.76);
+    const room = first ? frame.width * (wide ? 0.62 : 0.82) : frame.width * (wide ? 0.5 : 0.76);
     const average = measure(g, scene, data.text, style) / Math.max(1, data.text.length);
-    const lines = wrap(data.text, Math.floor(most / average));
+    const lines = balanced(data.text, room / average);
+    const most = Math.max(first ? 620 : 340, ...lines.map((text) => measure(g, scene, text, style)));
     const row = size * 1.42;
     const head = data.commit ? row : 0;
     const high = lines.length * row + head;
@@ -137,17 +146,25 @@ export const tumblers = defineAnimation<"prompt">({
     const pad = size * 0.5;
     const most = frame.width * (first ? (wide ? 0.66 : 0.84) : wide ? 0.5 : 0.78);
     const text = data.commit ? `${data.commit} ${data.text}` : data.text;
-    const rows: { word: string; x: number; w: number; nth: number }[][] = [[]];
-    let x = 0;
-    for (const [nth, word] of wrap(text, Math.floor((most - pad * 2) / char)).flatMap((line) => line.split(" ")).filter(Boolean).entries()) {
-      const w = word.length * char + pad * 2;
-      if (x + w > most && x > 0) {
-        rows.push([]);
-        x = 0;
+    const words = text.split(/\s+/).filter(Boolean).flatMap((word) => wrap(word, Math.floor((most - pad * 2) / char)));
+    /** Sets the words in rows of a width. */
+    const fill = (room: number): { word: string; x: number; w: number; nth: number }[][] => {
+      const all: ReturnType<typeof fill> = [[]];
+      let x = 0;
+      for (const [nth, word] of words.entries()) {
+        const w = word.length * char + pad * 2;
+        if (x + w > room && x > 0) {
+          all.push([]);
+          x = 0;
+        }
+        all.at(-1)?.push({ word, x, w, nth });
+        x += w;
       }
-      rows.at(-1)?.push({ word, x, w, nth });
-      x += w;
-    }
+      return all;
+    };
+    let room = most;
+    while (room > 160 && fill(room - 12).length === fill(most).length) room -= 12;
+    const rows = fill(room);
     const count = rows.reduce((sum, row) => sum + row.length, 0);
     const face = faceOf(scene);
     const fold = first ? folding(p) : 0;
@@ -170,7 +187,7 @@ export const tumblers = defineAnimation<"prompt">({
       const center = { x: frame.width / 2 + (face.x - frame.width / 2) * gather, y: top + index * (high + gap) + high / 2 };
       center.y += (face.y - center.y) * gather;
       const box = { x: center.x - w / 2, y: center.y - h / 2, w, h };
-      g.fillStyle = mix(colors.panel, colors.agent, 0.06 + 0.7 * part(shut, 0.7, 1));
+      g.fillStyle = mix(mix(colors.panel, colors.mutedOnPanel, 0.1), colors.agent, 0.76 * part(shut, 0.7, 1));
       g.fillRect(box.x, box.y, box.w, box.h);
       g.fillStyle = mix(colors.panel, colors.mutedOnPanel, 0.55);
       g.fillRect(box.x, box.y, box.w, 1.5);
@@ -182,8 +199,8 @@ export const tumblers = defineAnimation<"prompt">({
       g.clip();
       for (const { word, x: from, w: own, nth } of row) {
         const at = frame.width / 2 - long / 2 + from;
-        // Some of them have come to rest already, as the first frame is the cover.
-        const start = first ? -0.1 : 0.04;
+        // A third of them has come to rest already, as the first frame is the cover.
+        const start = first ? -0.26 : 0.04;
         const k = part(p, start + (nth / count) * 0.36, start + 0.14 + (nth / count) * 0.36);
         const roll = (1 - easeOut(k)) * 4;
         const rest = part(k, 0.9, 1);

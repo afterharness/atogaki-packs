@@ -278,13 +278,13 @@ export const lockdown = defineAnimation<"run">({
       // In the agent's own lane they stop short of it.
       const own = Math.abs(lane - at.r) < 6;
       const stop = Math.PI - (own ? 34 / lane : 0);
-      const thick = 11 * (1 - 0.7 * part(p, 0.8, 1));
+      const thick = Math.min(11, 30 / lanes.length) * (1 - 0.7 * part(p, 0.8, 1));
       for (const side of [-1, 1]) {
         const [start, end] = [at.a + Math.PI, at.a + Math.PI + side * stop * k];
         const [low, high] = [Math.min(start, end), Math.max(start, end)];
         g.beginPath();
         piece(g, face, lane - thick / 2, lane + thick / 2, low, high);
-        g.fillStyle = fade(mix(panel, bad, 0.4), 0.92 * alpha);
+        g.fillStyle = fade(mix(panel, bad, 0.36), 0.92 * alpha);
         g.fill();
         // Slats, and a bright edge in front.
         g.beginPath();
