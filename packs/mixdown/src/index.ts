@@ -1,10 +1,13 @@
 import { definePack } from "@atogaki/stage";
+import * as openings from "./openings.js";
 import { world } from "./world.js";
 
-/** Mixdown: a session as a song that is recorded on a multitrack tape machine, a track for every file. */
+/** Mixdown: a session as a song that is recorded on a multitrack tape machine, with a track for every file. */
 export default definePack({
   id: "mixdown",
   name: "Mixdown",
   world,
-  animations: [],
+  animations: [
+    openings.lyrics, openings.cutting, openings.pianoRoll,
+  ],
 });

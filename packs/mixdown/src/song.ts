@@ -371,13 +371,13 @@ export class Song implements Course {
 
   private codes: Span[] | undefined;
 
-  /** How much of a square frame code takes up, from 0 to 1. Edits close to each other share one stretch, so that the tracks do not pump. */
+  /** How much of the lower half of a square frame an edit has taken, from 0 to 1. Edits close to each other share one stretch, so that the tracks do not pump. */
   private coding(t: number): number {
     if (this.desk.wide) return 0;
     if (!this.codes) {
       this.codes = [];
       for (const { step, start, end } of this.plan.steps) {
-        if (step.action !== "edit" || step.data.lines.length === 0 || step.data.lines.some(({ text }) => text.includes("█"))) continue;
+        if (step.action !== "edit") continue;
         const last = this.codes.at(-1);
         if (last && start - last.end < 1.3) last.end = Math.max(last.end, end);
         else this.codes.push({ start, end });

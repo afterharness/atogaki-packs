@@ -57,15 +57,15 @@ export function deck(g: Brush, scene: Scene, song: Song): void {
   g.translate(0, away);
   transport(g, scene, song.desk, song);
   g.restore();
-  const box = song.display(t);
-  plate(g, { x: box.x - 4, y: box.y - 4, w: box.w + 8, h: box.h + 8 }, 14, mix(color, metal, 0.3));
-  plate(g, { x: box.x - 2, y: box.y - 2, w: box.w + 4, h: box.h + 4 }, 12, dark);
-  plate(g, box, 10, theme.colors.panel);
-  overview(g, scene, song);
   // Needles are slow, so each meter shows a slightly different moment.
   for (const [index, face] of dials.entries()) {
     let sum = 0;
     for (let back = 0; back < 4; back++) sum += song.master(Math.max(0, t - index * 0.03 - back * 0.035)) / 4;
     dial(g, scene, { ...face, y: face.y + away }, clamp(sum * (1 - 0.06 * index), 0, 1.06));
   }
+  const box = song.display(t);
+  plate(g, { x: box.x - 4, y: box.y - 4, w: box.w + 8, h: box.h + 8 }, 14, mix(color, metal, 0.3));
+  plate(g, { x: box.x - 2, y: box.y - 2, w: box.w + 4, h: box.h + 4 }, 12, dark);
+  plate(g, box, 10, theme.colors.panel);
+  overview(g, scene, song);
 }

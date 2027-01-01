@@ -41,7 +41,7 @@ export function deskOf({ width, height }: Frame): Desk {
     names: wide ? 300 : 236,
     rest: wide ? 1020 : 850,
     floor: deck - 22,
-    raised: 528,
+    raised: 488,
     display: wide ? { x: 330, y: deck + 20, w: 1220, h: 110 } : { x: 236, y: deck + 20, w: 652, h: 110 },
     reels: wide ? [{ x: 92, y: middle, r: 56 }, { x: 234, y: middle, r: 56 }] : [{ x: 66, y: middle, r: 44 }, { x: 170, y: middle, r: 44 }],
     dials: wide ? [dial(1580), dial(1744)] : [dial(908)],
