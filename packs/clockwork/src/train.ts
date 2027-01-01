@@ -133,7 +133,7 @@ type Disc = Point & { tip: number };
  * there come last, around their folders.
  */
 function draft(files: { file: FileInfo; seen: number }[], frame: Frame, rng: Rng, loose: number): Train {
-  const aspect = (frame.width / frame.height) ** 0.5;
+  const aspect = shapeOf(frame) ** 0.5;
   const { barrel, escapement } = heart(rng, aspect > 1);
   const taken: Disc[] = [barrel, ...beat(escapement, 30)];
   const center = { x: escapement.balance.x * 0.4, y: escapement.balance.y * 0.4 };
@@ -207,9 +207,13 @@ function beat({ wheel, balance, angle }: Escapement, foot: number): Disc[] {
   return [{ ...wheel, tip: ESCAPE_RADIUS }, { ...balance, tip: BALANCE_RADIUS + 6 }, { x: balance.x + Math.cos(angle) * reach, y: balance.y + Math.sin(angle) * reach, tip: foot }];
 }
 
+/** Width over height of the part of the frame that the plate fills. */
+const shapeOf = ({ width, safe }: Frame): number => width / safe.h;
+
 /** Gives the plate proportions that suit the frame, by adding room where its wheels leave it too narrow or too flat. */
-function proportion(bounds: Box, { width, height }: Frame): void {
-  const [least, most] = width > height ? [1.5, 1.95] : [0.88, 1.12];
+function proportion(bounds: Box, frame: Frame): void {
+  const shape = shapeOf(frame);
+  const [least, most] = shape > 1 ? [1.5, 1.95] : shape < 1 ? [0.74, 0.92] : [0.88, 1.12];
   const [w, h] = [Math.max(bounds.w, bounds.h * least), Math.max(bounds.h, bounds.w / most)];
   bounds.x -= (w - bounds.w) / 2;
   bounds.y -= (h - bounds.h) / 2;
@@ -234,8 +238,8 @@ function clearCorners({ bounds, engravings, letters }: Train, discs: Disc[]): vo
 }
 
 /** How badly a layout fills the frame, and how far its folders are torn apart. Lower is better. */
-function flaws({ bounds, wheels }: Train, { width, height }: Frame): number {
-  const aspect = width / height;
+function flaws({ bounds, wheels }: Train, frame: Frame): number {
+  const aspect = shapeOf(frame);
   let torn = 0;
   for (const wheel of wheels.values()) if (wheel.driver && wheel.driver.path !== "" && wheel.driver.group !== wheel.group) torn += 1;
   return Math.max(bounds.w / aspect, bounds.h) * (1 + 0.012 * torn);
@@ -321,7 +325,7 @@ export function assemble(files: FileInfo[], seen: Map<string, number>, letters: 
   // The names of the folders take up room as well, so only the best few get that far.
   const finalists = drafts.sort((a, b) => flaws(a, frame) - flaws(b, frame)).slice(0, 4);
   for (const item of finalists) {
-    const wide = Math.min(frame.width / (item.bounds.w + MARGIN * 2), frame.height / (item.bounds.h + MARGIN * 2)) * 0.94;
+    const wide = Math.min(frame.width / (item.bounds.w + MARGIN * 2), frame.safe.h / (item.bounds.h + MARGIN * 2)) * 0.94;
     item.letters = { file: clamp(14 / wide, 12.5, 21), folder: clamp(21 / wide, 21, 38) };
     item.engravings = engrave(item, files, partsOf(item));
   }

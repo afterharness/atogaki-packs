@@ -10,7 +10,7 @@ import { plateBox } from "../src/plate.js";
 import { BALANCE_RADIUS, ESCAPE_RADIUS, SCREW, type Wheel } from "../src/train.js";
 
 const world = clockwork.world as World;
-const make = (board: Storyboard, size: "16:9" | "1:1" = "16:9") => {
+const make = (board: Storyboard, size: "16:9" | "1:1" | "9:16" = "16:9") => {
   const film = new Film({ size, theme: dawn, board }, world);
   return { film, movement: film.at(0).course as Movement };
 };
@@ -21,7 +21,7 @@ const crowd: Storyboard = {
   repo: Array.from({ length: 66 }, (_, index) => ({ path: `lib/part${index % 9}/file${index}.ts`, lines: 20 + ((index * 167) % 1600) })),
 };
 const boards = { ...sampleBoards("clockwork"), crowd };
-const films = Object.entries(boards).flatMap(([name, board]) => (["16:9", "1:1"] as const).map((size) => [name, size, board] as const));
+const films = Object.entries(boards).flatMap(([name, board]) => (["16:9", "1:1", "9:16"] as const).map((size) => [name, size, board] as const));
 const far = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y);
 const turning = ({ train }: Movement): Wheel[] => [...train.wheels.values()].filter((wheel) => wheel.seen < Infinity && wheel.driver);
 

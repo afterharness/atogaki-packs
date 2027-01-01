@@ -256,8 +256,8 @@ export function underTray(animation: Animation): Animation {
   return {
     ...animation,
     draw(g, shot) {
-      const { inset, frame } = shot.scene;
-      if (inset > 0) {
+      const { crew, inset, frame } = shot.scene;
+      if (crew) {
         g.beginPath();
         g.rect(0, inset - 12, frame.width, frame.height);
         g.clip();

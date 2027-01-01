@@ -1,6 +1,9 @@
-import { clamp, easeInOut, easeOut, part, shortName, stripRoom, typeOnly, type Box, type Course, type CoursePlan, type FileInfo, type Point, type Scene } from "@atogaki/stage";
+import { clamp, easeInOut, easeOut, part, safeBottom, shortName, stripRoom, typeOnly, type Box, type Course, type CoursePlan, type FileInfo, type Frame, type Point, type Scene } from "@atogaki/stage";
 import { Clock, MENDED, since, VERDICT, type Jam } from "./clock.js";
 import { assemble, BALANCE_RADIUS, hops, MARGIN, type Reach, type Train, type Wheel } from "./train.js";
+
+/** Middle and size of what closes the watch. It leaves the lower edge of the frame to the credit. */
+export const closing = ({ width, height, safe }: Frame): { at: Point; r: number } => ({ at: { x: width / 2, y: safe.y + safe.h * 0.418 }, r: Math.min(width, height) * 0.375 });
 
 /** How often the camera's path is worked out, per second. */
 const RATE = 60;
@@ -300,17 +303,17 @@ export class Movement implements Course {
     return { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k, zoom: a.zoom + (b.zoom - a.zoom) * k };
   }
 
-  /** Pixels that the overview of several subagents takes up at the top. */
+  /** Pixels at the top that the plate keeps clear of: above the safe part, or the overview of several subagents. */
   private inset(t: number): number {
     let count = 0;
     for (const { step, start, end } of this.plan.steps) {
       if (step.action !== "spawn" || t < (start + end) / 2) continue;
       if (t < Math.max(...step.data.agents.map(({ id }) => this.until(id))) + 0.5) count += step.data.agents.length;
     }
-    return count > 1 ? stripRoom(this.plan.frame, count) : 0;
+    return count > 1 ? stripRoom(this.plan.frame, count) : this.plan.frame.safe.y;
   }
 
-  /** Whether the code of an edit shares its room with that of another one, which takes up more of a square frame. */
+  /** Whether the code of an edit shares its room with that of another one, which takes up more of a square or upright frame. */
   private isShared(index: number): boolean {
     const { steps } = this.plan;
     const own = steps[index] as CoursePlan["steps"][number];
@@ -328,7 +331,7 @@ export class Movement implements Course {
   }
 
   /**
-   * The part of a square frame that code lies over at a moment: where it
+   * The part of a square or upright frame that code lies over at a moment: where it
    * begins, and how much of it is there. What is written on the plate makes
    * way for it, as the two could not be told apart.
    */
@@ -339,8 +342,8 @@ export class Movement implements Course {
     for (const [index, { step, start, end }] of steps.entries()) {
       if (!showsCode(step) || t < start || t > end + 0.3) continue;
       // About as high as the stage makes a panel for this many lines, along the bottom of the frame.
-      const high = Math.min(frame.height * 0.44, (step.data.lines.length + 1.15) * 42 + 26);
-      from = Math.min(from, this.isShared(index) ? frame.height * 0.42 : frame.height - 66 - high);
+      const high = Math.min(frame.safe.h * 0.44, (step.data.lines.length + 1.15) * 42 + 26);
+      from = Math.min(from, this.isShared(index) ? frame.safe.y + frame.safe.h * 0.42 : safeBottom(frame, 66) - high);
       strength = Math.max(strength, clamp((t - start) / 0.2) * (1 - clamp((t - end) / 0.3)));
     }
     return { from, strength };
@@ -353,7 +356,10 @@ export class Movement implements Course {
     const isWide = width > height;
     const { bounds, barrel, escapement } = this.train;
     const inset = this.inset(t);
-    const fit = ({ w, h }: { w: number; h: number }, room: number) => Math.min((width * room) / w, ((height - inset) * room) / h);
+    const bottom = safeBottom(frame, 0);
+    /** How far the middle of what is free is below that of the frame. */
+    const lower = (inset - (height - bottom)) / 2;
+    const fit = ({ w, h }: { w: number; h: number }, room: number) => Math.min((width * room) / w, ((bottom - inset) * room) / h);
     const wide = clamp(fit({ w: bounds.w + MARGIN * 2, h: bounds.h + MARGIN * 2 }, 0.94), 0.25, 1.7);
     // The case opens on the beating heart of the movement, and the rest comes into view after that.
     if (this.asked && t < this.opening * 0.96) {
@@ -365,15 +371,15 @@ export class Movement implements Course {
     if (active.some(({ step }) => step.action === "end")) {
       // The watch is closed a little above the middle of the frame, so the movement moves into that place.
       const zoom = Math.min(wide, (Math.min(width, height) * 0.7) / (bounds.h + MARGIN * 2));
-      return { x: 0, y: (height * 0.082) / zoom, zoom };
+      return { x: 0, y: (width < height ? height / 2 - closing(frame).at.y : height * 0.082) / zoom, zoom };
     }
     if (visits.length === 0) {
       const low = active.some(({ step }) => ["run", "search", "commit"].includes(step.action)) ? 40 : 0;
-      return { x: 0, y: (low - inset / 2) / wide, zoom: wide };
+      return { x: 0, y: (low - lower) / wide, zoom: wide };
     }
     const edits = active.filter(({ step }) => step.action === "edit");
     const edit = edits.length === 1 && edits[0] && showsCode(edits[0].step);
-    // Above the code in a square frame, there is only room for the wheel that it belongs to.
+    // Above the code in a square or upright frame, there is only room for the wheel that it belongs to.
     const near = edit && !isWide ? visits.filter((stop) => stop.step === edits[0]?.index) : [];
     const wheels = [...new Set((near.length > 0 ? near : visits).slice(0, active.length > 1 ? 4 : 3).map((stop) => stop.path))].map((path) => this.train.wheels.get(path) as Wheel);
     const [left, right] = [Math.min(...wheels.map(({ x, tip }) => x - tip)), Math.max(...wheels.map(({ x, tip }) => x + tip))];
@@ -383,10 +389,10 @@ export class Movement implements Course {
     const size = Math.max(...wheels.map(({ tip }) => tip)) * 2;
     const close = edits.some(({ step }) => step.spotlight) ? clamp(440 / size, 2.2, 3.4) : edits.length > 0 ? clamp(370 / size, 1.7, 2.9) : clamp(320 / size, 1.5, 2.3);
     const room = edit && isWide ? { w: 0.44, h: 0.62 } : { w: 0.66, h: 0.66 };
-    // In a square frame, the code takes up the lower half, and a team the top.
-    const shelf = { from: inset, to: edit && !isWide ? height * (this.isShared(edits[0]?.index ?? 0) ? 0.4 : 0.53) : height };
+    // In a square or upright frame, the code takes up the lower half, and a team the top.
+    const shelf = { from: inset, to: edit && !isWide ? frame.safe.y + frame.safe.h * (this.isShared(edits[0]?.index ?? 0) ? 0.4 : 0.53) : bottom };
     const zoom = Math.max(wide, Math.min(close, (width * room.w) / box.w, ((shelf.to - shelf.from) * (edit && !isWide ? 0.84 : room.h)) / box.h));
-    // The code goes beside the wheel, or below it in a square frame, so the wheel makes room.
+    // The code goes beside the wheel, or below it in others, so the wheel makes room.
     const all = [...this.train.wheels.values()];
     const center = all.reduce((sum, { x }) => sum + x, 0) / all.length;
     const aside = edit && isWide && !this.isShared(edits[0]?.index ?? 0) ? (box.x > center ? -1 : 1) * width * 0.2 : 0;
@@ -395,7 +401,7 @@ export class Movement implements Course {
     const lean = (from: number, most: number) => clamp(-from, -most / zoom, most / zoom);
     return {
       x: box.x + (aside ? aside / zoom : lean(box.x, width * 0.2)),
-      y: box.y + (edit && !isWide ? above / zoom : lean(box.y, height * 0.17) - inset / 2 / zoom),
+      y: box.y + (edit && !isWide ? above / zoom : lean(box.y, height * 0.17) - lower / zoom),
       zoom,
     };
   }
