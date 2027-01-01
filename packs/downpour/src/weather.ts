@@ -46,11 +46,16 @@ interface Sky {
   wind: number;
   /** From 0 to 1, how far the rain steps back behind something to read. */
   hush: number;
+  /** From 0 to 1, whether there is code to read, which lies over the scene in a frame that is not wide. */
+  code: number;
   /** From 0 to 1, how far it has stopped at the end. */
   dry: number;
 }
 
-const SKY = ["pace", "wind", "hush", "dry"] as const;
+const SKY = ["pace", "wind", "hush", "code", "dry"] as const;
+
+/** Whether a step shows code that can be read: there is some, and it is not hidden. */
+const hasCode = ({ step }: CoursePlan["steps"][number]): boolean => step.action === "edit" && step.data.lines.length > 0 && !step.data.lines.some(({ text }) => text.includes("█"));
 
 /**
  * The course of the film as weather. It knows where every column stands, when
@@ -106,8 +111,9 @@ export class Weather implements Course {
 
   /** What the rain is meant to do at a moment, before it takes its time to get there. */
   private wish(t: number): Omit<Sky, "clock"> {
-    const wish = { pace: 1, wind: 0.03, hush: 0, dry: 0 };
-    for (const [index, { step, start, end }] of this.plan.steps.entries()) {
+    const wish = { pace: 1, wind: 0.03, hush: 0, code: 0, dry: 0 };
+    for (const [index, slot] of this.plan.steps.entries()) {
+      const { step, start, end } = slot;
       const p = (t - start) / (end - start);
       if (step.action === "run" && !step.data.ok && p > 0.4 && t < Math.max(end + 0.15, start + (end - start) * 0.4 + 1)) wish.pace = -0.85;
       if (step.action === "commit") {
@@ -118,6 +124,7 @@ export class Weather implements Course {
       if (p < 0 || p >= 1) continue;
       if (step.action === "search") wish.wind = (index % 2 ? -1 : 1) * 0.42 * (p > 0.06 && p < 0.66 ? 1 : 0.1);
       if (step.action === "edit") [wish.hush, wish.pace] = [step.spotlight ? 0.55 : 0.7, Math.min(wish.pace, 0.62)];
+      if (hasCode(slot)) wish.code = 1;
       if (step.action === "prompt") [wish.hush, wish.pace] = [0.45, 0.8];
     }
     return wish;
@@ -350,9 +357,7 @@ export class Weather implements Course {
     const [top, foot] = [Math.min(...boxes.map((box) => box.top)), Math.max(...boxes.map((box) => box.foot))];
     const edits = active.filter(({ step }) => step.action === "edit");
     const only = edits.length === 1 ? edits[0] : undefined;
-    const hidden = steps.some(({ step }) => step.action === "prompt" && step.data.text.includes("█"));
-    const reads = only?.step.action === "edit" && only.step.data.lines.length > 0 && !hidden;
-    if (only && reads && active.length === 1) {
+    if (only && hasCode(only) && active.length === 1) {
       const isWide = width > height;
       const close = Math.max(all.zoom, clamp(all.zoom * 1.4, 1.15, only.step.spotlight ? 1.75 : 1.55));
       // The code goes next to the column, or below its foot in a square frame.

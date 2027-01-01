@@ -56,8 +56,10 @@ function risen(scene: Scene, file: FileState): number {
   const weather = scene.course;
   if (!(weather instanceof Weather)) return file.born;
   const { width, height } = scene.frame;
-  const under = width > height ? 0.45 : 0.45 + 0.75 * part(file.view.y + file.view.h, height * 0.5, height * 0.68);
-  return file.born * weather.risen(file, scene.t) * (1 - clamp(weather.at(scene.t).hush * under * (1 - file.heat)));
+  const { hush, code } = weather.at(scene.t);
+  const under = width > height ? 0 : code * part(file.view.y + file.view.h, height * 0.5, height * 0.68);
+  const back = hush * (0.45 + 0.85 * under) * (1 - file.heat * (1 - under));
+  return file.born * weather.risen(file, scene.t) * (1 - clamp(back));
 }
 
 /**

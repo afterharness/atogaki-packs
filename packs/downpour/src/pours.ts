@@ -1,4 +1,4 @@
-import { besideFile, clamp, codeBeside, defineAnimation, diff, easeInOut, easeOut, fade, mix, panel, part, pulse, type Box, type Brush, type FileState, type Point, type Scene, type Shot } from "@atogaki/stage";
+import { besideFile, clamp, codeBeside, defineAnimation, diff, easeInOut, easeOut, fade, mix, panel, part, pulse, type Box, type Brush, type FileState, type Point, type Shot } from "@atogaki/stage";
 import { aside, bead, crestOf, footOf, lit, signOf, splash, streak, summary } from "./kit.js";
 import { gleam, ripple } from "./rain.js";
 import { ink, scatter, type Sign } from "./signs.js";
