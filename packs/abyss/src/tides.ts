@@ -1,6 +1,6 @@
 import { clamp, defineAnimation, easeInOut, easeOut, fade, keepInside, mix, part, pulse, tag, type AgentState, type Brush, type FileState, type Point, type Scene } from "@atogaki/stage";
 import { band } from "./growth.js";
-import { bubble, burst, command, glowing, isCheck, known, mote, noise, pop, regrow, spread, tipsOf } from "./kit.js";
+import { bubble, burst, command, glowing, isCheck, known, mote, noise, offCode, pop, regrow, spread, tipsOf } from "./kit.js";
 import { blowAt, crack, hullOf, lampOf, vessel } from "./vessel.js";
 import { passage, passerAt } from "./water.js";
 
@@ -25,31 +25,33 @@ export const spawning = defineAnimation<"run">({
   handles: "run",
   when: { ok: true },
   draw(g, shot) {
-    const { p, out, scene, theme, agent, data } = shot;
-    const { colors } = theme;
-    const alpha = 1 - out;
-    const check = isCheck(data.class);
-    const all = known(scene);
-    const files = check ? all : around(all, agent);
-    const each = clamp(Math.round(150 / Math.max(1, files.length)), 5, 13);
-    if (!check) burst(g, { x: agent.x, y: agent.y - hullOf(scene, agent) }, 12, 230, part(p, 0.34, 1), mix(scene.scenery.horizon, "#ffffff", 0.6), alpha, 5, 11);
-    for (const file of files) {
-      const from = 0.28 + 0.26 * heightAmong(files, file);
-      const k = part(p, from, from + 0.24);
-      if (k <= 0) continue;
-      const own = colors.files[file.group % colors.files.length] as string;
-      band(g, scene, file, -0.2 + 1.5 * easeInOut(k), 0.26, glowing(scene, check ? colors.good : colors.look, 0.5), 0.85 * alpha);
-      const tips = spread(tipsOf(scene, file), each);
-      for (const [index, tip] of tips.entries()) {
-        const key = file.index * 29 + index;
-        const late = from + 0.12 + 0.14 * noise(key, 1);
-        const up = part(p, late, late + 0.5);
-        if (up <= 0) continue;
-        const high = (90 + 190 * noise(key, 2)) * easeOut(up);
-        const at = { x: tip.x + Math.sin(scene.t * 1.6 + key) * 9 * up + (noise(key, 3) - 0.5) * 44 * up, y: tip.y - high };
-        mote(g, at, (1.9 + 1.7 * noise(key, 4)) * Math.min(1, up * 8), index % 3 ? mix(own, "#ffffff", 0.45) : mix(colors.good, "#ffffff", 0.4), alpha * (1 - part(up, 0.7, 1)));
+    offCode(g, shot.scene, () => {
+      const { p, out, scene, theme, agent, data } = shot;
+      const { colors } = theme;
+      const alpha = 1 - out;
+      const check = isCheck(data.class);
+      const all = known(scene);
+      const files = check ? all : around(all, agent);
+      const each = clamp(Math.round(150 / Math.max(1, files.length)), 5, 13);
+      if (!check) burst(g, { x: agent.x, y: agent.y - hullOf(scene, agent) }, 12, 230, part(p, 0.34, 1), mix(scene.scenery.horizon, "#ffffff", 0.6), alpha, 5, 11);
+      for (const file of files) {
+        const from = 0.28 + 0.26 * heightAmong(files, file);
+        const k = part(p, from, from + 0.24);
+        if (k <= 0) continue;
+        const own = colors.files[file.group % colors.files.length] as string;
+        band(g, scene, file, -0.2 + 1.5 * easeInOut(k), 0.26, glowing(scene, check ? colors.good : colors.look, 0.5), 0.85 * alpha);
+        const tips = spread(tipsOf(scene, file), each);
+        for (const [index, tip] of tips.entries()) {
+          const key = file.index * 29 + index;
+          const late = from + 0.12 + 0.14 * noise(key, 1);
+          const up = part(p, late, late + 0.5);
+          if (up <= 0) continue;
+          const high = (90 + 190 * noise(key, 2)) * easeOut(up);
+          const at = { x: tip.x + Math.sin(scene.t * 1.6 + key) * 9 * up + (noise(key, 3) - 0.5) * 44 * up, y: tip.y - high };
+          mote(g, at, (1.9 + 1.7 * noise(key, 4)) * Math.min(1, up * 8), index % 3 ? mix(own, "#ffffff", 0.45) : mix(colors.good, "#ffffff", 0.4), alpha * (1 - part(up, 0.7, 1)));
+        }
       }
-    }
+    });
     command(g, shot);
   },
 });
@@ -76,51 +78,53 @@ export const daybreak = defineAnimation<"run">({
   handles: "run",
   when: { ok: true },
   draw(g, shot) {
-    const { p, out, scene, theme, agent, data, frame } = shot;
-    const { colors } = theme;
-    const alpha = 1 - out;
-    const check = isCheck(data.class);
-    const files = known(scene);
-    const top = scene.inset * 0.9;
-    const k = part(p, 0.22, 0.86);
-    const show = Math.min(1, k * 6, (1 - k) * 5) * alpha;
-    // Without a check it only comes down on the submarine.
-    const head = check ? frame.width * (-0.08 + 1.3 * easeInOut(k)) : agent.x + frame.height * 0.06;
-    const wide = check ? Math.min(frame.width * 0.17, 250) : 110;
-    const lean = -0.2;
-    const foot = (y: number) => head + lean * (y - top);
-    const color = mix(mix(scene.scenery.line, colors.agent, 0.35), "#ffffff", 0.6);
-    if (show > 0) {
-      for (const [share, give] of [[1, 0.3], [0.55, 0.3]] as const) {
-        const light = g.createLinearGradient(0, top, 0, frame.height);
-        light.addColorStop(0, fade(color, give * show));
-        light.addColorStop(0.7, fade(color, give * 0.5 * show));
-        light.addColorStop(1, fade(color, 0));
-        g.beginPath();
-        g.moveTo(head - (wide * share) / 2, top);
-        g.lineTo(head + (wide * share) / 2, top);
-        g.lineTo(foot(frame.height) + wide * share * 0.9, frame.height);
-        g.lineTo(foot(frame.height) - wide * share * 0.9, frame.height);
-        g.closePath();
-        g.fillStyle = light;
-        g.fill();
+    offCode(g, shot.scene, () => {
+      const { p, out, scene, theme, agent, data, frame } = shot;
+      const { colors } = theme;
+      const alpha = 1 - out;
+      const check = isCheck(data.class);
+      const files = known(scene);
+      const top = scene.inset * 0.9;
+      const k = part(p, 0.22, 0.86);
+      const show = Math.min(1, k * 6, (1 - k) * 5) * alpha;
+      // Without a check it only comes down on the submarine.
+      const head = check ? frame.width * (-0.08 + 1.3 * easeInOut(k)) : agent.x + frame.height * 0.06;
+      const wide = check ? Math.min(frame.width * 0.17, 250) : 110;
+      const lean = -0.2;
+      const foot = (y: number) => head + lean * (y - top);
+      const color = mix(mix(scene.scenery.line, colors.agent, 0.35), "#ffffff", 0.6);
+      if (show > 0) {
+        for (const [share, give] of [[1, 0.3], [0.55, 0.3]] as const) {
+          const light = g.createLinearGradient(0, top, 0, frame.height);
+          light.addColorStop(0, fade(color, give * show));
+          light.addColorStop(0.7, fade(color, give * 0.5 * show));
+          light.addColorStop(1, fade(color, 0));
+          g.beginPath();
+          g.moveTo(head - (wide * share) / 2, top);
+          g.lineTo(head + (wide * share) / 2, top);
+          g.lineTo(foot(frame.height) + wide * share * 0.9, frame.height);
+          g.lineTo(foot(frame.height) - wide * share * 0.9, frame.height);
+          g.closePath();
+          g.fillStyle = light;
+          g.fill();
+        }
       }
-    }
-    for (const file of check ? files : []) {
-      const at = { x: file.view.x + file.view.w / 2, y: file.view.y };
-      // When the light gets there, from how far it has come.
-      const reached = clamp((head - (at.x - lean * (at.y - top))) / 260 + 0.25);
-      if (reached <= 0) continue;
-      band(g, scene, file, -0.1 + 1.3 * reached, 0.3, mix(colors.good, "#ffffff", 0.35), 0.75 * alpha * pulse(reached));
-      const mark = { x: at.x, y: at.y - 24 - 6 * pop(reached) };
-      const own = part(reached, 0.3, 1) * alpha;
-      if (own <= 0) continue;
-      g.beginPath();
-      g.arc(mark.x, mark.y, 15 * pop(part(reached, 0.3, 0.9)), 0, Math.PI * 2);
-      g.fillStyle = fade(colors.panel, 0.7 * own);
-      g.fill();
-      tick(g, mark, 14, part(reached, 0.45, 1), fade(colors.good, own));
-    }
+      for (const file of check ? files : []) {
+        const at = { x: file.view.x + file.view.w / 2, y: file.view.y };
+        // When the light gets there, from how far it has come.
+        const reached = clamp((head - (at.x - lean * (at.y - top))) / 260 + 0.25);
+        if (reached <= 0) continue;
+        band(g, scene, file, -0.1 + 1.3 * reached, 0.3, mix(colors.good, "#ffffff", 0.35), 0.75 * alpha * pulse(reached));
+        const mark = { x: at.x, y: at.y - 24 - 6 * pop(reached) };
+        const own = part(reached, 0.3, 1) * alpha;
+        if (own <= 0) continue;
+        g.beginPath();
+        g.arc(mark.x, mark.y, 15 * pop(part(reached, 0.3, 0.9)), 0, Math.PI * 2);
+        g.fillStyle = fade(colors.panel, 0.7 * own);
+        g.fill();
+        tick(g, mark, 14, part(reached, 0.45, 1), fade(colors.good, own));
+      }
+    });
     command(g, shot);
   },
 });
@@ -146,30 +150,32 @@ export const pressure = defineAnimation<"run">({
   handles: "run",
   when: { ok: false },
   draw(g, shot) {
-    const { p, out, scene, theme, agent, frame } = shot;
-    const { bad, panel } = theme.colors;
-    const alpha = 1 - out;
-    const hit = part(p, 0.4, 0.5);
-    const [x, y] = [frame.width / 2, frame.height / 2];
-    const weight = (0.35 * hit + 0.45 * pulse(part(p, 0.4, 0.72))) * (1 - part(p, 0.8, 1)) * alpha;
-    if (weight > 0.01) {
-      const far = Math.hypot(x, y);
-      const dark = g.createRadialGradient(x, y, far * (0.62 - 0.2 * pulse(part(p, 0.4, 0.72))), x, y, far * 1.02);
-      dark.addColorStop(0, fade(panel, 0));
-      dark.addColorStop(1, fade(panel, weight));
-      g.fillStyle = dark;
-      g.fillRect(0, 0, frame.width, frame.height);
-    }
-    ache(g, scene, bad, p, alpha);
-    const air = mix(scene.scenery.horizon, "#ffffff", 0.7);
-    const r = hullOf(scene, agent);
-    burst(g, { x: agent.x, y: agent.y - r * 0.6 }, 26, 330, part(p, 0.41, 1), air, alpha, 3, 15);
-    // A little of it comes in through the crack, too.
-    const blow = blowAt(scene);
-    for (let index = 0; index < 7; index++) {
-      const k = part(p, 0.44 + index * 0.05, 0.72 + index * 0.05);
-      if (k > 0 && k < 1) bubble(g, { x: blow.x + Math.sin(k * 7 + index) * 9 - 8 * index, y: blow.y - 78 * k }, 3 + 3 * noise(index, 8), air, alpha * (1 - k));
-    }
+    offCode(g, shot.scene, () => {
+      const { p, out, scene, theme, agent, frame } = shot;
+      const { bad, panel } = theme.colors;
+      const alpha = 1 - out;
+      const hit = part(p, 0.4, 0.5);
+      const [x, y] = [frame.width / 2, frame.height / 2];
+      const weight = (0.35 * hit + 0.45 * pulse(part(p, 0.4, 0.72))) * (1 - part(p, 0.8, 1)) * alpha;
+      if (weight > 0.01) {
+        const far = Math.hypot(x, y);
+        const dark = g.createRadialGradient(x, y, far * (0.62 - 0.2 * pulse(part(p, 0.4, 0.72))), x, y, far * 1.02);
+        dark.addColorStop(0, fade(panel, 0));
+        dark.addColorStop(1, fade(panel, weight));
+        g.fillStyle = dark;
+        g.fillRect(0, 0, frame.width, frame.height);
+      }
+      ache(g, scene, bad, p, alpha);
+      const air = mix(scene.scenery.horizon, "#ffffff", 0.7);
+      const r = hullOf(scene, agent);
+      burst(g, { x: agent.x, y: agent.y - r * 0.6 }, 26, 330, part(p, 0.41, 1), air, alpha, 3, 15);
+      // A little of it comes in through the crack, too.
+      const blow = blowAt(scene);
+      for (let index = 0; index < 7; index++) {
+        const k = part(p, 0.44 + index * 0.05, 0.72 + index * 0.05);
+        if (k > 0 && k < 1) bubble(g, { x: blow.x + Math.sin(k * 7 + index) * 9 - 8 * index, y: blow.y - 78 * k }, 3 + 3 * noise(index, 8), air, alpha * (1 - k));
+      }
+    });
     command(g, shot);
   },
   affect: ({ p }) => ({ shake: 7 * part(p, 0.41, 0.43) * (1 - part(p, 0.45, 0.72)), dark: 0.16 * part(p, 0.42, 0.55) * (1 - part(p, 0.85, 1)) }),
@@ -181,19 +187,21 @@ export const blackout = defineAnimation<"run">({
   handles: "run",
   when: { ok: false },
   draw(g, shot) {
-    const { p, out, scene, theme, agent, frame } = shot;
-    const { bad, panel } = theme.colors;
-    const alpha = 1 - out;
-    const night = easeInOut(part(p, 0.38, 0.52)) * (1 - 0.45 * easeInOut(part(p, 0.72, 1))) * alpha;
-    g.fillStyle = fade(mix(panel, scene.scenery.sky, 0.1), 0.66 * night);
-    g.fillRect(0, 0, frame.width, frame.height);
-    ache(g, scene, bad, p, alpha);
-    crack(g, scene);
-    // The lamp tries twice, slowly, as a filament does.
-    const tries = 0.5 * pulse(part(p, 0.6, 0.74)) + 0.9 * easeInOut(part(p, 0.8, 1));
-    const back = lampOf(scene) * (1 - night + night * tries);
-    if (night > 0) vessel(g, agent as AgentState, scene, back);
-    burst(g, { x: agent.x, y: agent.y - hullOf(scene, agent) }, 9, 200, part(p, 0.44, 1), mix(scene.scenery.horizon, "#ffffff", 0.5), 0.7 * alpha, 11, 10);
+    offCode(g, shot.scene, () => {
+      const { p, out, scene, theme, agent, frame } = shot;
+      const { bad, panel } = theme.colors;
+      const alpha = 1 - out;
+      const night = easeInOut(part(p, 0.38, 0.52)) * (1 - 0.45 * easeInOut(part(p, 0.72, 1))) * alpha;
+      g.fillStyle = fade(mix(panel, scene.scenery.sky, 0.1), 0.66 * night);
+      g.fillRect(0, 0, frame.width, frame.height);
+      ache(g, scene, bad, p, alpha);
+      crack(g, scene);
+      // The lamp tries twice, slowly, as a filament does.
+      const tries = 0.5 * pulse(part(p, 0.6, 0.74)) + 0.9 * easeInOut(part(p, 0.8, 1));
+      const back = lampOf(scene) * (1 - night + night * tries);
+      if (night > 0) vessel(g, agent as AgentState, scene, back);
+      burst(g, { x: agent.x, y: agent.y - hullOf(scene, agent) }, 9, 200, part(p, 0.44, 1), mix(scene.scenery.horizon, "#ffffff", 0.5), 0.7 * alpha, 11, 10);
+    });
     command(g, shot);
   },
   affect: ({ p }) => ({ shake: 4 * part(p, 0.41, 0.43) * (1 - part(p, 0.45, 0.65)) }),
@@ -255,7 +263,7 @@ export const cable = defineAnimation<"web">({
     const point = (k: number): Point => {
       const [a, b, c, d] = [(1 - k) ** 3, 3 * k * (1 - k) ** 2, 3 * k * k * (1 - k), k ** 3];
       const sway = Math.sin(scene.t * 1.2 + k * 4) * 7 * Math.sin(k * Math.PI);
-      return { x: base.x * a + (base.x - way * 210) * b + plug.x * c + plug.x * d + sway, y: base.y * a + low * b + Math.min(low, plug.y + 250) * c + plug.y * d };
+      return { x: base.x * a + (base.x - way * 210) * b + plug.x * c + plug.x * d + sway, y: base.y * a + low * b + low * c + plug.y * d };
     };
     for (const [wide, color] of [[9, mix(panel, scene.scenery.sky, 0.25)], [4, mix(look, panel, 0.45)]] as const) {
       g.beginPath();

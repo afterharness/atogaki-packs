@@ -1,5 +1,5 @@
 import { clamp, defineAnimation, easeInOut, easeOut, fade, middle, mix, part, pulse, shortName, terminal, type Brush, type FileState, type Point, type Shot } from "@atogaki/stage";
-import { flower, glowing, label, mote, noise, pop, regrow, spread, tipsOf, traceFish } from "./kit.js";
+import { flower, glowing, label, mote, noise, offCode, pop, regrow, spread, tipsOf, traceFish } from "./kit.js";
 import { lampAt } from "./vessel.js";
 
 /** Reading and searching: light and sound that go out into the water, and what they find. */
@@ -128,42 +128,44 @@ export const sonar = defineAnimation<"search">({
   id: "abyss/sonar",
   handles: "search",
   draw(g, shot) {
-    const { visits, p, out, scene, theme, agent, frame, data } = shot;
-    const color = glowing(scene, theme.colors.look, 0.5);
-    const alpha = 1 - out;
-    const from = lampAt(scene, agent);
-    const files = scene.files.filter((file) => file.born > 0.5);
-    const center = files.reduce((sum, file) => ({ x: sum.x + middle(file.view).x / files.length, y: sum.y + middle(file.view).y / files.length }), { x: 0, y: 0 });
-    const aim = files.length > 0 ? Math.atan2(center.y - from.y, center.x - from.x) : 0;
-    const far = Math.hypot(frame.width, frame.height) * (data.hits === 0 ? 0.5 : 0.86);
-    const reached = (late: number) => far * easeOut(part(p, 0.06 + late, 0.74 + late));
-    for (const [nth, late] of [0, 0.07, 0.14].entries()) {
-      const radius = reached(late);
-      const left = (1 - radius / far) ** 0.7;
-      if (radius < 30 || left <= 0) continue;
-      g.beginPath();
-      // A wave in front of the submarine, and not a ring around it, that gets wider and comes apart.
-      const half = 0.62 + 0.3 * (radius / far);
-      g.arc(from.x, from.y, radius, aim - half, aim + half);
-      g.setLineDash(data.hits === 0 ? [26 * left + 2, 30 * (1 - left) + 3] : []);
-      g.lineWidth = (5.4 - 1.4 * nth) * (0.5 + 0.5 * left);
-      g.lineCap = "round";
-      g.strokeStyle = fade(color, 0.85 * left * alpha);
-      g.stroke();
-      g.setLineDash([]);
-    }
-    const hits = new Set(visits.map(({ file }) => file.path));
-    for (const file of files) {
-      const at = middle(file.view);
-      const gone = (reached(0) - Math.hypot(at.x - from.x, at.y - from.y)) / 190;
-      if (gone <= 0) continue;
-      const answer = Math.min(1, gone * 4) * Math.exp(-gone * 1.5);
-      if (!hits.has(file.path)) echo(g, shot, file, 0.5 * answer * alpha);
-    }
-    for (const { file, p: own } of visits) {
-      echo(g, shot, file, (0.35 + 0.6 * pulse(part(own, 0, 1.2))) * part(own, 0, 0.3) * alpha);
-      label(g, scene, shortName(file.path), file, part(own, 0, 0.35) * alpha);
-    }
+    offCode(g, shot.scene, () => {
+      const { visits, p, out, scene, theme, agent, frame, data } = shot;
+      const color = glowing(scene, theme.colors.look, 0.5);
+      const alpha = 1 - out;
+      const from = lampAt(scene, agent);
+      const files = scene.files.filter((file) => file.born > 0.5);
+      const center = files.reduce((sum, file) => ({ x: sum.x + middle(file.view).x / files.length, y: sum.y + middle(file.view).y / files.length }), { x: 0, y: 0 });
+      const aim = files.length > 0 ? Math.atan2(center.y - from.y, center.x - from.x) : 0;
+      const far = Math.hypot(frame.width, frame.height) * (data.hits === 0 ? 0.5 : 0.86);
+      const reached = (late: number) => far * easeOut(part(p, 0.06 + late, 0.74 + late));
+      for (const [nth, late] of [0, 0.07, 0.14].entries()) {
+        const radius = reached(late);
+        const left = (1 - radius / far) ** 0.7;
+        if (radius < 30 || left <= 0) continue;
+        g.beginPath();
+        // A wave in front of the submarine, and not a ring around it, that gets wider and comes apart.
+        const half = 0.62 + 0.3 * (radius / far);
+        g.arc(from.x, from.y, radius, aim - half, aim + half);
+        g.setLineDash(data.hits === 0 ? [26 * left + 2, 30 * (1 - left) + 3] : []);
+        g.lineWidth = (5.4 - 1.4 * nth) * (0.5 + 0.5 * left);
+        g.lineCap = "round";
+        g.strokeStyle = fade(color, 0.85 * left * alpha);
+        g.stroke();
+        g.setLineDash([]);
+      }
+      const hits = new Set(visits.map(({ file }) => file.path));
+      for (const file of files) {
+        const at = middle(file.view);
+        const gone = (reached(0) - Math.hypot(at.x - from.x, at.y - from.y)) / 190;
+        if (gone <= 0) continue;
+        const answer = Math.min(1, gone * 4) * Math.exp(-gone * 1.5);
+        if (!hits.has(file.path)) echo(g, shot, file, 0.5 * answer * alpha);
+      }
+      for (const { file, p: own } of visits) {
+        echo(g, shot, file, (0.35 + 0.6 * pulse(part(own, 0, 1.2))) * part(own, 0, 0.3) * alpha);
+        label(g, scene, shortName(file.path), file, part(own, 0, 0.35) * alpha);
+      }
+    });
     asked(g, shot);
   },
 });
@@ -183,32 +185,34 @@ export const drift = defineAnimation<"search">({
   id: "abyss/drift",
   handles: "search",
   draw(g, shot) {
-    const { visits, p, out, scene, theme, frame, data } = shot;
-    const { look, agent: warm } = theme.colors;
-    const color = glowing(scene, look, 0.5);
-    const alpha = 1 - out;
-    const top = Math.max(60, scene.inset);
-    const hits = visits.map(({ file }) => middle(file.view)).sort((a, b) => a.x - b.x);
-    const files = scene.files.filter((file) => file.born > 0.5).map((file) => middle(file.view)).sort((a, b) => a.x - b.x);
-    // Without places to go to it still passes the reef from one side to the other.
-    const stops = hits.length > 0 ? hits : spread(files, 3);
-    const way = [{ x: -60, y: top + (frame.height - top) * 0.3 }, ...stops, { x: frame.width + 60, y: top + (frame.height - top) * 0.2 }];
-    const count = 84;
-    for (let index = 0; index < count; index++) {
-      const from = 0.02 + 0.34 * noise(index, 1);
-      const k = part(p, from, from + 0.62);
-      if (k <= 0 || k >= 1) continue;
-      const at = through(way, easeInOut(k) * 0.4 + k * 0.6);
-      const off = (noise(index, 2) - 0.5) * (44 + 50 * Math.sin(k * Math.PI));
-      const spot = { x: at.x + Math.sin(scene.t * 2 + index) * 9, y: at.y + off + Math.sin(k * 9 + index) * 8 };
-      const near = hits.reduce((most, hit) => Math.max(most, Math.exp(-((Math.hypot(hit.x - spot.x, hit.y - spot.y) / 90) ** 2))), 0);
-      const fading = data.hits === 0 ? 1 - part(k, 0.25, 0.6) : 1;
-      mote(g, spot, 1.7 + 1.5 * noise(index, 3) + 1.6 * near, index % 6 ? color : mix(warm, "#ffffff", 0.3), Math.min(1, k * 7, (1 - k) * 7) * (0.55 + 0.45 * near) * fading * alpha);
-    }
-    for (const { file, p: own } of visits) {
-      echo(g, shot, file, 0.62 * part(own, 0, 0.3) * (1 - 0.5 * part(own, 0.5, 1.3)) * alpha);
-      label(g, scene, shortName(file.path), file, part(own, 0, 0.35) * alpha);
-    }
+    offCode(g, shot.scene, () => {
+      const { visits, p, out, scene, theme, frame, data } = shot;
+      const { look, agent: warm } = theme.colors;
+      const color = glowing(scene, look, 0.5);
+      const alpha = 1 - out;
+      const top = Math.max(60, scene.inset);
+      const hits = visits.map(({ file }) => middle(file.view)).sort((a, b) => a.x - b.x);
+      const files = scene.files.filter((file) => file.born > 0.5).map((file) => middle(file.view)).sort((a, b) => a.x - b.x);
+      // Without places to go to it still passes the reef from one side to the other.
+      const stops = hits.length > 0 ? hits : spread(files, 3);
+      const way = [{ x: -60, y: top + (frame.height - top) * 0.3 }, ...stops, { x: frame.width + 60, y: top + (frame.height - top) * 0.2 }];
+      const count = 84;
+      for (let index = 0; index < count; index++) {
+        const from = 0.02 + 0.34 * noise(index, 1);
+        const k = part(p, from, from + 0.62);
+        if (k <= 0 || k >= 1) continue;
+        const at = through(way, easeInOut(k) * 0.4 + k * 0.6);
+        const off = (noise(index, 2) - 0.5) * (44 + 50 * Math.sin(k * Math.PI));
+        const spot = { x: at.x + Math.sin(scene.t * 2 + index) * 9, y: at.y + off + Math.sin(k * 9 + index) * 8 };
+        const near = hits.reduce((most, hit) => Math.max(most, Math.exp(-((Math.hypot(hit.x - spot.x, hit.y - spot.y) / 90) ** 2))), 0);
+        const fading = data.hits === 0 ? 1 - part(k, 0.25, 0.6) : 1;
+        mote(g, spot, 1.7 + 1.5 * noise(index, 3) + 1.6 * near, index % 6 ? color : mix(warm, "#ffffff", 0.3), Math.min(1, k * 7, (1 - k) * 7) * (0.55 + 0.45 * near) * fading * alpha);
+      }
+      for (const { file, p: own } of visits) {
+        echo(g, shot, file, 0.62 * part(own, 0, 0.3) * (1 - 0.5 * part(own, 0.5, 1.3)) * alpha);
+        label(g, scene, shortName(file.path), file, part(own, 0, 0.35) * alpha);
+      }
+    });
     asked(g, shot);
   },
 });

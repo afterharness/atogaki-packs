@@ -26,19 +26,23 @@ function smooth(g: Brush, points: Point[]): void {
  * and how much of it is lost in the water. Flat sheets look like cut paper,
  * and a frame full of gradients would take too long to paint.
  */
-const SHEETS = [[FACE + 8, 0.05], [FACE + 54, 0.15], [FACE + 104, 0.26], [FACE + 160, 0.38], [FACE + 224, 0.5]] as const;
+const SHEETS = [[FACE + 8, 0.05], [FACE + 54, 0.15], [FACE + 104, 0.26], [FACE + 160, 0.38], [FACE + 224, 0.5], [FACE + 380, 0.6], [FACE + 580, 0.68], [FACE + 800, 0.74]] as const;
 
 /** One ledge. Its foot is lost in the water, so that whatever stands before it is clear to see. */
 function ledge(g: Brush, scene: Scene, reef: Reef, { edge, x, y, w, tier }: Ledge): void {
   const far = farOf(reef, tier);
   const rock = stoneAt(scene, y, far);
   const light = daylight(scene, y);
-  const last = edge.at(-1) as Point;
+  const [first, last] = [edge[0] as Point, edge.at(-1) as Point];
+  const bottom = Math.max(first.y, last.y, reef.floor) + 120;
+  // Below the worn part the sides go on straight down to the sea floor.
+  const foot = (from: Point, way: number, at: number): Point => ({ x: from.x + way * (at - from.y) * 0.2, y: at });
   const sheet = (points: Point[], color: string) => {
+    const [left, right] = [foot(first, -1, bottom), foot(last, 1, bottom)];
     g.beginPath();
     smooth(g, points);
-    g.lineTo(last.x + 190, last.y + 700);
-    g.lineTo((edge[0] as Point).x - 190, last.y + 700);
+    g.lineTo(right.x, right.y);
+    g.lineTo(left.x, left.y);
     g.closePath();
     g.fillStyle = color;
     g.fill();
@@ -46,12 +50,14 @@ function ledge(g: Brush, scene: Scene, reef: Reef, { edge, x, y, w, tier }: Ledg
   sheet(edge, rock);
   const flat = edge.slice(SIDE, -SIDE);
   for (const [nth, [down, lost]] of SHEETS.entries()) {
-    const [left, right] = [edge.slice(0, SIDE).filter((point) => point.y > y + down), edge.slice(-SIDE).filter((point) => point.y > y + down)];
-    const [from, to] = [left.at(-1), right[0]];
-    if (!from || !to) continue;
-    const waves = Array.from({ length: 9 }, (_, index) => ({ x: from.x + 5 + ((to.x - from.x - 10) * (index + 0.5)) / 9, y: y + down + 8 * Math.sin(index * (1.7 + nth * 0.23) + x * 0.05 + down) }));
+    const top = y + down;
+    // What is further down is behind the rows before it, apart from the sides.
+    if (top > bottom - 60 || (nth > 4 && tier < 2)) break;
+    const [left, right] = [edge.slice(0, SIDE).filter((point) => point.y > top), edge.slice(-SIDE).filter((point) => point.y > top)];
+    const [from, to] = [left.at(-1) ?? foot(first, -1, top), right[0] ?? foot(last, 1, top)];
+    const waves = Array.from({ length: 9 }, (_, index) => ({ x: from.x + 5 + ((to.x - from.x - 10) * (index + 0.5)) / 9, y: top + 8 * Math.sin(index * (1.7 + nth * 0.23) + x * 0.05 + down) }));
     // The lowest row is the nearest, and has no water before it. There, what lies deeper is darker.
-    sheet([...left, ...waves, ...right], tier === 0 ? mix(rock, "#000000", 0.07 + lost * 0.5) : mix(rock, waterAt(scene, y + down), lost));
+    sheet([...left, ...waves, ...right], tier === 0 ? mix(rock, "#000000", 0.07 + lost * 0.5) : mix(rock, waterAt(scene, top), lost));
   }
   // Sand lies where it is flat, and catches the light.
   g.beginPath();

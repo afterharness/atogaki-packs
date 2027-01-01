@@ -1,5 +1,5 @@
 import { besideFile, clamp, codeBeside, defineAnimation, easeInOut, easeOut, fade, keepInside, middle, mix, panel, part, pulse, rounded, shortName, type Box, type Brush, type FileState, type Point, type PanelStyle, type Scene, type Shot } from "@atogaki/stage";
-import { glowing, label, mote, noise, pop, regrow, spread, summary, tipsOf } from "./kit.js";
+import { glowing, label, mote, noise, offCode, pop, regrow, spread, summary, tipsOf } from "./kit.js";
 import { cone, hullOf, lampAt, poseOf, vessel } from "./vessel.js";
 import { nameAgain } from "./world.js";
 
@@ -66,30 +66,32 @@ export const sap = defineAnimation<"edit">({
   id: "abyss/sap",
   handles: "edit",
   draw(g, shot) {
-    const { visits, data, p, out, scene, theme } = shot;
-    const file = visits[0]?.file;
-    if (!file) return;
-    const color = glowing(scene, theme.colors.good, 0.45);
-    const alpha = 1 - out;
-    const tips = tipsOf(scene, file);
-    const waves = clamp(Math.round(1 + Math.sqrt(data.added) / 2.4), 2, 4);
-    for (let wave = 0; wave < waves; wave++) {
-      const from = 0.06 + (wave / waves) * 0.64;
-      const k = part(p, from, from + 0.24);
-      if (k <= 0) continue;
-      band(g, scene, file, -0.2 + 1.45 * easeInOut(k), 0.2, color, 0.92 * alpha);
-      const reached = part(p, from + 0.15, from + 0.36);
-      if (reached <= 0 || reached >= 1) continue;
-      for (const [index, tip] of tips.entries()) {
-        if (index % waves !== wave % waves) continue;
-        mote(g, tip, 5.4 * pulse(reached), color, alpha);
-        // A spark lets go of the tip and drifts off.
-        const off = { x: tip.x + Math.sin(index * 2.4) * 22 * reached, y: tip.y - 40 * easeOut(reached) };
-        mote(g, off, 2.2 * (1 - reached), color, alpha);
+    offCode(g, shot.scene, () => {
+      const { visits, data, p, out, scene, theme } = shot;
+      const file = visits[0]?.file;
+      if (!file) return;
+      const color = glowing(scene, theme.colors.good, 0.45);
+      const alpha = 1 - out;
+      const tips = tipsOf(scene, file);
+      const waves = clamp(Math.round(1 + Math.sqrt(data.added) / 2.4), 2, 4);
+      for (let wave = 0; wave < waves; wave++) {
+        const from = 0.06 + (wave / waves) * 0.64;
+        const k = part(p, from, from + 0.24);
+        if (k <= 0) continue;
+        band(g, scene, file, -0.2 + 1.45 * easeInOut(k), 0.2, color, 0.92 * alpha);
+        const reached = part(p, from + 0.15, from + 0.36);
+        if (reached <= 0 || reached >= 1) continue;
+        for (const [index, tip] of tips.entries()) {
+          if (index % waves !== wave % waves) continue;
+          mote(g, tip, 5.4 * pulse(reached), color, alpha);
+          // A spark lets go of the tip and drifts off.
+          const off = { x: tip.x + Math.sin(index * 2.4) * 22 * reached, y: tip.y - 40 * easeOut(reached) };
+          mote(g, off, 2.2 * (1 - reached), color, alpha);
+        }
       }
-    }
-    shed(g, scene, tips, data.removed, p, alpha);
-    code(g, shot, theme.colors.good);
+      shed(g, scene, tips, data.removed, p, alpha);
+    }, 2);
+    code(g, shot, shot.theme.colors.good);
   },
 });
 
@@ -159,46 +161,48 @@ export const graft = defineAnimation<"edit">({
   id: "abyss/graft",
   handles: "edit",
   draw(g, shot) {
-    const { visits, data, p, out, scene, theme, agent } = shot;
-    const file = visits[0]?.file;
-    if (!file) return;
-    const alpha = 1 - out;
-    const own = theme.colors.files[file.group % theme.colors.files.length] as string;
-    const tint = mix(mix(own, "#ffffff", 0.5), theme.colors.good, 0.35);
-    const tips = tipsOf(scene, file);
-    const r = hullOf(scene, agent);
-    const { facing } = poseOf(scene, agent);
-    const keel = { x: agent.x + facing * r * 0.5, y: agent.y + r * 0.85 };
-    const rest = { x: keel.x + facing * 44, y: keel.y + 40 };
-    const count = clamp(Math.round(Math.sqrt(data.added) / 1.9), 1, 4);
-    // From the side of the submarine, so that the arm does not reach across the growth.
-    const goals = spread([...tips].sort((a, b) => a.x * facing - b.x * facing).slice(0, Math.max(count, Math.ceil(tips.length * 0.7))), count);
-    const each = 0.76 / count;
-    shed(g, scene, tips, data.removed, p, alpha);
-    let hand = rest;
-    let open = 0.3;
-    let carried = false;
-    for (const [index, goal] of goals.entries()) {
-      const k = part(p, 0.05 + index * each, 0.05 + (index + 1) * each);
-      const lean = clamp((goal.x - middle(file.view).x) / Math.max(40, file.view.w), -0.5, 0.5) * 1.4;
-      if (k > 0.5) {
-        const fresh = 1 - part(k, 0.5, 1) * (index === goals.length - 1 ? 1 : 0.8);
-        cutting(g, goal, 27 * (0.9 + 0.2 * pop(part(k, 0.5, 0.7))), lean, own, tint, alpha);
-        for (let spark = 0; spark < 5; spark++) {
-          const angle = (spark / 5) * Math.PI * 2 + index;
-          const far = 10 + 28 * easeOut(part(k, 0.5, 0.95));
-          mote(g, { x: goal.x + Math.cos(angle) * far, y: goal.y - 12 + Math.sin(angle) * far * 0.8 }, 2.2 * pulse(part(k, 0.5, 0.95)), theme.colors.good, fresh * alpha);
+    offCode(g, shot.scene, () => {
+      const { visits, data, p, out, scene, theme, agent } = shot;
+      const file = visits[0]?.file;
+      if (!file) return;
+      const alpha = 1 - out;
+      const own = theme.colors.files[file.group % theme.colors.files.length] as string;
+      const tint = mix(mix(own, "#ffffff", 0.5), theme.colors.good, 0.35);
+      const tips = tipsOf(scene, file);
+      const r = hullOf(scene, agent);
+      const { facing } = poseOf(scene, agent);
+      const keel = { x: agent.x + facing * r * 0.5, y: agent.y + r * 0.85 };
+      const rest = { x: keel.x + facing * 44, y: keel.y + 40 };
+      const count = clamp(Math.round(Math.sqrt(data.added) / 1.9), 1, 4);
+      // From the side of the submarine, so that the arm does not reach across the growth.
+      const goals = spread([...tips].sort((a, b) => a.x * facing - b.x * facing).slice(0, Math.max(count, Math.ceil(tips.length * 0.7))), count);
+      const each = 0.76 / count;
+      shed(g, scene, tips, data.removed, p, alpha);
+      let hand = rest;
+      let open = 0.3;
+      let carried = false;
+      for (const [index, goal] of goals.entries()) {
+        const k = part(p, 0.05 + index * each, 0.05 + (index + 1) * each);
+        const lean = clamp((goal.x - middle(file.view).x) / Math.max(40, file.view.w), -0.5, 0.5) * 1.4;
+        if (k > 0.5) {
+          const fresh = 1 - part(k, 0.5, 1) * (index === goals.length - 1 ? 1 : 0.8);
+          cutting(g, goal, 27 * (0.9 + 0.2 * pop(part(k, 0.5, 0.7))), lean, own, tint, alpha);
+          for (let spark = 0; spark < 5; spark++) {
+            const angle = (spark / 5) * Math.PI * 2 + index;
+            const far = 10 + 28 * easeOut(part(k, 0.5, 0.95));
+            mote(g, { x: goal.x + Math.cos(angle) * far, y: goal.y - 12 + Math.sin(angle) * far * 0.8 }, 2.2 * pulse(part(k, 0.5, 0.95)), theme.colors.good, fresh * alpha);
+          }
         }
+        if (k <= 0 || k >= 1) continue;
+        const there = easeInOut(part(k, 0.06, 0.48)) * (1 - easeInOut(part(k, 0.62, 1)));
+        hand = { x: rest.x + (goal.x - rest.x) * there, y: rest.y + (goal.y - 4 - rest.y) * there - Math.sin(there * Math.PI) * 26 };
+        open = part(k, 0.5, 0.6) * (1 - part(k, 0.85, 1));
+        carried = k < 0.5;
       }
-      if (k <= 0 || k >= 1) continue;
-      const there = easeInOut(part(k, 0.06, 0.48)) * (1 - easeInOut(part(k, 0.62, 1)));
-      hand = { x: rest.x + (goal.x - rest.x) * there, y: rest.y + (goal.y - 4 - rest.y) * there - Math.sin(there * Math.PI) * 26 };
-      open = part(k, 0.5, 0.6) * (1 - part(k, 0.85, 1));
-      carried = k < 0.5;
-    }
-    if (carried) cutting(g, hand, 27, 0, own, tint, alpha);
-    arm(g, scene, agent.color ?? theme.colors.agent, keel, hand, facing < 0 ? -1 : 1, open, alpha * part(p, 0, 0.06) * (1 - part(p, 0.9, 1)));
-    code(g, shot, theme.colors.good);
+      if (carried) cutting(g, hand, 27, 0, own, tint, alpha);
+      arm(g, scene, agent.color ?? theme.colors.agent, keel, hand, facing < 0 ? -1 : 1, open, alpha * part(p, 0, 0.06) * (1 - part(p, 0.9, 1)));
+    }, 2);
+    code(g, shot, shot.theme.colors.good);
   },
 });
 
@@ -209,41 +213,43 @@ export const settle = defineAnimation<"edit">({
   abstract: false,
   needs: ["lines"],
   draw(g, shot) {
-    const { visits, data, p, out, scene, theme, frame } = shot;
-    const file = visits[0]?.file;
-    const box = codeBox(shot);
-    if (!file || !box) return;
-    const color = glowing(scene, theme.colors.good, 0.45);
-    const alpha = 1 - out;
-    const tips = tipsOf(scene, file);
-    const at = middle(file.view);
-    const isWide = frame.width > frame.height;
-    const right = box.x > at.x;
-    const count = clamp(Math.round(data.added * 1.4), 16, 64);
-    for (let index = 0; index < count; index++) {
-      const from = 0.12 + (index / count) * 0.6;
-      const k = part(p, from, from + 0.2);
-      if (k <= 0) continue;
-      const tip = tips[(index * 7) % tips.length] as Point;
-      if (k >= 1) {
-        // It opens where it has landed.
-        const open = pop(part(p, from + 0.2, from + 0.3));
-        mote(g, tip, 3.2 * open * (1 - 0.35 * part(p, 0.86, 1)), color, alpha * 0.9);
-        continue;
+    offCode(g, shot.scene, () => {
+      const { visits, data, p, out, scene, theme, frame } = shot;
+      const file = visits[0]?.file;
+      const box = codeBox(shot);
+      if (!file || !box) return;
+      const color = glowing(scene, theme.colors.good, 0.45);
+      const alpha = 1 - out;
+      const tips = tipsOf(scene, file);
+      const at = middle(file.view);
+      const isWide = frame.width > frame.height;
+      const right = box.x > at.x;
+      const count = clamp(Math.round(data.added * 1.4), 16, 64);
+      for (let index = 0; index < count; index++) {
+        const from = 0.12 + (index / count) * 0.6;
+        const k = part(p, from, from + 0.2);
+        if (k <= 0) continue;
+        const tip = tips[(index * 7) % tips.length] as Point;
+        if (k >= 1) {
+          // It opens where it has landed.
+          const open = pop(part(p, from + 0.2, from + 0.3));
+          mote(g, tip, 3.2 * open * (1 - 0.35 * part(p, 0.86, 1)), color, alpha * 0.9);
+          continue;
+        }
+        // From the line that is being written, as far as the glass shows it.
+        const row = box.y + box.head + (box.h - box.head) * clamp(0.06 + (index / count) * 0.8 + 0.06 * noise(index, 2));
+        const start = isWide ? { x: right ? box.x + 6 : box.x + box.w - 6, y: row } : { x: box.x + box.w * (0.15 + 0.7 * noise(index, 1)), y: box.y + 4 };
+        const way = easeInOut(k);
+        const swirl = Math.sin(k * Math.PI);
+        const spot = {
+          x: start.x + (tip.x - start.x) * way + Math.sin(k * 6 + index) * 16 * swirl,
+          y: start.y + (tip.y - start.y) * way - swirl * (20 + 34 * noise(index, 3)) + Math.cos(k * 5 + index) * 8 * swirl,
+        };
+        mote(g, spot, 2.1 + 1.5 * noise(index, 4), index % 5 ? color : mix(theme.colors.agent, "#ffffff", 0.35), alpha * Math.min(1, k * 6));
       }
-      // From the line that is being written, as far as the glass shows it.
-      const row = box.y + box.head + (box.h - box.head) * clamp(0.06 + (index / count) * 0.8 + 0.06 * noise(index, 2));
-      const start = isWide ? { x: right ? box.x + 6 : box.x + box.w - 6, y: row } : { x: box.x + box.w * (0.15 + 0.7 * noise(index, 1)), y: box.y + 4 };
-      const way = easeInOut(k);
-      const swirl = Math.sin(k * Math.PI);
-      const spot = {
-        x: start.x + (tip.x - start.x) * way + Math.sin(k * 6 + index) * 16 * swirl,
-        y: start.y + (tip.y - start.y) * way - swirl * (20 + 34 * noise(index, 3)) + Math.cos(k * 5 + index) * 8 * swirl,
-      };
-      mote(g, spot, 2.1 + 1.5 * noise(index, 4), index % 5 ? color : mix(theme.colors.agent, "#ffffff", 0.35), alpha * Math.min(1, k * 6));
-    }
-    shed(g, scene, tips, data.removed, p, alpha);
-    code(g, shot, theme.colors.good);
+      shed(g, scene, tips, data.removed, p, alpha);
+    }, 2);
+    code(g, shot, shot.theme.colors.good);
   },
 });
 
@@ -281,22 +287,24 @@ export const relight = defineAnimation<"edit">({
   spotlight: true,
   needs: ["lines"],
   draw(g, shot) {
-    const { visits, data, p, out, scene, theme } = shot;
-    const file = visits[0]?.file;
-    if (!file) return;
-    const { good, agent } = theme.colors;
-    const alpha = 1 - out;
-    spotlight(g, shot, file, 0.62);
-    const k = healed(p);
-    band(g, scene, file, k * 1.3 - 0.12, 0.12, mix(agent, "#ffffff", 0.55), 0.95 * alpha * pulse(part(p, 0.18, 0.9)) ** 0.4);
-    const tips = tipsOf(scene, file);
-    for (const [index, tip] of tips.entries()) {
-      const own = part(p, 0.62 + 0.2 * (index / tips.length), 0.8 + 0.2 * (index / tips.length));
-      mote(g, tip, 5.5 * pulse(own), good, alpha);
-      if (own > 0) mote(g, { x: tip.x + Math.sin(own * 5 + index) * 9, y: tip.y - 74 * easeOut(own) * (0.5 + 0.5 * noise(index, 2)) }, 2.6 * (1 - own), mix(good, "#ffffff", 0.3), alpha);
-    }
-    shed(g, scene, tips, data.removed, p, alpha);
-    code(g, shot, mix(agent, good, k));
+    offCode(g, shot.scene, () => {
+      const { visits, data, p, out, scene, theme } = shot;
+      const file = visits[0]?.file;
+      if (!file) return;
+      const { good, agent } = theme.colors;
+      const alpha = 1 - out;
+      spotlight(g, shot, file, 0.62);
+      const k = healed(p);
+      band(g, scene, file, k * 1.3 - 0.12, 0.12, mix(agent, "#ffffff", 0.55), 0.95 * alpha * pulse(part(p, 0.18, 0.9)) ** 0.4);
+      const tips = tipsOf(scene, file);
+      for (const [index, tip] of tips.entries()) {
+        const own = part(p, 0.62 + 0.2 * (index / tips.length), 0.8 + 0.2 * (index / tips.length));
+        mote(g, tip, 5.5 * pulse(own), good, alpha);
+        if (own > 0) mote(g, { x: tip.x + Math.sin(own * 5 + index) * 9, y: tip.y - 74 * easeOut(own) * (0.5 + 0.5 * noise(index, 2)) }, 2.6 * (1 - own), mix(good, "#ffffff", 0.3), alpha);
+      }
+      shed(g, scene, tips, data.removed, p, alpha);
+    }, 2);
+    code(g, shot, mix(shot.theme.colors.agent, shot.theme.colors.good, healed(shot.p)));
   },
   affect: ({ p }) => ({ dark: 0.22 * part(p, 0, 0.16) * (1 - part(p, 0.84, 1)) }),
 });

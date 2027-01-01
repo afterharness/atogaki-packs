@@ -91,7 +91,7 @@ export class Reef implements Course {
     this.top = last.y - last.high;
     this.floor = FACE;
     this.overall = clamp(Math.min((frame.width * 0.94) / width, (frame.height - 300) / (this.floor - this.top)), 0.3, 1.6);
-    this.hidden = files.some(({ path }) => path.includes("█"));
+    this.hidden = files.some(({ path }) => path.includes("█")) || plan.steps.some(({ step }) => step.action === "prompt" && step.data.text.includes("█"));
     this.center = [...spots.values()].reduce((sum, { x }) => sum + x, 0) / Math.max(1, spots.size);
     this.errands = this.list();
     this.judge();
@@ -119,6 +119,8 @@ export class Reef implements Course {
     }
     for (const { step, start, end } of steps) {
       if (step.action === "end" && known(step.agent) === "main") all.push({ agent: "main", start, end, kind: "rise" });
+      // While something goes on in the whole reef, it lies back where it hides nothing.
+      else if (known(step.agent) === "main" && ["search", "run", "web", "commit", "spawn"].includes(step.action)) all.push({ agent: "main", start, end, kind: "rest" });
       for (const [agent, deeds] of Map.groupBy(step.meanwhile ?? [], (deed) => deed.agent)) {
         const each = (end - start) / deeds.length;
         for (const [nth, { action, text }] of deeds.entries()) {
@@ -184,22 +186,53 @@ export class Reef implements Course {
     return spot.x > this.center ? -1 : 1;
   }
 
-  /** Where a vessel lies to look at a growth: off to one side and above, so that its light falls on it. */
-  private berth(errand: Errand, from: Point, nth: number): Point {
-    const { spot, kind } = errand;
-    if (!spot) return from;
-    const isWide = this.plan.frame.width > this.plan.frame.height;
-    const edge = this.width / 2 - 40;
-    const beside = [...this.spots.values()].filter((other) => other.ledge === spot.ledge && Math.abs(other.nth - spot.nth) === 1);
-    const neighbor = (way: number) => beside.find((other) => Math.sign(other.nth - spot.nth) === way);
-    // It does not pass over the growth without need, and likes open water better than a place over a neighbor.
-    const cost = (way: number) => Math.abs(spot.x + way * 120 - from.x) + (neighbor(way) ? 260 : 0) + (Math.abs(spot.x + way * 120) > edge ? 900 : 0);
-    // With code beside the growth it takes the other side.
-    const way = kind === "edit" && isWide && !this.hidden ? -this.side(spot) : cost(-1) <= cost(1) ? -1 : 1;
-    const clear = neighbor(way) ? Math.max(spot.high * 0.62, (neighbor(way) as Spot).high * 0.94 + 10) : spot.high * 0.62;
-    // Without code there is more going on around the growth, so it keeps away.
-    const away = this.hidden && kind === "edit" ? 84 : 0;
-    return { x: spot.x + way * (116 + spot.high * 0.2 + nth * 26 + away), y: spot.y - clear - 52 - nth * 20 - away * 0.3 };
+  /** How much a vessel would hide at a place, in world units: growths and their names. Zero in open water. */
+  private clash({ x, y }: Point): number {
+    const size = 42;
+    let sum = 0;
+    for (const spot of this.spots.values()) {
+      if (Math.abs(spot.x - x) > 150 || y < spot.y - spot.high - 60 || y > spot.y + 100) continue;
+      const wide = 10 + spot.high * 0.3;
+      const name = spot.y + 18 + (spot.nth % 2) * 24;
+      for (const [half, top, bottom] of [[wide, spot.y - spot.high, spot.y], [52, name - 8, name + 18]] as const) {
+        const [over, under] = [half + size - Math.abs(spot.x - x), Math.min(y + size - top, bottom + size - y)];
+        if (over > 0 && under > 0) sum += Math.min(over, under);
+      }
+    }
+    return sum;
+  }
+
+  /**
+   * Where a vessel lies to look at a growth: off to one side and above, so
+   * that its light falls on it. Of all such places it takes the one in which
+   * it hides the least, and which is not far from where it comes from.
+   */
+  private berth({ spot, kind }: Errand, from: Point, nth: number): Point {
+    const { width, height } = this.plan.frame;
+    const isWide = width > height;
+    const edge = this.width / 2 + (kind === "edit" ? 130 : 20);
+    const places: { at: Point; cost: number }[] = [];
+    const add = (at: Point, cost: number) => places.push({ at, cost: cost + 3.2 * this.clash(at) + (Math.abs(at.x) > edge ? 900 : 0) });
+    if (!spot) {
+      for (let x = -10; x <= 10; x++) for (let y = -6; y <= 5; y++) add({ x: from.x + x * 28, y: from.y + y * 24 }, Math.hypot(x * 28, y * 24) * 0.55);
+    } else {
+      // With code beside the growth it takes the other side. Without code there is more going on around the growth, so it keeps away.
+      const isCode = kind === "edit" && !this.hidden;
+      const ways = isCode && isWide ? [-this.side(spot)] : [-1, 1];
+      const off = 128 + spot.high * 0.16 + nth * 26 + (kind === "edit" && this.hidden ? 84 : 0);
+      const up = spot.high * 0.62 + 46 + nth * 18;
+      // In a square frame the growth is close to the top while its code is below.
+      const most = isCode && !isWide ? spot.high * 0.45 + 150 : 1e6;
+      for (const way of ways) {
+        for (let x = -2; x <= 6; x++) {
+          for (let y = -3; y <= 5; y++) {
+            const at = { x: spot.x + way * (off + x * 24), y: spot.y - up - y * 20 };
+            add(at, Math.abs(at.x - from.x) * (isCode && isWide ? 0 : 0.5) + Math.abs(x) * 14 + Math.abs(y) * 12 + (spot.y - at.y > most ? 500 : 0));
+          }
+        }
+      }
+    }
+    return places.reduce((best, place) => (place.cost < best.cost ? place : best)).at;
   }
 
   /** The middle of what the film shows at a moment, for those who have nothing to look at. */

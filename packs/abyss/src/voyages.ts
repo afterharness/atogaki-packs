@@ -1,6 +1,6 @@
 import { clamp, defineAnimation, easeInOut, easeOut, fade, mix, part, pulse, tag, terminal, type Brush, type FileState, type Point, type Scene } from "@atogaki/stage";
 import { band } from "./growth.js";
-import { bubble, burst, changed, flower, mote, noise, pop, spread, tipsOf, totals, traceFish } from "./kit.js";
+import { bubble, burst, changed, flower, mote, noise, offCode, pop, spread, tipsOf, totals, traceFish } from "./kit.js";
 import { Reef } from "./reef.js";
 import { hullOf, vessel } from "./vessel.js";
 import { surfaceAt } from "./water.js";
@@ -55,37 +55,39 @@ export const vial = defineAnimation<"commit">({
   id: "abyss/vial",
   handles: "commit",
   draw(g, { data, p, out, scene, theme, frame }) {
-    const { colors } = theme;
-    const alpha = 1 - out;
-    const isWide = frame.width > frame.height;
-    const size = isWide ? 50 : 46;
-    const home = { x: frame.width * 0.5, y: Math.max(frame.height * 0.46, scene.inset + 190) };
-    const go = part(p, 0.58, 1.02);
-    const sway = Math.sin(scene.t * 3.1);
-    const at = { x: home.x + sway * 16 * go, y: home.y + 9 * pulse(part(p, 0.46, 0.6)) - (home.y + 200) * go ** 2.1 };
-    const tilt = 0.06 * sway + 0.1 * go * Math.cos(scene.t * 3.1);
-    const files = changed(scene);
-    const light = mix(scene.scenery.horizon, "#ffffff", 0.65);
-    burst(g, { x: at.x, y: at.y + size * 1.7 }, 16, 120, part(p, 0.56, 1), light, alpha, 21, 10);
-    capsule(g, scene, at, size * pop(part(p, 0.02, 0.2)), 1 - easeInOut(part(p, 0.4, 0.52)), tilt, alpha);
-    const each = clamp(Math.round(54 / Math.max(1, files.length)), 2, 9);
-    for (const [nth, file] of files.entries()) {
-      const own = colors.files[file.group % colors.files.length] as string;
-      for (const [index, tip] of spread(tipsOf(scene, file), each).entries()) {
-        const key = nth * 17 + index;
-        const from = 0.03 + 0.14 * noise(key, 1);
-        const k = easeInOut(part(p, from, from + 0.28));
-        if (k <= 0) continue;
-        // In through the open lid, and then around in the glass.
-        const spin = scene.t * 2.4 + key * 1.3;
-        const inside = { x: at.x + Math.cos(spin) * size * 0.4, y: at.y + (noise(key, 2) - 0.5) * size * 1.25 + Math.sin(spin) * 4 };
-        const over = { x: at.x + (noise(key, 3) - 0.5) * 20, y: at.y - size * 2.3 };
-        const [a, b] = [(1 - k) ** 2, 2 * k * (1 - k)];
-        const spot = { x: tip.x * a + over.x * b + inside.x * k * k, y: tip.y * a + over.y * b + inside.y * k * k };
-        mote(g, spot, 2.3 + 1.2 * noise(key, 4), mix(own, "#ffffff", 0.3), alpha * Math.min(1, k * 8));
+    offCode(g, scene, () => {
+      const { colors } = theme;
+      const alpha = 1 - out;
+      const isWide = frame.width > frame.height;
+      const size = isWide ? 50 : 46;
+      const home = { x: frame.width * 0.5, y: Math.max(frame.height * 0.46, scene.inset + 190) };
+      const go = part(p, 0.58, 1.02);
+      const sway = Math.sin(scene.t * 3.1);
+      const at = { x: home.x + sway * 16 * go, y: home.y + 9 * pulse(part(p, 0.46, 0.6)) - (home.y + 200) * go ** 2.1 };
+      const tilt = 0.06 * sway + 0.1 * go * Math.cos(scene.t * 3.1);
+      const files = changed(scene);
+      const light = mix(scene.scenery.horizon, "#ffffff", 0.65);
+      burst(g, { x: at.x, y: at.y + size * 1.7 }, 16, 120, part(p, 0.56, 1), light, alpha, 21, 10);
+      capsule(g, scene, at, size * pop(part(p, 0.02, 0.2)), 1 - easeInOut(part(p, 0.4, 0.52)), tilt, alpha);
+      const each = clamp(Math.round(54 / Math.max(1, files.length)), 2, 9);
+      for (const [nth, file] of files.entries()) {
+        const own = colors.files[file.group % colors.files.length] as string;
+        for (const [index, tip] of spread(tipsOf(scene, file), each).entries()) {
+          const key = nth * 17 + index;
+          const from = 0.03 + 0.14 * noise(key, 1);
+          const k = easeInOut(part(p, from, from + 0.28));
+          if (k <= 0) continue;
+          // In through the open lid, and then around in the glass.
+          const spin = scene.t * 2.4 + key * 1.3;
+          const inside = { x: at.x + Math.cos(spin) * size * 0.4, y: at.y + (noise(key, 2) - 0.5) * size * 1.25 + Math.sin(spin) * 4 };
+          const over = { x: at.x + (noise(key, 3) - 0.5) * 20, y: at.y - size * 2.3 };
+          const [a, b] = [(1 - k) ** 2, 2 * k * (1 - k)];
+          const spot = { x: tip.x * a + over.x * b + inside.x * k * k, y: tip.y * a + over.y * b + inside.y * k * k };
+          mote(g, spot, 2.3 + 1.2 * noise(key, 4), mix(own, "#ffffff", 0.3), alpha * Math.min(1, k * 8));
+        }
       }
-    }
-    terminal(g, scene, data.subject, part(p, 0, 0.35), { alpha, from: "●", mark: colors.agent });
+    });
+    terminal(g, scene, data.subject, part(p, 0, 0.35), { alpha: 1 - out, from: "●", mark: theme.colors.agent });
   },
 });
 
