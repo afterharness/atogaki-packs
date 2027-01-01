@@ -1,4 +1,4 @@
-import { besideFile, clamp, diff, fade, keepInside, measure, middle, panel, part, shortName, tag, terminal, typeOnly, write, type Box, type Brush, type FileState, type Point, type Scene, type Shot } from "@atogaki/stage";
+import { besideFile, clamp, diff, fade, keepInside, measure, middle, mix, panel, part, shortName, tag, terminal, typeOnly, write, type Box, type Brush, type FileState, type Point, type Scene, type Shot } from "@atogaki/stage";
 import { NORTH, spot, type Dial, type Way } from "./dial.js";
 import { Vault } from "./vault.js";
 
@@ -127,9 +127,10 @@ export function feed(scene: Scene, file: FileState, box: Box): Track {
   const seat = seatOf(scene, file);
   const goal = spot(seat.dial, seat.r, seat.a);
   const beside = box.x > face.x;
-  const from = beside ? { x: box.x, y: clamp(face.y, box.y + 20, box.y + box.h - 20) } : { x: box.x + box.w / 2, y: box.y };
-  if (!face.vault) return [from, beside ? { x: goal.x, y: from.y } : { x: from.x, y: goal.y }, goal];
   const far = (face.size + 4) * face.zoom;
+  // Below the vault it starts off to the side, where there is some room between the two.
+  const from = beside ? { x: box.x, y: clamp(face.y, box.y + 20, box.y + box.h - 20) } : { x: face.x + (goal.x < face.x ? -0.55 : 0.55) * far, y: box.y };
+  if (!face.vault) return [from, beside ? { x: goal.x, y: from.y } : { x: from.x, y: goal.y }, goal];
   const a = beside ? Math.asin(clamp((from.y - face.y) / far, -0.9, 0.9)) : Math.acos(clamp((from.x - face.x) / far, -0.9, 0.9));
   return [from, ...toTrack(face, face.vault.wayIn(file.path, a))];
 }
@@ -157,30 +158,32 @@ export function bytesOf(lines: DiffLine[], most: number): { code: number; op: Di
 export const summary = (path: string, { added, removed }: { added: number; removed: number }): string =>
   `${shortName(path)}  +${Math.round(added).toLocaleString("en-US")}${removed ? ` −${Math.round(removed).toLocaleString("en-US")}` : ""}`;
 
-/** Writes the name of a file large, where its name beside the vault is, or below the file in other worlds. */
-export function caption(g: Brush, scene: Scene, file: FileState, text: string, alpha: number, color: string): void {
-  if (alpha <= 0) return;
+/**
+ * Writes the name of a file large, in place of its name beside the vault. It
+ * grows out of that one and back into it, so the two are never seen at once.
+ * In other worlds, which have no names there, it is below the file.
+ */
+export function caption(g: Brush, scene: Scene, file: FileState, text: string, show: number, color: string): void {
+  if (show <= 0.02) return;
   const face = faceOf(scene);
   const note = face.vault?.floor.notes.find(({ path }) => path === file.path);
   const end = note?.bends.at(-1);
   if (!note || !end) {
-    tag(g, scene, text, { x: middle(file.view).x, y: file.view.y + file.view.h + 16 }, { size: 24, anchor: "top", alpha, color });
+    tag(g, scene, text, { x: middle(file.view).x, y: file.view.y + file.view.h + 16 }, { size: 24, anchor: "top", alpha: show, color });
     return;
   }
-  const size = 25;
+  const small = note.size * face.zoom;
+  const size = small + (25 - small) * clamp(show);
   const words = typeOnly(text);
-  const style = { size, color, weight: 800 } as const;
-  const w = measure(g, scene, words, style) + 22;
+  const style = { size, color: mix(scene.theme.colors.mutedOnPanel, color, show), weight: show > 0.5 ? 800 : 500, scenery: size < 20 } as const;
+  const w = measure(g, scene, words, style) + 20 * face.zoom;
   const at = { x: face.x + end.x * face.zoom, y: face.y + end.y * face.zoom };
-  const box = keepInside(scene, { x: note.side > 0 ? at.x - 2 : at.x + 2 - w, y: at.y - size * 0.8, w, h: size * 1.6 }, 24);
-  g.save();
-  g.globalAlpha *= alpha;
-  g.fillStyle = scene.theme.colors.panel;
+  const box = keepInside(scene, { x: note.side > 0 ? at.x - 2 : at.x + 2 - w, y: at.y + 1 - size * 0.66, w, h: size * 1.32 }, 20);
+  g.fillStyle = fade(scene.theme.colors.panel, 0.96);
   g.fillRect(box.x, box.y, box.w, box.h);
-  g.fillStyle = color;
+  g.fillStyle = fade(color, show);
   g.fillRect(note.side > 0 ? box.x : box.x + box.w - 3, box.y, 3, box.h);
-  write(g, scene, words, box.x + 11, box.y + box.h / 2 + 1, style);
-  g.restore();
+  write(g, scene, words, box.x + 10 * face.zoom, box.y + box.h / 2 + 1, style);
 }
 
 /**
