@@ -13,7 +13,8 @@
     "animations": {
       "prompt": ["plankton", "bubbles", "medusae"],
       "read": ["caustics", "shoal", "polyps"],
-      "search": ["sonar", "drift"]
+      "search": ["sonar", "drift"],
+      "edit": ["sap", "graft", "settle", "relight"]
     }
   }
 }

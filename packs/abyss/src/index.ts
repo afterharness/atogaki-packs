@@ -1,4 +1,5 @@
 import { definePack } from "@atogaki/stage";
+import * as growth from "./growth.js";
 import * as lamps from "./lamps.js";
 import * as messages from "./messages.js";
 import { world } from "./world.js";
@@ -12,5 +13,6 @@ export default definePack({
     messages.plankton, messages.bubbles, messages.medusae,
     lamps.caustics, lamps.shoal, lamps.polyps,
     lamps.sonar, lamps.drift,
+    growth.sap, growth.graft, growth.settle, growth.relight,
   ],
 });

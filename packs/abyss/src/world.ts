@@ -197,11 +197,12 @@ function names(g: Brush, scene: Scene, reef: Reef, { dir, x, y, w, tier }: Ledge
   if (folder) write(g, scene, folder, x + w / 2, y + FACE - 15, { size: size * 0.88, weight: 800, align: "center", color: mix(rock, mix(colors.onPanel, colors.files[(own[0]?.file.group ?? 0) % colors.files.length] as string, 0.6), 0.3 + 0.5 * seen), scenery: true });
 }
 
-/** The name of a file in use, large enough to read at a glance, on a dark glass, and never out of view. */
+/** The name of a file in use, large enough to read at a glance, on a dark glass. It stays in view as long as its growth does. */
 function callOut(g: Brush, scene: Scene, reef: Reef, file: FileState, spot: Spot): void {
-  const show = calledOut(file);
-  if (show <= 0.01) return;
   const { camera, frame, theme } = scene;
+  const inside = frame.width / 2 - Math.abs(spot.x - camera.x) * camera.zoom;
+  const show = calledOut(file) * part(inside, 10, 50);
+  if (show <= 0.01) return;
   const small = nameSize(reef, scene);
   const size = small + (Math.max(small, 27 / camera.zoom) - small) * show;
   const text = shorten(typeOnly(shortName(file.path)), 34);
@@ -212,6 +213,19 @@ function callOut(g: Brush, scene: Scene, reef: Reef, file: FileState, spot: Spot
   rounded(g, { x: at.x - wide / 2, y: at.y - high / 2, w: wide, h: high }, high * 0.36);
   g.fill();
   write(g, scene, text, at.x, at.y + 1, { size, align: "center", color: mix(theme.colors.onPanel, theme.colors.bad, 0.7 * file.bad), alpha: Math.min(1, show * 1.5), scenery: true });
+}
+
+/** Draws the name of a file in use once more, on screen, for animations that darken everything else. */
+export function nameAgain(g: Brush, scene: Scene, file: FileState): void {
+  const { course: reef, camera, frame } = scene;
+  const spot = reef instanceof Reef ? reef.spots.get(file.path) : undefined;
+  if (!(reef instanceof Reef) || !spot) return;
+  g.save();
+  g.translate(frame.width / 2, frame.height / 2);
+  g.scale(camera.zoom, camera.zoom);
+  g.translate(-camera.x, -camera.y);
+  callOut(g, scene, reef, file, spot);
+  g.restore();
 }
 
 /** The reef from the back to the front, so that each row of ledges stands before the one above it. */

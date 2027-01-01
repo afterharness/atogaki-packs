@@ -187,7 +187,9 @@ export class Reef implements Course {
     // With code beside the growth it takes the other side.
     const way = kind === "edit" && isWide && !this.hidden ? -this.side(spot) : cost(-1) <= cost(1) ? -1 : 1;
     const clear = neighbor(way) ? Math.max(spot.high * 0.62, (neighbor(way) as Spot).high * 0.94 + 10) : spot.high * 0.62;
-    return { x: spot.x + way * (116 + spot.high * 0.2 + nth * 26), y: spot.y - clear - 52 - nth * 20 };
+    // Without code there is more going on around the growth, so it keeps away.
+    const away = this.hidden && kind === "edit" ? 84 : 0;
+    return { x: spot.x + way * (116 + spot.high * 0.2 + nth * 26 + away), y: spot.y - clear - 52 - nth * 20 - away * 0.3 };
   }
 
   /** The middle of what the film shows at a moment, for those who have nothing to look at. */
