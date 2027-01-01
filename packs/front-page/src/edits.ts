@@ -110,9 +110,9 @@ export const pasteUp = defineAnimation<"edit">({
         g.rotate(0.14 * (1 - on));
         g.translate(-cut.x - cut.w / 2, -cut.y - cut.h / 2);
         shadow(g, cut, 3 + 26 * (1 - on));
-        g.fillStyle = mix(stock.paper, scene.theme.colors.panel, 0.9);
+        g.fillStyle = stock.fresh;
         g.fillRect(cut.x, cut.y, cut.w, cut.h);
-        text(file.index + 41, 0.54, stock.isLight ? stock.ink : scene.theme.colors.onPanel);
+        text(file.index + 41, 0.54, stock.ink);
         g.restore();
       }
       if (k < 1) {
@@ -216,7 +216,8 @@ export const proofMarks = defineAnimation<"edit">({
         caret(g, { x: spot.x + spot.w * (0.14 + 0.74 * noise(key + 2, nth)), y: row(struck + 1 + nth * 2) }, set.pitch * 1.15, part(p, 0.36 + nth * 0.05, 0.46 + nth * 0.05), 2.8, color);
       }
     });
-    if (!box || !ring) return;
+    // Where the code had to go on top of the article, there is nothing to lead to.
+    if (!box || !ring || (ring.x < box.x + box.w && ring.x + ring.w > box.x && ring.y < box.y + box.h && ring.y + ring.h > box.y)) return;
     // The line goes to the side of the slip that is next to the article.
     const from = middle(ring);
     const isOver = from.x > box.x && from.x < box.x + box.w;
@@ -266,11 +267,12 @@ export const newStory = defineAnimation<"edit">({
       }
       g.restore();
       // The cross that kept the place goes as soon as there is something to put there.
-      const sketch = part(p, 0.1, 0.26) * (1 - part(p, 0.34, 0.5));
-      if (sketch > 0 && h > 20) {
+      const sketch = part(p, 0.08, 0.2) * (1 - part(p, 0.26, 0.4));
+      const top = set.columns[0]?.y ?? y;
+      if (sketch > 0 && y + h > top + 12) {
         g.beginPath();
-        traceHand(g, [{ x, y }, { x: x + w, y: y + h }], 8, 1);
-        traceHand(g, [{ x: x + w, y }, { x, y: y + h }], 9, 1);
+        traceHand(g, [{ x, y: top }, { x: x + w, y: y + h }], 8, 1);
+        traceHand(g, [{ x: x + w, y: top }, { x, y: y + h }], 9, 1);
         penned(g, 2 * Math.hypot(w, h), 1, 1.8, fade(stock.pencil, sketch));
       }
       const row = lineAt(set, Math.max(0, set.filled - 1));

@@ -24,8 +24,9 @@ function proof(g: Brush, scene: Scene, at: Point, w: number, turn: number, high:
 
 /**
  * Where a proof is held up: over the articles, clear of the headline and of the
- * command. While a team is at work it is smaller and at the side, as others
- * are busy on the page then.
+ * command. While a team is at work it is smaller and at the side, as others are
+ * busy on the page then. A square frame is full of their code, so there it is
+ * hardly larger than the command that it belongs to.
  */
 const stand = (scene: Scene): { at: Point; w: number } => {
   const { frame, crew } = scene;
@@ -33,8 +34,11 @@ const stand = (scene: Scene): { at: Point; w: number } => {
   const top = belowHeadline(scene);
   const room = frame.height - 190 - top;
   const aside = crew?.presence ?? 0;
-  const w = Math.min(frame.width * 0.66, (room * 0.98) / (isWide ? 0.62 : 1)) * (1 - 0.44 * aside);
-  return { at: { x: frame.width / 2 + (frame.width * 0.47 - w / 2 - 20) * aside, y: top + 8 + room / 2 + room * 0.16 * aside }, w };
+  const alone = Math.min(frame.width * 0.66, (room * 0.98) / (isWide ? 0.62 : 1));
+  const w = alone + ((isWide ? alone * 0.56 : frame.width * 0.19) - alone) * aside;
+  const center = top + 8 + room / 2;
+  const low = isWide ? center + room * 0.16 : frame.height - 36 - w / 2;
+  return { at: { x: frame.width / 2 + (frame.width * 0.47 - w / 2 - 20) * aside, y: center + (low - center) * aside }, w };
 };
 
 /** A proof rises out of the press through a pair of rollers at the foot of the sheet, as far as `k`. */
@@ -112,11 +116,13 @@ interface Web {
 const webOf = (scene: Scene): Web => {
   const { frame } = scene;
   const isWide = frame.width > frame.height;
-  // It is narrower while a team is at work, so that more of the page is in sight.
-  const high = (isWide ? 330 : 270) * (1 - 0.34 * (scene.crew?.presence ?? 0));
+  // It is narrower while a team is at work, and above the code of a square frame.
+  const aside = scene.crew?.presence ?? 0;
+  const high = isWide ? 330 - 110 * aside : 270 - 150 * aside;
   const roller = isWide ? 92 : 70;
   const top = belowHeadline(scene);
-  const y = top + (frame.height - 190 - top) / 2;
+  const center = top + (frame.height - 190 - top) / 2;
+  const y = isWide ? center : center + (top + 4 - center) * aside;
   return { y, high, page: high * (isWide ? 1.42 : 1), left: isWide ? 190 : 76, right: frame.width - (isWide ? 190 : 76), roller };
 };
 

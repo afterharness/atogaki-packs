@@ -31,7 +31,7 @@ export const wire = defineAnimation<"web">({
   id: "front-page/wire",
   handles: "web",
   draw(g, { data, p, out, scene, theme, frame }) {
-    const { panel, look, bad } = theme.colors;
+    const { look, bad } = theme.colors;
     const isBad = (data.status ?? 0) >= 400;
     const high = 58;
     const y = belowHeadline(scene) + 110;
@@ -47,7 +47,7 @@ export const wire = defineAnimation<"web">({
     g.rotate(-0.014 * torn);
     g.translate(-head, -y);
     shadow(g, box, 13);
-    g.fillStyle = panel;
+    g.fillStyle = stockOf(scene).fresh;
     g.fillRect(box.x, box.y, box.w, box.h);
     // The end that is ahead is cut off at a slant.
     g.fillStyle = isBad && p > 0.66 ? bad : look;
@@ -72,7 +72,7 @@ export const tube = defineAnimation<"web">({
   handles: "web",
   draw(g, { data, p, out, scene, theme, frame }) {
     const stock = stockOf(scene);
-    const { look, good, bad, panel } = theme.colors;
+    const { look, good, bad } = theme.colors;
     const r = 31;
     const y = belowHeadline(scene) + r + 26;
     const come = easeOut(part(p, 0, 0.14));
@@ -95,7 +95,7 @@ export const tube = defineAnimation<"web">({
       g.fillRect(x + way * (88 + nth * 34) - 15, y - 14 + nth * 9, 30 + 50 * speed, 2.4);
     }
     const body = { x: x - 74, y: y - r + 7, w: 148, h: r * 2 - 14 };
-    barrel(g, scene, { ...body, x: body.x + 20, w: body.w - 40 }, false, mix(panel, stock.ink, 0.14));
+    barrel(g, scene, { ...body, x: body.x + 20, w: body.w - 40 }, false, mix(stock.fresh, stock.ink, 0.12));
     for (const side of [body.x, body.x + body.w - 24]) barrel(g, scene, { x: side, y: y - r + 3, w: 24, h: r * 2 - 6 }, false, color);
     // The glass lies over the capsule.
     for (const [at, high, strength] of [[0.14, 6, 0.55], [0.3, 3, 0.35], [0.88, 4, 0.16]] as const) {

@@ -99,7 +99,7 @@ export function ticket(g: Brush, scene: Scene, text: string, at: Point, { size =
  */
 export function nameOf(g: Brush, scene: Scene, file: FileState, alpha: number): void {
   const set = article(g, scene, file);
-  const isReadable = scene.course instanceof Page && set.size >= 23 && set.name === shortName(file.path) && set.box.y > scene.inset;
+  const isReadable = scene.course instanceof Page && file.born > 0.5 && set.size >= 23 && set.name === shortName(file.path) && set.box.y > scene.inset;
   if (isReadable || alpha <= 0) return;
   ticket(g, scene, shortName(file.path), { x: set.box.x + set.box.w / 2, y: set.box.y - 8 }, { alpha, anchor: "bottom" });
 }

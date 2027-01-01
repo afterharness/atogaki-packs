@@ -99,7 +99,7 @@ function dusk(g: Brush, scene: Scene, { x, y, w, h }: Box): void {
   const far = Math.hypot(w, h);
   const shade = g.createRadialGradient(x + w * 0.36, y + h * 0.18, far * 0.2, x + w * 0.36, y + h * 0.18, far * 0.86);
   shade.addColorStop(0, fade(table, 0));
-  shade.addColorStop(1, fade(table, 0.42 * deep));
+  shade.addColorStop(1, fade(table, 0.36 * deep));
   g.fillStyle = shade;
   g.fillRect(x, y, w, h);
 }

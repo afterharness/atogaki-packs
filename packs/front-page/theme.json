@@ -1,6 +1,6 @@
 {
   "id": "front-page",
-  "start": { "sky": "#1f2224", "horizon": "#2a2e30", "ground": "#cbcac4", "line": "#64645f" },
+  "start": { "sky": "#1f2224", "horizon": "#2a2e30", "ground": "#d8d6ce", "line": "#64645f" },
   "finish": { "sky": "#2b3436", "horizon": "#3b4749", "ground": "#f6f0e2", "line": "#2a2622" },
   "colors": {
     "panel": "#fffdf8",

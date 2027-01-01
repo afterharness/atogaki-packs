@@ -40,7 +40,9 @@ function setUp(g: Brush, shot: Shot<"prompt">): Setup {
   // What is printed on the page from here on is drawn by the world.
   const alpha = scene.course instanceof Page ? (p < LANDED ? 1 : 0) : first ? 1 - away : 1 - out;
   const own = setHeadline(g, scene, data.text, large, { most: first ? (isWide ? 158 : 116) : 76, least: 22 });
-  const words = target ? own.map((word, index): Word => blend(word, target[index] ?? word, away)) : own;
+  // Words leave one after another, from the first to the last, so that none runs into one that is still on its way.
+  const leaves = (index: number) => (first ? ASKED + (LANDED - ASKED) * 0.5 * (index / Math.max(1, own.length - 1)) : 0);
+  const words = target ? own.map((word, index): Word => blend(word, target[index] ?? word, first ? easeInOut(part(p, leaves(index), leaves(index) + (LANDED - ASKED) * 0.5)) : 1)) : own;
   const ink = target || first ? stock.ink : theme.colors.onPanel;
   const box = bounds(words, large);
   if (!first && !target && alpha > 0) {

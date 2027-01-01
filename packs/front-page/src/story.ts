@@ -52,7 +52,7 @@ export function setting(g: Brush, scene: Scene, page: Page, file: FileState): Se
   const top = box.y + size * 1.1 + 7;
   const high = Math.max(0, box.y + box.h - top);
   // Only large articles have a picture, in the columns on their right.
-  const hasPicture = span > 1 && high > 190;
+  const hasPicture = span > 1 && high > 150;
   const broad = span > 3 ? 2 : 1;
   const from = span - broad;
   const picture = hasPicture ? { x: box.x + from * (makeup.column + GUTTER), y: top, w: broad * makeup.column + (broad - 1) * GUTTER, h: Math.min(high * 0.52, (broad * makeup.column) / 1.35) } : undefined;
