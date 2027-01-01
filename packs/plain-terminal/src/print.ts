@@ -1,4 +1,4 @@
-import { clamp, crewLines, easeInOut, easeOut, fade, mix, part, streamLines, write, type Brush, type FileState, type Point, type Scene } from "@atogaki/stage";
+import { easeInOut, easeOut, fade, mix, part, streamLines, write, type Brush, type FileState, type Point, type Scene } from "@atogaki/stage";
 import { change, CHAR, count, crop, shades, type Step } from "./grid.js";
 import { starting } from "./jobs.js";
 import { block as fileSign, rule, sign, type Sign } from "./signs.js";
@@ -30,18 +30,17 @@ function wait({ g, script, tone }: Pen, from: number, to: number, y: number, k: 
 }
 
 /** An answer at the right edge. Returns where it begins. */
-function answer({ g, scene, script }: Pen, text: string, right: number, y: number, color: string, alpha: number, line = 0): number {
-  const { size } = script.grid;
-  if (text) write(g, scene, text, right, y, { size, color, align: "right", alpha, line });
+function answer({ g, scene, script }: Pen, text: string, right: number, y: number, color: string, alpha: number, size = script.grid.size): number {
+  if (text) write(g, scene, text, right, y, { size, color, align: "right", alpha });
   return right - text.length * size * CHAR;
 }
 
 /** A change as an answer: what was added in one color, what was removed in the other. */
-function numbers(pen: Pen, added: number, removed: number, right: number, y: number, alpha: number): number {
+function numbers(pen: Pen, added: number, removed: number, right: number, y: number, alpha: number, size = pen.script.grid.size): number {
   const { good, bad } = pen.scene.theme.colors;
   const [plus, minus] = [change(added, 0), change(0, removed)];
-  const middle = minus ? answer(pen, minus, right, y, bad, alpha) - (plus ? pen.script.grid.size * CHAR : 0) : right;
-  return plus ? answer(pen, plus, middle, y, good, alpha) : middle;
+  const middle = minus ? answer(pen, minus, right, y, bad, alpha, size) - (plus ? size * CHAR : 0) : right;
+  return plus ? answer(pen, plus, middle, y, good, alpha, size) : middle;
 }
 
 /**
@@ -372,9 +371,8 @@ function jobs(pen: Pen): void {
       const act = script.act(job, t);
       const last = job.acts.at(-1);
       const done = last && t >= last.end ? easeOut((t - last.end) / 0.25) : 0;
-      const member = scene.crew?.members.find(({ id }) => id === job.id);
       const ink = 1 - 0.45 * done;
-      const failed = member?.now?.ok === false && act !== undefined;
+      const failed = act?.ok === false && t >= act.start + (act.end - act.start) * TIMES.answer.run;
       const color = failed ? theme.colors.bad : tone.text;
       g.save();
       // On its way out of the frame it fades, like all other lines.
@@ -392,18 +390,19 @@ function jobs(pen: Pen): void {
         const k = easeInOut(part(t, start, end));
         return { added: total.added + added * k, removed: total.removed + removed * k };
       }, { added: 0, removed: 0 });
-      if (sum.added + sum.removed >= 1) {
-        const text = crewLines(sum);
-        write(g, scene, text, grid.right, y, { size: team.size, color: theme.colors.good, align: "right", alpha: ink });
-      }
+      numbers(pen, sum.added, sum.removed, grid.right, y, ink, team.size);
       g.restore();
     }
   }
 }
 
-/** How much everything else steps back while the turning point of the film is on. */
-export function hush(scene: Scene): number {
-  return scene.steps.reduce((most, { step, start, end }) => (step.spotlight ? Math.max(most, Math.min(easeInOut(part(scene.t, start, start + 0.35)), 1 - easeInOut(part(scene.t, end, end + 0.35)))) : most), 0);
+/** How much a block steps back for the turning point of the film, if it was there before that. The turning point itself never does. */
+function hush(scene: Scene, block?: Block): number {
+  const { t, steps } = scene;
+  return steps.reduce((most, { step, start, end }) => {
+    if (!step.spotlight || step === block?.step || (block && block.start >= end - 0.001)) return most;
+    return Math.max(most, Math.min(easeInOut(part(t, start, start + 0.35)), 1 - easeInOut(part(t, end, end + 0.35))));
+  }, 0);
 }
 
 /** Lets the lines fade into the ground before they get to an edge, so that no letter is ever cut in half. */
@@ -423,14 +422,14 @@ export function transcript(g: Brush, scene: Scene, script: Transcript): void {
   const { t, frame } = scene;
   const tone = shades(scene);
   const top = script.above(t);
-  const quiet = 1 - 0.72 * hush(scene);
+  const quiet = (block?: Block) => 1 - 0.72 * hush(scene, block);
   const ending = scene.steps.at(-1);
   const closing = ending?.step.action === "end" ? 1 - 0.55 * easeInOut(part(t, ending.start, ending.start + 0.5)) : 1;
   const pen = { g, scene, script, tone, ink: 1 };
-  listing({ ...pen, ink: quiet * closing * (script.listing ? 0.65 + 0.35 * Math.exp(-Math.max(0, t - script.listing.end) / 1.2) : 1) });
+  listing({ ...pen, ink: quiet() * closing * (script.listing ? 0.65 + 0.35 * Math.exp(-Math.max(0, t - script.listing.end) / 1.2) : 1) });
   const shown = script.blocks.filter((block) => t >= block.start && block.y <= top + frame.height && block.y + block.h >= top).map((block) => {
     const active = t < block.end;
-    return { block, step: block.step, p: part(t, block.start, block.end), own: { ...pen, ink: active ? 1 : PAST + (1 - PAST) * Math.exp(-(t - block.end) / 0.7) }, alpha: (block.step.spotlight && active) || block.step.action === "end" ? 1 : quiet * closing };
+    return { block, step: block.step, p: part(t, block.start, block.end), own: { ...pen, ink: active ? 1 : PAST + (1 - PAST) * Math.exp(-(t - block.end) / 0.7) }, alpha: block.step.action === "end" ? 1 : quiet(block) * closing };
   });
   const print = (alpha: number, draw: () => void) => {
     g.save();
@@ -456,5 +455,5 @@ export function transcript(g: Brush, scene: Scene, script: Transcript): void {
   const stuck = shown.find(({ block }) => script.headY(block, t) > block.y);
   dissolve(pen, top, stuck ? Math.max(ceiling, script.headY(stuck.block, t) + script.grid.row) : ceiling);
   for (const { block, step, p, own, alpha } of shown) if (step.action === "edit") print(alpha, () => headline(own, block, step, p));
-  jobs({ ...pen, ink: quiet * closing });
+  jobs({ ...pen, ink: quiet() * closing });
 }

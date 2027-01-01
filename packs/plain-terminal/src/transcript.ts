@@ -11,7 +11,7 @@ export const TIMES = {
   /** A first line is typed, or printed for files. */
   typed: { prompt: [0.03, 0.56], search: [0, 0.3], edit: [0, 0.08], run: [0, 0.28], web: [0, 0.24], commit: [0, 0.34] },
   /** The answer to it arrives at the right edge. */
-  answer: { search: 0.42, edit: 0.1, run: 0.45, web: 0.6, commit: 0.5 },
+  answer: { search: 0.42, run: 0.45, web: 0.6, commit: 0.5 },
   /** The opening prompt has been read, and the listing of the repo follows. */
   listing: [0.8, 0.97],
   /** The lines of an edit. */
@@ -40,6 +40,9 @@ const TYPED = 0.2;
 
 /** Room above and below the lines of jobs that stay in view. */
 const PIN = { top: 30, bottom: 22 };
+
+/** Room that the large numbers at the end leave below them, for the rules that close the bill and for the credit. */
+const ENDING = 285;
 
 /** One line about a file. */
 export interface Entry {
@@ -166,10 +169,11 @@ export class Transcript implements Course {
 
   /** A step of a background job that prints nothing: its files are in the job's own line. */
   private follow(index: number): void {
-    const { step } = this.plan.steps[index] as Scene["steps"][number];
+    const { step, start } = this.plan.steps[index] as Scene["steps"][number];
     const job = this.jobs.get(step.agent) as Job;
     for (const act of job.acts) if (act.step === index && (act.action === "read" || act.action === "edit")) this.note(act.text, { at: act.start, job, act });
-    for (const { path, start } of this.plan.stops) if (!job.acts.some((act) => act.step === index && act.text === path) && this.plan.steps[index]?.step.also?.some((file) => file.path === path) && start >= (this.plan.steps[index]?.start ?? 0)) this.note(path, { at: start, job });
+    const others = [...(step.action === "search" ? step.data.paths : []), ...(step.also ?? []).map(({ path }) => path)];
+    for (const path of others) this.note(path, { at: start, job });
   }
 
   /** How long a file is once everything that ended by `t` has changed it. */
@@ -194,7 +198,7 @@ export class Transcript implements Course {
       const room = Math.floor((wide - grid.size) / (grid.size * CHAR)) - answer;
       return {
         path, start, end, x, y: y + Math.floor(index / columns) * grid.row, h: grid.row, right: x + wide - grid.size,
-        text: shorten(columns > 1 && path.length > room ? shortName(path) : path, room), lines: this.length(path, start), ...(changed ? { change: changed } : {}),
+        text: shorten(path, room), lines: this.length(path, start), ...(changed ? { change: changed } : {}),
       };
     });
   }
@@ -289,14 +293,18 @@ export class Transcript implements Course {
     };
     const most = step.spotlight && lines.length <= 4 ? grid.size * 1.6 : grid.size;
     set(Math.round(clamp(wide / (longest * CHAR), grid.least, most)));
-    if (block.rows.length > 12) set(grid.least);
+    if (block.rows.length > 12) {
+      // Long code may wrap a line now and then, but most of its lines should not.
+      const usual = lines.map(({ text }) => text.length).sort((a, b) => a - b)[Math.floor(lines.length * 0.85)] ?? 1;
+      set(Math.round(clamp(wide / (usual * CHAR), grid.least, block.rows.length > 32 ? grid.least : grid.least + 4)));
+    }
     const team = this.teams.find((item) => item.start <= start && start < item.end);
     const rivals = plan.steps.some((item, at) => at !== index && item.step.agent !== step.agent && prints(item.step) && item.start < end - 0.05 && start < item.end - 0.05);
-    const most2 = rivals ? Math.max(3, Math.floor(((grid.rest - (team ? this.pinned(team) : grid.top)) / 2 - row * 1.6 - pad * 2) / block.line)) : Infinity;
-    block.window = Math.min(block.rows.length, most2) * block.line;
+    const visible = rivals ? Math.max(3, Math.floor(((grid.rest - (team ? this.pinned(team) : grid.top)) / 2 - row * 1.6 - pad * 2) / block.line)) : Infinity;
+    block.window = Math.min(block.rows.length, visible) * block.line;
     if (lines.length === 0) block.window = added + removed > 0 ? row : 0;
-    const typed = block.rows.filter(({ op }) => op !== " ").length;
-    block.typed = typed === 0 || ((end - start) * (TIMES.body[1] - TIMES.body[0])) / typed >= TYPED;
+    const changed = block.rows.filter(({ op }) => op !== " ").length;
+    block.typed = changed === 0 || ((end - start) * (TIMES.body[1] - TIMES.body[0])) / changed >= TYPED;
     const also = step.also ?? [];
     const each = ((end - start) * (TIMES.also[1] - TIMES.also[0])) / Math.max(1, also.length);
     const from = start + (end - start) * TIMES.also[0];
@@ -399,7 +407,7 @@ export class Transcript implements Course {
       const { action } = block.step;
       const bottom = block.y + block.h;
       if (action === "prompt") goal = Math.max(goal, block.y - grid.top);
-      else if (action === "end") goal = Math.max(goal, bottom - (height - 285));
+      else if (action === "end") goal = Math.max(goal, bottom - (height - ENDING));
       else if (block.h <= room) goal = Math.max(goal, bottom - rest);
       else {
         const progress = streamLines(block.rows, this.written(block, t + LEAD));
@@ -424,12 +432,12 @@ export class Transcript implements Course {
     }
   }
 
-  /** The line below everything that has been printed, where the next one will begin. */
-  private next(t: number): Caret {
+  /** The line below everything that has been printed, where the next one will begin. `gap` is the room above it, in lines. */
+  private next(t: number, gap = 0.6): Caret {
     const { grid, listing } = this;
     let y = listing && t >= listing.start ? listing.y + listing.h * part(t, listing.start, listing.end) : grid.top;
     for (const block of this.blocks) if (block.start <= t) y = Math.max(y, block.y + block.h);
-    return { x: grid.left, y: y + grid.row * 0.6 + grid.row / 2, size: grid.size };
+    return { x: grid.left, y: y + grid.row * (gap + 0.5), size: grid.size };
   }
 
   /** A place in a text of several lines, `k` of the way through it. */
@@ -526,7 +534,8 @@ export class Transcript implements Course {
     }
     const own = this.blocks.findLast((block) => block.start <= t && (block.step.agent === id || (id === "main" && !this.known(block.step.agent))));
     if (!own) return id === "main" ? { x: this.grid.left, y: this.grid.top + this.grid.row / 2, size: this.grid.size } : this.caret("main", t);
-    return t < own.end || own.step.action === "end" ? this.inside(own, t) : this.next(t);
+    // While it waits for somebody else, it keeps a little more distance from their cursor.
+    return t < own.end || own.step.action === "end" ? this.inside(own, t) : this.next(t, 1.1);
   }
 
   /** Whether a step belongs to somebody else than the main agent. */

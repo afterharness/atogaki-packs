@@ -9,6 +9,8 @@ export interface Act {
   end: number;
   action: Deed;
   text: string;
+  /** Whether a command succeeded. */
+  ok?: boolean | undefined;
   added: number;
   removed: number;
   /** The step of the film that it is, or nothing for what goes on while the film shows somebody else. */
@@ -61,7 +63,7 @@ function actsOf({ step, start, end }: Scene["steps"][number], index: number): Ac
     }
     case "search": return [act("search", step.data.query)];
     case "edit": return [act("edit", step.data.path, { added: step.data.added, removed: step.data.removed })];
-    case "run": return [act("run", step.data.command)];
+    case "run": return [act("run", step.data.command, { ok: step.data.ok })];
     case "web": return [act("web", step.data.host)];
     case "commit": return [act("commit", step.data.subject)];
     default: return [];
@@ -83,7 +85,7 @@ export function teamsOf(steps: Scene["steps"], grid: Grid): Team[] {
     acts.get(item.step.agent)?.push(...actsOf(item, index));
     for (const [id, deeds] of Map.groupBy(item.step.meanwhile ?? [], (deed) => deed.agent)) {
       const each = (item.end - item.start) / deeds.length;
-      for (const [nth, { action, text, added = 0, removed = 0 }] of deeds.entries()) acts.get(id)?.push({ start: item.start + nth * each, end: item.start + (nth + 1) * each, action, text, added, removed });
+      for (const [nth, { action, text, ok, added = 0, removed = 0 }] of deeds.entries()) acts.get(id)?.push({ start: item.start + nth * each, end: item.start + (nth + 1) * each, action, text, ok, added, removed });
     }
   }
   for (const list of acts.values()) list.sort((a, b) => a.start - b.start);

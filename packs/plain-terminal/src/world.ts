@@ -1,4 +1,4 @@
-import { clamp, easeInOut, fade, type AgentState, type Box, type Brush, type Frame, type Scene, type World } from "@atogaki/stage";
+import { clamp, easeInOut, fade, type AgentState, type Box, type Brush, type Frame, type Point, type Scene, type World } from "@atogaki/stage";
 import { CHAR, shades } from "./grid.js";
 import { transcript } from "./print.js";
 import { Transcript } from "./transcript.js";
@@ -10,6 +10,17 @@ const BLINK = 1.1;
 export function caret(g: Brush, x: number, y: number, size: number, color: string, alpha = 1): void {
   g.fillStyle = fade(color, alpha);
   g.fillRect(x - (size * CHAR) / 2, y - size * 0.61, size * CHAR, size * 1.22);
+}
+
+/** What the eye keeps of a cursor that moves fast: the area it has just passed over, from one place to the other. */
+function smear(g: Brush, one: Point, other: Point, size: number, color: string): void {
+  const [a, b] = one.x <= other.x ? [one, other] : [other, one];
+  const [w, h] = [(size * CHAR) / 2, size * 0.61 * (b.y >= a.y ? 1 : -1)];
+  g.beginPath();
+  for (const [index, [x, y]] of ([[a.x - w, a.y + h], [a.x - w, a.y - h], [a.x + w, a.y - h], [b.x + w, b.y - h], [b.x + w, b.y + h], [b.x - w, b.y + h]] as const).entries()) g[index === 0 ? "moveTo" : "lineTo"](x, y);
+  g.closePath();
+  g.fillStyle = color;
+  g.fill();
 }
 
 /**
@@ -27,9 +38,9 @@ function cursor(g: Brush, agent: AgentState, scene: Scene): void {
   const still = before.every(({ x, y }) => Math.hypot(x - here.x, y - here.y) < 1);
   const wave = (t % BLINK) / BLINK;
   const lit = still ? 0.25 + 0.75 * clamp(Math.min(easeInOut(wave / 0.16), 1 - easeInOut((wave - 0.56) / 0.16))) : 1;
-  for (let back = 5; back > 0; back--) {
-    const at = scene.agentAt(agent.id, t - back * 0.008);
-    if (Math.hypot(at.x - agent.x, at.y - agent.y) > size * 0.3) caret(g, at.x, at.y, size, color, (0.16 - back * 0.022) * agent.presence);
+  for (const back of [0.03, 0.015]) {
+    const at = scene.agentAt(agent.id, t - back);
+    if (Math.hypot(at.x - agent.x, at.y - agent.y) > size * 0.3) smear(g, at, agent, size, fade(color, 0.12 * agent.presence));
   }
   caret(g, agent.x, agent.y, size, color, lit * agent.presence);
 }
