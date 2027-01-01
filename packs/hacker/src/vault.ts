@@ -214,6 +214,11 @@ export class Vault implements Course {
     return [...way, { r: plate.r + this.floor.thick * 0.3, a: (way.at(-1) as Polar).a }];
   }
 
+  /** The way from a point of the rim to where an agent is, for lines that it lays out of the vault. */
+  wayTo(id: string, t: number, a: number): Way {
+    return this.route({ lane: this.floor.lanes.length, r: this.floor.size + 4, a }, { ...this.polar(id, t), lane: this.laneAt(id, t) });
+  }
+
   /** The way of a trace: in at the rim far away from the agent, and then after it through the rings. */
   private hunt(agent: string, at: number): Way {
     const goal = this.polar(agent, at);
@@ -324,6 +329,11 @@ export class Vault implements Course {
   /** How far the code has taken over its part of the frame, from 0 to 1. */
   coding(t: number): number {
     return this.plan.steps.reduce((most, { step, start, end }) => (hasCode(step) ? Math.max(most, Math.min(part(t, start - 0.05, start + 0.2), 1 - part(t, end, end + 0.35))) : most), 0);
+  }
+
+  /** How far the names step back, from 0 to 1, as a new crew is named in the same place. */
+  hushed(t: number): number {
+    return this.plan.steps.reduce((most, { step, start, end }) => (step.action === "spawn" ? Math.max(most, Math.min(part(t, start, start + 0.2), 1 - part(t, end, end + 0.3))) : most), 0);
   }
 
   camera(t: number): Point & { zoom: number } {

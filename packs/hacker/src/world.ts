@@ -249,7 +249,7 @@ function drawNote(g: Brush, scene: Scene, vault: Vault, note: Note, group: FileS
   // Names make way for the code, where it comes over them.
   const wide = scene.frame.width > scene.frame.height;
   const under = scene.board && (wide ? note.side > 0 : (end.y - scene.camera.y) * scene.camera.zoom + scene.frame.height / 2 > scene.board.y - 20);
-  const alpha = seen * part(vault.risen(t), 0.75, 1) * (under ? 1 - vault.coding(t) : 1);
+  const alpha = seen * part(vault.risen(t), 0.75, 1) * (under ? 1 - vault.coding(t) : 1) * (1 - 0.85 * vault.hushed(t));
   if (alpha <= 0.01) return;
   const own = paint(scene, note);
   const heat = file?.heat ?? 0;
