@@ -1,0 +1,22 @@
+{
+  "id": "clockwork",
+  "start": { "sky": "#05070c", "horizon": "#2a3850", "ground": "#151d2b", "line": "#8fa3c4" },
+  "finish": { "sky": "#241a10", "horizon": "#f2dcae", "ground": "#8b7750", "line": "#f6e3b6" },
+  "colors": {
+    "panel": "#0c1018",
+    "onPanel": "#f7f0e0",
+    "mutedOnPanel": "#a8a594",
+    "agent": "#dff6ff",
+    "look": "#7cb8ff",
+    "good": "#7df0c0",
+    "bad": "#ff5440",
+    "files": ["#d4a040", "#6586b0", "#dc9378", "#c46e3f", "#e8cf90", "#b4bfc4", "#a88544", "#8a83b8"]
+  },
+  "fonts": { "display": "Cormorant SC", "code": "JetBrains Mono" },
+  "files": [
+    { "family": "Cormorant SC", "weight": 500, "file": "@fontsource/cormorant-sc/files/cormorant-sc-latin-500-normal.woff2" },
+    { "family": "Cormorant SC", "weight": 700, "file": "@fontsource/cormorant-sc/files/cormorant-sc-latin-700-normal.woff2" },
+    { "family": "JetBrains Mono", "weight": 500, "file": "@fontsource/jetbrains-mono/files/jetbrains-mono-latin-500-normal.woff2" },
+    { "family": "JetBrains Mono", "weight": 800, "file": "@fontsource/jetbrains-mono/files/jetbrains-mono-latin-800-normal.woff2" }
+  ]
+}
