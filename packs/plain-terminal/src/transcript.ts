@@ -352,14 +352,17 @@ export class Transcript implements Course {
     return job.y + Math.max(0, pin - job.y) * this.held(job.team, t);
   }
 
-  /** The upper end of what is in view, below the lines of jobs if they are held there. */
+  /**
+   * The upper end of what is in view, below the lines of jobs if they are held
+   * there. Jobs that join a team later are printed further down, so every line
+   * counts from when it gets to the top, and not only the lowest.
+   */
   ceiling(t: number): number {
     const top = this.above(t);
     return this.teams.reduce((most, team) => {
       if (t < team.start || t > team.end + LEAVE) return most;
-      const lowest = team.jobs.at(-1) as Job;
-      const y = this.jobY(lowest, t);
-      return y - lowest.y > 0.5 ? Math.max(most, y + team.row + PIN.bottom * this.held(team, t)) : most;
+      const held = team.jobs.filter((job) => t >= job.from && this.jobY(job, t) - job.y > 0.5);
+      return Math.max(most, ...held.map((job) => this.jobY(job, t) + team.row + PIN.bottom * this.held(team, t)));
     }, top);
   }
 
