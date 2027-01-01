@@ -1,0 +1,26 @@
+{
+  "name": "casefile",
+  "version": "1.0.0",
+  "description": "A corkboard under a lamp, at night. Every file is a sheet pinned to it, the agent winds red string from clue to clue, and in the end the case is solved",
+  "author": "AfterHarness",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "atogaki": {
+    "api": 2,
+    "entry": "src/index.ts",
+    "theme": "theme.json",
+    "sounds": "sounds.json",
+    "animations": {
+      "prompt": ["telegram", "typescript", "cipher"],
+      "read": ["loupe", "hand", "annotate"],
+      "search": ["torch", "leads"],
+      "edit": ["strikes", "paste", "proof", "overlay", "tight", "halves", "grille", "developed"],
+      "run": ["stamped", "cleared", "punched", "lamp-out", "accused"],
+      "web": ["phone", "letter"],
+      "commit": ["dossier", "bundle"],
+      "spawn": ["assigned", "unravel"],
+      "end": ["solved", "archived"]
+    }
+  }
+}

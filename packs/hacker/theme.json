@@ -1,0 +1,22 @@
+{
+  "id": "hacker",
+  "start": { "sky": "#0d0711", "horizon": "#170d1d", "ground": "#22142a", "line": "#7a6286" },
+  "finish": { "sky": "#140b1a", "horizon": "#25142c", "ground": "#34203e", "line": "#a98bb0" },
+  "colors": {
+    "panel": "#110916",
+    "onPanel": "#f6ecef",
+    "mutedOnPanel": "#a592ad",
+    "agent": "#ffb638",
+    "look": "#b7a8ff",
+    "good": "#86f2d6",
+    "bad": "#ff3f86",
+    "files": ["#dd9a4a", "#8d9bd0", "#d97d68", "#a886d6", "#e6c385", "#7f86b8", "#c98a5a", "#c79bbd"]
+  },
+  "fonts": { "display": "Oxanium", "code": "JetBrains Mono" },
+  "files": [
+    { "family": "Oxanium", "weight": 500, "file": "@fontsource/oxanium/files/oxanium-latin-500-normal.woff2" },
+    { "family": "Oxanium", "weight": 800, "file": "@fontsource/oxanium/files/oxanium-latin-800-normal.woff2" },
+    { "family": "JetBrains Mono", "weight": 500, "file": "@fontsource/jetbrains-mono/files/jetbrains-mono-latin-500-normal.woff2" },
+    { "family": "JetBrains Mono", "weight": 800, "file": "@fontsource/jetbrains-mono/files/jetbrains-mono-latin-800-normal.woff2" }
+  ]
+}

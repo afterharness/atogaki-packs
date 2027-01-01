@@ -13,9 +13,18 @@
     "build": "node scripts/build.mjs"
   },
   "devDependencies": {
+    "@fontsource/chakra-petch": "^6.0.2",
+    "@fontsource/cormorant-sc": "^6.0.2",
+    "@fontsource/figtree": "^6.0.1",
+    "@fontsource/ibm-plex-mono": "^6.0.2",
     "@fontsource/jetbrains-mono": "^6.0.1",
+    "@fontsource/oxanium": "^6.0.1",
+    "@fontsource/playfair-display": "^6.0.2",
+    "@fontsource/quicksand": "^6.0.2",
     "@fontsource/saira-condensed": "^6.0.0",
     "@fontsource/silkscreen": "^6.0.0",
+    "@fontsource/space-grotesk": "^6.0.2",
+    "@fontsource/special-elite": "^6.0.0",
     "@types/node": "^22.20.8",
     "typescript": "^7.1.2",
     "vitest": "^5.1.2"

@@ -1,0 +1,26 @@
+{
+  "name": "abyss",
+  "version": "1.0.0",
+  "description": "A reef in the deep sea. Every file is a coral on a ledge, dark until the submarine's lamp finds it, and the water gets brighter as the work goes on",
+  "author": "AfterHarness",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "atogaki": {
+    "api": 2,
+    "entry": "src/index.ts",
+    "theme": "theme.json",
+    "sounds": "sounds.json",
+    "animations": {
+      "prompt": ["plankton", "bubbles", "medusae"],
+      "read": ["caustics", "shoal", "polyps"],
+      "search": ["sonar", "drift"],
+      "edit": ["sap", "graft", "settle", "relight", "fanlight", "swarm", "revive"],
+      "run": ["spawning", "daybreak", "pressure", "blackout"],
+      "web": ["call", "cable"],
+      "commit": ["vial"],
+      "spawn": ["launch"],
+      "end": ["surfacing", "homecoming"]
+    }
+  }
+}

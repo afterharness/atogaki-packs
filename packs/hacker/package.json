@@ -1,0 +1,26 @@
+{
+  "name": "hacker",
+  "version": "1.0.0",
+  "description": "A vault seen from above, for the look of a heist. Every file is a plate on one of its rings, the agent picks its way in between them, and a passing check lines up the way to the core",
+  "author": "AfterHarness",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "atogaki": {
+    "api": 2,
+    "entry": "src/index.ts",
+    "theme": "theme.json",
+    "sounds": "sounds.json",
+    "animations": {
+      "prompt": ["decode", "tumblers", "cipher"],
+      "read": ["pick", "scan"],
+      "search": ["sweep", "collar"],
+      "edit": ["inject", "recut", "splice", "last-pin", "flood"],
+      "run": ["open-way", "rounds", "notch", "trace", "lockdown"],
+      "web": ["tap"],
+      "commit": ["package"],
+      "spawn": ["crew"],
+      "end": ["opened", "tally"]
+    }
+  }
+}

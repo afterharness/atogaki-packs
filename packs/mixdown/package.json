@@ -1,0 +1,26 @@
+{
+  "name": "mixdown",
+  "version": "1.0.0",
+  "description": "A multitrack recorder. Files are tracks, edits are takes recorded as the tape runs, and the session is a song when it is done",
+  "author": "AfterHarness",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "atogaki": {
+    "api": 2,
+    "entry": "src/index.ts",
+    "theme": "theme.json",
+    "sounds": "sounds.json",
+    "animations": {
+      "prompt": ["lyrics", "cutting", "piano-roll"],
+      "read": ["solo", "scope", "reels"],
+      "search": ["sweep", "spectrum"],
+      "edit": ["take", "splice", "overdub", "automation", "clean-take", "sequencer", "score", "quantize"],
+      "run": ["overload", "spill", "playback", "in-phase", "metronome"],
+      "web": ["patch", "tuner"],
+      "commit": ["bounce", "cassette"],
+      "spawn": ["arm", "patchbay"],
+      "end": ["from-the-top", "pressing"]
+    }
+  }
+}

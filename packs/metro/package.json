@@ -1,0 +1,26 @@
+{
+  "name": "metro",
+  "version": "1.0.0",
+  "description": "A transit map. Folders are lines and files are stations, which open as the agent calls at them in its train",
+  "author": "AfterHarness",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "atogaki": {
+    "api": 2,
+    "entry": "src/index.ts",
+    "theme": "theme.json",
+    "sounds": "sounds.json",
+    "animations": {
+      "prompt": ["departures", "all-stops", "ticket"],
+      "read": ["doors", "strip-map", "punch"],
+      "search": ["journey-planner", "inspectors"],
+      "edit": ["new-stops", "tunnel", "track-laying", "points", "opening", "relaid", "loops", "mosaic", "interlacing"],
+      "run": ["all-clear", "good-service", "goods-train", "red-signals", "barriers"],
+      "web": ["far-terminal"],
+      "commit": ["new-edition", "stamp"],
+      "spawn": ["depot"],
+      "end": ["round-trip", "rush-hour"]
+    }
+  }
+}

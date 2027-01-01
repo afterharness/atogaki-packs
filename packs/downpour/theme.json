@@ -1,0 +1,22 @@
+{
+  "id": "downpour",
+  "start": { "sky": "#020908", "horizon": "#07201c", "ground": "#03100e", "line": "#2aa868" },
+  "finish": { "sky": "#0b2a2e", "horizon": "#347577", "ground": "#0a2c30", "line": "#79cfae" },
+  "colors": {
+    "panel": "#04110f",
+    "onPanel": "#e6fbf0",
+    "mutedOnPanel": "#86b3a2",
+    "agent": "#e4ffee",
+    "look": "#64dcff",
+    "good": "#74ffae",
+    "bad": "#ff7a63",
+    "files": ["#35d487", "#2fc7bd", "#cfe26a", "#6fb8a0", "#93e26a", "#54b4d6", "#ece08c", "#4fa67c"]
+  },
+  "fonts": { "display": "Chakra Petch", "code": "JetBrains Mono" },
+  "files": [
+    { "family": "Chakra Petch", "weight": 500, "file": "@fontsource/chakra-petch/files/chakra-petch-latin-500-normal.woff2" },
+    { "family": "Chakra Petch", "weight": 700, "file": "@fontsource/chakra-petch/files/chakra-petch-latin-700-normal.woff2" },
+    { "family": "JetBrains Mono", "weight": 500, "file": "@fontsource/jetbrains-mono/files/jetbrains-mono-latin-500-normal.woff2" },
+    { "family": "JetBrains Mono", "weight": 800, "file": "@fontsource/jetbrains-mono/files/jetbrains-mono-latin-800-normal.woff2" }
+  ]
+}

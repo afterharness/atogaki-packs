@@ -1,0 +1,26 @@
+{
+  "name": "front-page",
+  "version": "1.0.0",
+  "description": "A newspaper being made. The prompt is the headline, every file is an article on one broadsheet page, edits are set in metal type, and a commit rolls the press",
+  "author": "AfterHarness",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "atogaki": {
+    "api": 2,
+    "entry": "src/index.ts",
+    "theme": "theme.json",
+    "sounds": "sounds.json",
+    "animations": {
+      "prompt": ["typeset", "roller", "typecase"],
+      "read": ["gauge", "loupe", "pick-up"],
+      "search": ["underscore", "flags"],
+      "edit": ["composing-stick", "paste-up", "inking", "proof-marks", "new-story", "stop-press", "forme", "border", "pied"],
+      "run": ["clean-proof", "press-run", "spoiled-proof", "web-break"],
+      "web": ["wire", "tube"],
+      "commit": ["impression", "bundle"],
+      "spawn": ["assignments"],
+      "end": ["fold", "drying-line"]
+    }
+  }
+}

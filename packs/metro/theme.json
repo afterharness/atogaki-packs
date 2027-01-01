@@ -1,0 +1,22 @@
+{
+  "id": "metro",
+  "start": { "sky": "#bccfe2", "horizon": "#d2dddb", "ground": "#dde5ed", "line": "#5d6f8c" },
+  "finish": { "sky": "#cdeafa", "horizon": "#e2f3df", "ground": "#fcfdff", "line": "#16264d" },
+  "colors": {
+    "panel": "#0f1b3d",
+    "onPanel": "#ffffff",
+    "mutedOnPanel": "#a7b6d6",
+    "agent": "#ffd21f",
+    "look": "#43a5ff",
+    "good": "#22cf86",
+    "bad": "#ff4f57",
+    "files": ["#0f58d6", "#f28a00", "#00a19a", "#7a3fd0", "#d42a93", "#5b8f1d", "#8d5a3b", "#c39a10"]
+  },
+  "fonts": { "display": "Figtree", "code": "JetBrains Mono" },
+  "files": [
+    { "family": "Figtree", "weight": 500, "file": "@fontsource/figtree/files/figtree-latin-500-normal.woff2" },
+    { "family": "Figtree", "weight": 800, "file": "@fontsource/figtree/files/figtree-latin-800-normal.woff2" },
+    { "family": "JetBrains Mono", "weight": 500, "file": "@fontsource/jetbrains-mono/files/jetbrains-mono-latin-500-normal.woff2" },
+    { "family": "JetBrains Mono", "weight": 800, "file": "@fontsource/jetbrains-mono/files/jetbrains-mono-latin-800-normal.woff2" }
+  ]
+}

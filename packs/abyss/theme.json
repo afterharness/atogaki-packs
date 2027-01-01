@@ -1,0 +1,22 @@
+{
+  "id": "abyss",
+  "start": { "sky": "#04101f", "horizon": "#0a2b4b", "ground": "#06182d", "line": "#4b83ab" },
+  "finish": { "sky": "#1593b6", "horizon": "#8ff2e2", "ground": "#14607a", "line": "#ffe4ae" },
+  "colors": {
+    "panel": "#051726",
+    "onPanel": "#effaf6",
+    "mutedOnPanel": "#8fb3c6",
+    "agent": "#ffc63f",
+    "look": "#8be6ff",
+    "good": "#5ef0b6",
+    "bad": "#ff5f52",
+    "files": ["#ff9dbb", "#ffa24d", "#f46fd0", "#ffe26b", "#a894ff", "#86e8cf", "#fff0d2", "#63bdff"]
+  },
+  "fonts": { "display": "Quicksand", "code": "JetBrains Mono" },
+  "files": [
+    { "family": "Quicksand", "weight": 500, "file": "@fontsource/quicksand/files/quicksand-latin-500-normal.woff2" },
+    { "family": "Quicksand", "weight": 700, "file": "@fontsource/quicksand/files/quicksand-latin-700-normal.woff2" },
+    { "family": "JetBrains Mono", "weight": 500, "file": "@fontsource/jetbrains-mono/files/jetbrains-mono-latin-500-normal.woff2" },
+    { "family": "JetBrains Mono", "weight": 800, "file": "@fontsource/jetbrains-mono/files/jetbrains-mono-latin-800-normal.woff2" }
+  ]
+}

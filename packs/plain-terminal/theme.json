@@ -1,0 +1,20 @@
+{
+  "id": "plain-terminal",
+  "start": { "sky": "#040404", "horizon": "#12110f", "ground": "#1b1a17", "line": "#5b574e" },
+  "finish": { "sky": "#8f897c", "horizon": "#c9c2b2", "ground": "#aea797", "line": "#5b564b" },
+  "colors": {
+    "panel": "#0e0e0d",
+    "onPanel": "#ece8de",
+    "mutedOnPanel": "#8f8b81",
+    "agent": "#8aabff",
+    "look": "#c4c0b5",
+    "good": "#7fd39c",
+    "bad": "#ff7b68",
+    "files": ["#ddd5c4", "#c7cfd6", "#d9ccd0", "#cad5c7", "#d0cddb", "#dccbb8", "#c4d3d1", "#d8d6cb"]
+  },
+  "fonts": { "display": "IBM Plex Mono", "code": "IBM Plex Mono" },
+  "files": [
+    { "family": "IBM Plex Mono", "weight": 500, "file": "@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-500-normal.woff2" },
+    { "family": "IBM Plex Mono", "weight": 700, "file": "@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-700-normal.woff2" }
+  ]
+}
