@@ -308,19 +308,20 @@ function plates(pen: Pen, { chance }: Plant): void {
     const y = Math.min(level, crown);
     const beyond = look.reach - (index === 0 ? 0 : level - 14);
     if (beyond <= 2) break;
-    const wide = (38 + 26 * own(0)) * easeOut(beyond / 90) * (1 - 0.05 * index);
+    const wide = (38 + 26 * own(0)) * easeOut((beyond - 2) / 90) * (1 - 0.05 * index);
     const aside = (index % 2 ? 1 : -1) * (8 + 14 * own(1)) * clamp(beyond / 60) * (index === 0 ? 0.3 : 1);
     const middle = foot(y).x + aside;
-    const at = (x: number, down: number) => pen.bend(middle + x * wide, -y + down + 3 * x * (own(2) - 0.5));
+    const thick = clamp(beyond / 24);
+    const at = (x: number, down: number) => pen.bend(middle + x * wide, -y + down * thick + 3 * x * (own(2) - 0.5));
     pen.blob([at(-1.04, 1), at(-0.9, -5), at(-0.3, -7), at(0.3, -7), at(0.9, -5), at(1.04, 1), at(0.55, 8), at(0, 14), at(-0.55, 8)], "body", y / look.reach);
     pen.line(at(-0.86, -2), at(-0.28, -4), 3, "tint", y / look.reach);
     pen.line(at(-0.28, -4), at(0.28, -4), 3, "tint", y / look.reach);
     pen.line(at(0.28, -4), at(0.86, -2), 3, "tint", y / look.reach);
-    const nubs = Math.max(2, Math.round(wide / 9));
+    const nubs = 6;
     for (let nub = 0; nub <= nubs; nub++) {
       const x = (nub / nubs) * 2 - 1;
       const root = at(x * 0.88, -4);
-      const end = { x: root.x, y: root.y - (3 + 5 * ((nub * 7 + index * 3) % 4) / 3) * (0.7 + 0.5 * look.open) };
+      const end = { x: root.x, y: root.y - (3 + 5 * ((nub * 7 + index * 3) % 4) / 3) * (0.7 + 0.5 * look.open) * clamp(beyond / 34) };
       pen.line(root, end, 4, "tint", y / look.reach);
       if (nub % 2 === 0) pen.tip(end);
     }

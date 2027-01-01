@@ -167,7 +167,7 @@ export function terrace(files: FileInfo[], stops: Stop[], frame: Frame, rng: Rng
     for (const [nth, { group, files: own, wide, high: tallest }] of row.entries()) {
       x += (free * (shares[nth] as number)) / sum + (nth > 0 ? GAP : 0);
       // Where little grows there is room to be higher up, so that a row does not look like a shelf.
-      const top = y - (row.length > 1 ? rng.between(0, 12) + rng.between(0.2, 0.9) * Math.min(46, high - tallest) : 0);
+      const top = y - (row.length > 1 ? rng.between(0.2, 0.9) * Math.min(54, high - tallest) : 0);
       for (const [place, file] of own.entries()) {
         // The seed is that of the file's place among all, so that its neighbors never look the same.
         const kind = (group + Math.floor(group / KIND_COUNT) * 3) % KIND_COUNT;
