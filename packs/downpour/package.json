@@ -10,6 +10,16 @@
     "api": 2,
     "entry": "src/index.ts",
     "theme": "theme.json",
-    "animations": {}
+    "animations": {
+      "prompt": ["condense", "surface", "omens"],
+      "read": ["trickle", "mirror", "garland"],
+      "search": ["gust", "undertow"],
+      "edit": ["drops", "shelter", "lamplight", "cloudburst", "waterspout", "swell"],
+      "run": ["wide-ring", "clearing", "updraft", "rough-water"],
+      "web": ["far-lightning", "cloud"],
+      "commit": ["stillness", "high-water"],
+      "spawn": ["crown"],
+      "end": ["still-water", "first-light"]
+    }
   }
 }
