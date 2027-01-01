@@ -9,15 +9,30 @@ import { barrel, sort } from "./tools.js";
  * work with type: the more lines are added or removed, the more pieces move.
  */
 
-/** A grid of places for single pieces of type in the text of an article. */
-function cells(set: Setting, most: number): { at: Point; w: number; h: number }[] {
-  const { x, w } = set.box;
-  const top = set.columns[0]?.y ?? set.box.y;
-  const high = Math.max(40, set.box.y + set.box.h - top);
-  const size = clamp(Math.sqrt((w * high) / Math.max(12, most) / 1.25), 20, 40);
-  const [columns, rows] = [Math.max(3, Math.floor(w / size)), Math.max(1, Math.floor(high / (size * 1.25)))];
-  const cell = { w: w / columns, h: high / rows };
-  return Array.from({ length: columns * rows }, (_, nth) => ({ at: { x: x + ((nth % columns) + 0.5) * cell.w, y: top + (Math.floor(nth / columns) + 0.5) * cell.h }, w: cell.w - 2, h: cell.h - 2 }));
+/** The part of an article that is in metal, and the places in it for single pieces of type. */
+interface Form {
+  bed: Box;
+  cells: { at: Point; w: number; h: number }[];
+}
+
+/**
+ * Finds room for `most` pieces at the end of an article, where its newest lines
+ * are. `share` is how much of the article is new, so a small change to a wide
+ * article takes one of its columns, and a new article is in metal as a whole.
+ */
+function formOf(set: Setting, most: number, share: number): Form {
+  const { box, columns } = set;
+  const last = columns.at(-1) ?? { x: box.x, y: box.y, w: box.w };
+  const foot = box.y + box.h;
+  const each = Math.max(1, Math.floor(last.w / 24) * Math.floor((foot - last.y) / 30));
+  const used = columns.slice(-clamp(Math.ceil(Math.max(share * columns.length, most / each)), 1, Math.max(1, columns.length)));
+  const [x, y] = [used[0]?.x ?? box.x, Math.min(last.y, ...used.map((column) => column.y))];
+  const bed = { x, y, w: last.x + last.w - x, h: Math.max(40, foot - y) };
+  const size = clamp(Math.sqrt((bed.w * bed.h) / Math.max(12, most) / 1.25), 20, 40);
+  const [across, rows] = [Math.max(3, Math.floor(bed.w / size)), Math.max(1, Math.floor(bed.h / (size * 1.25)))];
+  const cell = { w: bed.w / across, h: bed.h / rows };
+  const cells = Array.from({ length: across * rows }, (_, nth) => ({ at: { x: x + ((nth % across) + 0.5) * cell.w, y: y + (Math.floor(nth / across) + 0.5) * cell.h }, w: cell.w - 2, h: cell.h - 2 }));
+  return { bed, cells };
 }
 
 /** How many pieces stand for a number of lines. Grows ever slower, so that it stays a handful. */
@@ -26,7 +41,7 @@ const pieces = (lines: number, most: number): number => Math.min(most, Math.ceil
 const inkOf = ({ theme, scene }: Shot<"edit">, group: number, nth: number): string =>
   noise(nth, 77) < 0.24 ? mix(theme.colors.files[group % theme.colors.files.length] as string, stockOf(scene).ink, 0.1) : stockOf(scene).ink;
 
-/** The article becomes a form of metal: a frame closes around it, old pieces jump out, and new ones drop into the rows. */
+/** The article becomes a form of metal: a frame closes around it, old pieces jump out, and new ones drop in behind the type that stays. */
 export const forme = defineAnimation<"edit">({
   id: "front-page/forme",
   handles: "edit",
@@ -37,11 +52,13 @@ export const forme = defineAnimation<"edit">({
       const stock = stockOf(scene);
       const come = easeOut(part(p, 0, 0.14));
       const gone = part(p, 0.86, 0.98);
-      const all = cells(set, pieces(data.added, 60));
-      const count = all.length;
-      const { x, y, w, h } = set.box;
-      const top = set.columns[0]?.y ?? y;
-      const bed = { x: x - 5, y: top - 7, w: w + 10, h: y + h - top + 12 };
+      const share = Math.min(1, data.added / Math.max(1, file.after));
+      const form = formOf(set, pieces(data.added, 60), share);
+      const all = form.cells;
+      const count = Math.min(all.length, Math.max(pieces(data.added, 60), Math.ceil(share * all.length)));
+      const old = all.length - count;
+      const { x, y, w, h } = form.bed;
+      const bed = { x: x - 5, y: y - 7, w: w + 10, h: h + 12 };
       const rim = 11;
       const open = 14 * (1 - easeInOut(part(p, 0.7, 0.84)));
       g.globalAlpha *= come * (1 - gone);
@@ -51,7 +68,8 @@ export const forme = defineAnimation<"edit">({
       for (const side of [bed.y - rim, bed.y + bed.h]) barrel(g, scene, { x: bed.x - rim, y: side, w: bed.w + rim * 2, h: rim });
       for (const side of [bed.x - rim, bed.x + bed.w]) barrel(g, scene, { x: side, y: bed.y - rim, w: rim, h: bed.h + rim * 2 }, true);
       for (const [nth, { at, w: wide, h: high }] of all.entries()) {
-        const k = part(p, 0.12 + (nth / count) * 0.48, 0.24 + (nth / count) * 0.48);
+        const late = Math.max(0, nth - old) / count;
+        const k = nth < old ? 1 : part(p, 0.12 + late * 0.48, 0.24 + late * 0.48);
         if (k <= 0) continue;
         const fall = (1 - easeOut(k)) ** 1.4;
         g.save();
@@ -143,7 +161,7 @@ export const border = defineAnimation<"edit">({
   },
 });
 
-/** Type that was dropped lies all over the article. Piece by piece it is put back in order, and what is not needed is swept away. */
+/** Type that was dropped lies all over the article. Piece by piece it is put back behind the rest, and what is not needed is swept away. */
 export const pied = defineAnimation<"edit">({
   id: "front-page/pied",
   handles: "edit",
@@ -151,12 +169,15 @@ export const pied = defineAnimation<"edit">({
   draw(g, shot) {
     const { p, data, scene, theme } = shot;
     setWork(g, shot, (set, file) => {
-      const all = cells(set, pieces(data.added, 54));
+      const share = Math.min(1, data.added / Math.max(1, file.after));
+      const { bed, cells: all } = formOf(set, pieces(data.added, 54), share);
       const count = all.length;
+      const loose = Math.min(count, Math.max(pieces(data.added, 54), Math.ceil(share * count)));
+      const old = count - loose;
       const extra = Math.min(12, data.removed);
       const come = part(p, 0, 0.1);
       const gone = part(p, 0.86, 1);
-      const { x, y, w, h } = set.box;
+      const { x, y, w, h } = bed;
       const spread = (nth: number): Point & { turn: number } => ({ x: x + w * (1.5 * noise(nth, 21) - 0.25), y: y + h * (1.2 * noise(nth, 22) - 0.1), turn: (noise(nth, 23) - 0.5) * 5 });
       g.globalAlpha *= 1 - gone;
       for (let nth = count; nth < count + extra; nth++) {
@@ -173,7 +194,8 @@ export const pied = defineAnimation<"edit">({
       for (let nth = 0; nth < count; nth++) {
         const { at, w: wide, h: high } = all[nth] as { at: Point; w: number; h: number };
         const from = spread(nth);
-        const k = easeInOut(part(p, 0.14 + (nth / count) * 0.4, 0.42 + (nth / count) * 0.4));
+        const late = Math.max(0, nth - old) / loose;
+        const k = nth < old ? 1 : easeInOut(part(p, 0.14 + late * 0.4, 0.42 + late * 0.4));
         const up = Math.sin(k * Math.PI);
         g.save();
         g.globalAlpha *= come;

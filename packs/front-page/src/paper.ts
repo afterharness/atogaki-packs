@@ -189,8 +189,12 @@ const town: Motif = (u, v, wide, key) => {
     const house = Math.floor(u * count + nth * 0.4);
     const within = (u * count + nth * 0.4) % 1;
     const peak = noise(key + nth, house) < 0.4 ? 0.1 * (1 - Math.abs(within - 0.5) * 2) : 0;
-    const roof = 0.3 + nth * 0.2 + 0.3 * noise(key + nth * 7, house + 20) - peak;
-    const isLit = nth === 1 && noise(house * 9 + Math.floor(within * 4), Math.floor((v - roof) * 16) + key) < 0.2 && v - roof > 0.07;
+    const eaves = 0.3 + nth * 0.2 + 0.3 * noise(key + nth * 7, house + 20);
+    const roof = eaves - peak;
+    // Windows are in rows below the eaves, two in each house.
+    const [across, down] = [within * 2, (v - eaves) * 7];
+    const isPane = Math.abs((across % 1) - 0.5) < 0.2 && Math.abs((down % 1) - 0.55) < 0.24 && down > 0;
+    const isLit = nth === 1 && isPane && noise(house * 9 + Math.floor(across), Math.floor(down) + key) < 0.45;
     dark += ((isLit ? 0.1 : nth ? 0.92 : 0.5) - dark) * edge(v - roof, 0.03);
   }
   return dark;

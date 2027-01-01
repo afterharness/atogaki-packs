@@ -197,7 +197,7 @@ export const proofMarks = defineAnimation<"edit">({
   needs: ["lines"],
   abstract: false,
   draw(g, shot) {
-    const { p, data, theme, out } = shot;
+    const { p, data, theme, out, frame } = shot;
     const color = theme.colors.agent;
     let ring: Box | undefined;
     const box = setWork(g, shot, (set, file) => {
@@ -224,6 +224,8 @@ export const proofMarks = defineAnimation<"edit">({
     const way = isOver ? (box.y > from.y ? 1 : -1) : box.x > from.x ? 1 : -1;
     const start = isOver ? { x: from.x + ring.w * 0.24, y: way > 0 ? ring.y + ring.h : ring.y } : { x: way > 0 ? ring.x + ring.w : ring.x, y: from.y };
     const end = isOver ? { x: clamp(start.x, box.x + 40, box.x + box.w - 40), y: way > 0 ? box.y : box.y + box.h } : { x: way > 0 ? box.x : box.x + box.w, y: clamp(from.y, box.y + 40, box.y + box.h - 30) };
+    // Right across the page it would only strike out what it passes.
+    if (Math.hypot(end.x - start.x, end.y - start.y) > frame.width * 0.3) return;
     const k = easeInOut(part(p, 0.2, 0.42));
     const points = Array.from({ length: 13 }, (_, index) => {
       const at = index / 12;
