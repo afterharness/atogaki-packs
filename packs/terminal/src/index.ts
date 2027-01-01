@@ -1,4 +1,5 @@
 import { definePack } from "@atogaki/stage";
+import * as opens from "./opens.js";
 import * as tools from "./tools.js";
 import * as floats from "./floats.js";
 import * as passes from "./passes.js";
@@ -20,4 +21,5 @@ export default definePack({
     tools.history, tools.palette, tools.loupe, tools.spool,
     tools.index, tools.journal, tools.duplex, tools.multiplex,
   ],
+  openings: [opens.keys, opens.splits, opens.shaft],
 });
