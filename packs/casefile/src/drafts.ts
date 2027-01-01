@@ -1,6 +1,6 @@
 import { clamp, defineAnimation, easeInOut, easeOut, fade, middle, mix, part, pulse, scrolled, streamed, streamLines, type Box, type Brush, type FileState, type Point, type Scene, type Shot } from "@atogaki/stage";
 import { Case, TIED } from "./case.js";
-import { between, codeSheet, held, label, onScreen, pencil, pinAt, pop, summary, type Draft } from "./kit.js";
+import { between, codeSheet, label, magnified, onScreen, pencil, pinAt, pop, summary, type Draft } from "./kit.js";
 import { PIN } from "./layout.js";
 import { cord, grease, loop, noise, onPaper, outline, pin, slack, tape, tonesOf } from "./material.js";
 
@@ -382,7 +382,11 @@ export const tight = defineAnimation<"edit">({
     const night = part(p, 0, 0.12) * (1 - easeInOut(part(p, TIED, TIED + 0.22))) * alpha;
     g.fillStyle = fade(tones.dark, 0.6 * night);
     g.fillRect(0, 0, frame.width, frame.height);
-    held(g, scene, file, middle(file.view), scene.camera.zoom, 0, clamp(night * 3), 12);
+    // The sheet itself stays as bright as it is, right where it hangs.
+    g.save();
+    g.globalAlpha *= clamp(night * 3);
+    magnified(g, scene, [file], mid, 1);
+    g.restore();
     if (file.bad > 0.01) grease(g, loop(file.view, file.index, 20 * scene.camera.zoom), 7, colors.bad, easeOut(file.bad), clamp(night * 3));
     const pull = easeInOut(part(p, 0.2, TIED));
     const since = Math.max(0, p - TIED) * shot.seconds;
@@ -402,7 +406,7 @@ export const tight = defineAnimation<"edit">({
     if (!draft) return;
     // The second one is tied to the edge that faces the file, so that it crosses none of the code.
     const { x, y, w } = draft.sheet;
-    const to = wide ? { x: x > mid.x ? x + 9 : x + w - 9, y: y + 11 } : { x: clamp(mid.x, x + w * 0.55, x + w - 30), y: y + 9 };
+    const to = wide ? { x: x > mid.x ? x + 9 : x + w - 9, y: y + 11 } : { x: clamp(mid.x + file.view.w * 0.95, x + w * 0.55, x + w - 30), y: y + 9 };
     strung(mid, to, easeInOut(part(p, 0.12, 0.24)), 1);
     if (reached >= 1) pin(g, mid, 13, colors.agent, tones.dark);
     pin(g, to, 13 * pop(part(p, 0.22, 0.3)) * alpha, colors.agent, tones.dark);

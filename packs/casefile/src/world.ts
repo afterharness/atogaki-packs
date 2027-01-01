@@ -1,6 +1,6 @@
 import { clamp, createRng, crewStrip, easeBack, easeOut, fade, mix, part, stripRoom, write, type AgentState, type Box, type Brush, type Crew, type FileState, type Scene, type World } from "@atogaki/stage";
 import { Case, sheetBox } from "./case.js";
-import { back, face, folderColor, fromPin, stack, strips } from "./cards.js";
+import { back, face, folderColor, fromPin, lean, stack, strips } from "./cards.js";
 import { kindOf, PIN } from "./layout.js";
 import { cord, grease, loop, loose, noise, outline, pin, sheet, slack, tape, tonesOf, type Tones } from "./material.js";
 
@@ -110,7 +110,7 @@ function hung(g: Brush, scene: Scene, course: Case, file: FileState, tones: Tone
   // Shadows fall away from the lamp, and get longer as a sheet comes off the board.
   const [dx, dy] = [clamp((at.x - lampX) * 0.012, -4, 4), 4 + clamp((at.y - lampY) * 0.008, -2, 3)];
   const side = noise(file.index, 9) > 0.5 ? 1 : -1;
-  const turn = spot.tilt * (1 - 0.5 * file.heat) + side * 0.1 * file.bad + side * 0.16 * drop;
+  const turn = lean(spot, file) + side * 0.16 * drop;
   const size = 1 + 0.035 * file.heat + 0.5 * drop;
   g.save();
   g.globalAlpha *= clamp(file.born * 2.5);

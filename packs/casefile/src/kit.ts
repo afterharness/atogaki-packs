@@ -1,6 +1,6 @@
 import { besideFile, clamp, diff, easeBack, easeInOut, easeOut, fade, keepInside, measure, middle, mix, panel, part, shortName, typeOnly, write, type Box, type Brush, type FileState, type PanelStyle, type Point, type Scene, type Shot } from "@atogaki/stage";
 import { Case } from "./case.js";
-import { back, face, fromPin } from "./cards.js";
+import { back, face, fromPin, lean } from "./cards.js";
 import { PIN } from "./layout.js";
 import { grease, noise, outline, sheet, tape, tonesOf } from "./material.js";
 
@@ -229,7 +229,7 @@ export function magnified(g: Brush, scene: Scene, files: FileState[], at: Point,
     const spot = course.spot(file.path);
     g.save();
     g.translate(file.box.x + file.box.w / 2, file.box.y + PIN);
-    g.rotate(spot.tilt);
+    g.rotate(lean(spot, file));
     // It is turned over under the lens as well.
     if (!file.created) g.scale(Math.max(0.03, Math.abs(Math.cos(Math.PI * file.seen))), 1);
     fromPin(g, file.box.w);

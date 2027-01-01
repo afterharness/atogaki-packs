@@ -286,6 +286,9 @@ export function stack(g: Brush, file: FileState, { kind }: Spot, tones: Tones): 
   }
 }
 
+/** How far a sheet is turned around its pin. In trouble it hangs askew, as if somebody had torn at it. */
+export const lean = ({ tilt }: Spot, { index, heat, bad }: FileState): number => tilt * (1 - 0.5 * heat) + (noise(index, 9) > 0.5 ? 0.1 : -0.1) * bad;
+
 /** Moves the brush from a pin to the corner of the sheet that hangs on it. */
 export const fromPin = (g: Brush, w: number): void => g.translate(-w / 2, -PIN);
 
