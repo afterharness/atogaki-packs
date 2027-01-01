@@ -1,7 +1,7 @@
 import { clamp, crewStrip, easeOut, fade, mix, part, rounded, stripRoom, write, type Box, type Brush, type Crew, type FileState, type Scene, type World } from "@atogaki/stage";
 import { MODULE, traceWindows } from "./gears.js";
 import { cast, disc, paintWheel, ruby, screw, wheelPath, type Look } from "./metal.js";
-import { Movement, movementOf, nameBox, wheelName } from "./movement.js";
+import { Movement, movementOf, nameBox, nameSize, wheelName } from "./movement.js";
 import { barrel, caseback, engravings, escapement, fittings, metals, plate, pockets } from "./plate.js";
 import { tool } from "./tools.js";
 import type { Wheel } from "./train.js";
@@ -66,7 +66,7 @@ function wheels(g: Brush, scene: Scene, movement: Movement): void {
     if (file.seen < 1) marks(g, scene, file, wheel, 1 - file.seen);
     g.restore();
   }
-  const size = movement.train.letters.file;
+  const size = nameSize(movement, px);
   for (const { file, wheel } of shown) {
     const alpha = part(file.seen, 0.5, 1) * part(file.born, 0.6, 1);
     if (alpha <= 0) continue;

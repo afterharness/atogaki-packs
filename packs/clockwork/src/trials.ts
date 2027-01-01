@@ -1,6 +1,6 @@
 import { clamp, defineAnimation, easeInOut, easeOut, fade, mix, part, pulse, ring, type Brush, type Point, type Scene, type Shot } from "@atogaki/stage";
 import { VERDICT } from "./clock.js";
-import { around, clearOfNames, command, line, noise, onScreen, pop, wheelOn } from "./kit.js";
+import { around, clearOfNames, command, isCrowded, line, noise, onScreen, pop, wheelOn } from "./kit.js";
 import { button, disc, groove, ruby, tones } from "./metal.js";
 import { movementOf, type Movement } from "./movement.js";
 import { balanceWheel, metals, spring, swingOf } from "./plate.js";
@@ -118,7 +118,7 @@ export const crack = defineAnimation<"run">({
     const from = file ? wheelOn(scene, file).at : heart(scene, agent).at;
     const show = pop(part(p, 0.04, 0.22)) * (1 - easeInOut(out));
     if (show > 0) {
-      const r = clamp(Math.min(frame.width, frame.height) * 0.088, 80, 110) * show;
+      const r = clamp(Math.min(frame.width, frame.height) * 0.088, 80, 110) * show * (isCrowded(shot) ? 0.6 : 1);
       const at = { x: clamp(from.x, r + 60, frame.width - r - 60), y: clamp(from.y, Math.max(scene.inset, 40) + r + 20, frame.height * 0.72 - r) };
       const stone = mix(mix(bad, theme.colors.look, 0.14), BLACK, 0.45);
       const load = part(p, 0.16, VERDICT);
@@ -219,7 +219,7 @@ export const swing = defineAnimation<"run">({
     const own = movement?.train.escapement.balance;
     const home = own ? onScreen(scene, own) : { x: agent.x, y: agent.y };
     const small = (own?.r ?? 60) * scene.camera.zoom;
-    const near = easeInOut(part(p, 0.03, 0.26)) * (1 - easeInOut(part(p, 0.88, 1)));
+    const near = isCrowded(shot) ? 0 : easeInOut(part(p, 0.03, 0.26)) * (1 - easeInOut(part(p, 0.88, 1)));
     if (movement) pass(g, shot, movement);
     if (near > 0 && out < 1) {
       const r = small + (Math.max(small * 1.15, Math.min(frame.width, frame.height) * 0.16) - small) * near;
@@ -276,7 +276,7 @@ export const wind = defineAnimation<"run">({
     const { at, r } = heart(scene, agent);
     const show = part(p, 0, 0.1) * (1 - part(p, 0.9, 1)) * (1 - out);
     if (movement) pass(g, shot, movement);
-    if (show > 0) {
+    if (show > 0 && !isCrowded(shot)) {
       // It is wound in strokes, and the click holds it after each.
       const strokes = 6;
       const reached = part(p, 0.05, VERDICT) * strokes;

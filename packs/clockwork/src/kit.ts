@@ -1,7 +1,7 @@
-import { clamp, easeBack, fade, measure, middle, mix, part, ring, rounded, shortName, tag, terminal, write, type Box, type Brush, type FileState, type Point, type Scene, type Shot, type TextStyle } from "@atogaki/stage";
+import { clamp, easeBack, fade, measure, middle, mix, part, ring, rounded, shortName, tag, terminal, write, type Animation, type Box, type Brush, type FileState, type Point, type Scene, type Shot, type TextStyle } from "@atogaki/stage";
 import { MODULE, piercingFor, teethFor } from "./gears.js";
 import { bevel, button, cast, disc, paintWheel, tones, type Look } from "./metal.js";
-import { movementOf, nameBox } from "./movement.js";
+import { movementOf, nameBox, nameSize } from "./movement.js";
 import { barrel, metals } from "./plate.js";
 import { lookOf, paint } from "./world.js";
 
@@ -83,7 +83,7 @@ export function clearOfNames(g: Brush, scene: Scene): void {
   const movement = movementOf(scene);
   if (!movement) return;
   const { width, height } = scene.frame;
-  const size = movement.train.letters.file;
+  const size = nameSize(movement, scene.camera.zoom);
   const path = new Path2D();
   path.rect(0, 0, width, height);
   for (const file of scene.files) {
@@ -178,6 +178,9 @@ export const summary = (path: string, { added, removed }: { added: number; remov
 
 /** Names a file, for what goes on with it: over the small plate on its wheel, or below a wheel that has none. */
 export function label(g: Brush, scene: Scene, text: string, { at, r, unit, name }: Shown, alpha: number, size = 24): void {
+  const movement = movementOf(scene);
+  // Never smaller than the name that it covers.
+  if (movement && name) size = Math.max(size, Math.ceil(nameSize(movement, scene.camera.zoom) * scene.camera.zoom) + 1);
   if (alpha > 0) tag(g, scene, text, name ?? { x: at.x, y: at.y + r + unit + 12 }, { size, anchor: name ? "center" : "top", alpha });
 }
 
@@ -229,8 +232,37 @@ export function backing(g: Brush, scene: Scene, box: Box, round: number, strengt
   g.fill();
 }
 
-/** Files that were changed until now. */
+/** Files that were changed since the commit before the one that plays, or at all, if none was. */
 export function changedFiles(scene: Scene): FileState[] {
-  const paths = new Set(scene.steps.flatMap(({ step, start }) => (start > scene.t ? [] : [...(step.action === "edit" ? [step.data.path] : []), ...(step.also ?? []).map(({ path }) => path)])));
-  return scene.files.filter((file) => file.born > 0.5 && paths.has(file.path));
+  const commits = scene.steps.filter(({ step, start }) => step.action === "commit" && start <= scene.t);
+  const since = commits.at(-2)?.start ?? 0;
+  const changed = (from: number) => {
+    const paths = new Set(scene.steps.flatMap(({ step, start }) => (start > scene.t || start < from ? [] : [...(step.action === "edit" ? [step.data.path] : []), ...(step.also ?? []).map(({ path }) => path)])));
+    return scene.files.filter((file) => file.born > 0.5 && paths.has(file.path));
+  };
+  const recent = changed(since);
+  return recent.length > 0 ? recent : changed(0);
+}
+
+/** Whether another step has code on screen right now, so that there is no room for anything large. */
+export const isCrowded = ({ scene, step }: Pick<Shot, "scene" | "step">): boolean =>
+  scene.steps.some((slot) => slot.step.id !== step.id && slot.step.action === "edit" && slot.start < scene.t + 0.2 && scene.t < slot.end + 0.1);
+
+/**
+ * Keeps an animation below the overview of a team. The stage draws that before
+ * the animations, and what they do to wheels at the top would cover it.
+ */
+export function underTray(animation: Animation): Animation {
+  return {
+    ...animation,
+    draw(g, shot) {
+      const { inset, frame } = shot.scene;
+      if (inset > 0) {
+        g.beginPath();
+        g.rect(0, inset - 12, frame.width, frame.height);
+        g.clip();
+      }
+      animation.draw(g, shot);
+    },
+  };
 }

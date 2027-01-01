@@ -3,6 +3,7 @@ import * as cutting from "./cutting.js";
 import * as dispatch from "./dispatch.js";
 import * as finale from "./finale.js";
 import * as inspection from "./inspection.js";
+import { underTray } from "./kit.js";
 import * as opening from "./opening.js";
 import * as trials from "./trials.js";
 import { world } from "./world.js";
@@ -22,5 +23,5 @@ export default definePack({
     dispatch.bridge, dispatch.rubies,
     dispatch.hands,
     finale.dial, finale.casing,
-  ],
+  ].map(underTray),
 });

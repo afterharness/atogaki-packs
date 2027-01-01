@@ -1,5 +1,5 @@
 import { clamp, defineAnimation, easeInOut, easeOut, fade, measure, mix, part, pulse, ring, tag, type Brush, type Point, type Scene, type Shot, type TextStyle } from "@atogaki/stage";
-import { around, changedFiles, engrave, hand, line, onScreen, pop, wheelOn, type Shown } from "./kit.js";
+import { around, changedFiles, clearOfNames, engrave, hand, line, onScreen, pop, wheelOn, type Shown } from "./kit.js";
 import { bevel, button, cast, disc, jewel, ruby, screw, tones } from "./metal.js";
 import { movementOf } from "./movement.js";
 import { metals } from "./plate.js";
@@ -229,6 +229,8 @@ export const bridge = defineAnimation<"commit">({
       }
       const [hub, wide] = [clamp(frame.height * 0.045, 40, 52), 30];
       g.save();
+      // Names stay on top, as the bridge is only there for a moment.
+      clearOfNames(g, scene);
       g.globalAlpha *= part(down, 0, 0.25) * (1 - gone);
       g.lineCap = "round";
       /** All parts as one shape in one tone: arms, the rings at their ends, and the hub. */
@@ -395,12 +397,12 @@ export const hands = defineAnimation<"spawn">({
     for (const { item, goal, k, color } of all) {
       const there = part(k, 0.86, 1);
       if (there <= 0) continue;
+      ring(g, goal, 20 + 60 * easeOut(part(p, 0.5, 0.85)), 4 * (1 - part(p, 0.5, 0.85)) * there, fade(color, alpha));
       const box = tag(g, scene, item.name || "", goal, { size: 24, anchor: "center", alpha: item.name ? there * alpha : 0 });
       if (item.name) {
         g.fillStyle = fade(color, there * alpha);
         g.fillRect(box.x, box.y + box.h - 4, box.w, 4);
       }
-      ring(g, goal, 20 + 60 * easeOut(part(p, 0.5, 0.85)), 4 * (1 - part(p, 0.5, 0.85)) * there, fade(color, alpha));
     }
   },
 });

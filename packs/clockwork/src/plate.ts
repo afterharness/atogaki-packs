@@ -156,7 +156,7 @@ export function engravings(g: Brush, scene: Scene, { train }: Movement): void {
     const own = theme.colors.files[group % theme.colors.files.length] as string;
     const there = Math.max(...scene.files.filter((file) => file.group === group).map((file) => file.born));
     if (there <= 0) continue;
-    const style = { size: train.letters.folder, weight: 800 as const, font: theme.fonts.display, align: "center" as const, scenery: true, alpha: there };
+    const style = { size: Math.min(train.letters.folder, 44 / scene.camera.zoom), weight: 800 as const, font: theme.fonts.display, align: "center" as const, scenery: true, alpha: there };
     const [filled, dark] = [mix(own, WHITE, 0.35), mix(metal, BLACK, 0.78)];
     write(g, scene, text, x + 0.9, y + 1.1, { ...style, color: mix(dark, mix(metal, WHITE, 0.55), bright) });
     write(g, scene, text, x, y, { ...style, color: mix(filled, dark, bright) });

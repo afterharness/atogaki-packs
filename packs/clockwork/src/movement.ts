@@ -43,6 +43,9 @@ export function wheelName(path: string): string {
   return name.length <= LONGEST ? name : `${name.slice(0, LONGEST - 11)}…${name.slice(-10)}`;
 }
 
+/** Size of the names on the wheels, in world units. They are made to be read from afar, and do not get larger than that up close. */
+export const nameSize = ({ train }: Movement, zoom: number): number => Math.min(train.letters.file, 29 / zoom);
+
 /** The small plate with the name of a wheel's file, in world units. */
 export function nameBox({ path, name }: Wheel, size: number): Box {
   const w = wheelName(path).length * size * 0.6 + size;
@@ -301,6 +304,13 @@ export class Movement implements Course {
     return count > 1 ? stripRoom(this.plan.frame, count) : 0;
   }
 
+  /** Whether the code of an edit shares its room with that of another one, which takes up more of a square frame. */
+  private isShared(index: number): boolean {
+    const { steps } = this.plan;
+    const own = steps[index] as CoursePlan["steps"][number];
+    return steps.some(({ step, start, end }, at) => at !== index && step.action === "edit" && step.data.lines.length > 0 && start < own.end - 0.01 && own.start < end - 0.01);
+  }
+
   /** What the camera should have in view at a moment. */
   private aim(t: number): View {
     const { frame, steps, stops } = this.plan;
@@ -330,18 +340,20 @@ export class Movement implements Course {
     const size = Math.max(...wheels.map(({ tip }) => tip)) * 2;
     const close = edits.some(({ step }) => step.spotlight) ? clamp(440 / size, 2.2, 3.4) : edits.length > 0 ? clamp(370 / size, 1.7, 2.9) : clamp(320 / size, 1.5, 2.3);
     const edit = edits.length === 1 && edits[0]?.step.action === "edit" && edits[0].step.data.lines.length > 0 && !edits[0].step.data.path.includes("█");
-    const room = edit ? (isWide ? { w: 0.44, h: 0.62 } : { w: 0.66, h: 0.44 }) : { w: 0.66, h: 0.66 };
-    const zoom = Math.max(wide, Math.min(close, (width * room.w) / box.w, ((height - inset) * room.h) / box.h));
+    const room = edit && isWide ? { w: 0.44, h: 0.62 } : { w: 0.66, h: 0.66 };
+    // In a square frame, the code takes up the lower half, and a team the top.
+    const shelf = { from: inset, to: edit && !isWide ? height * (this.isShared(edits[0]?.index ?? 0) ? 0.4 : 0.53) : height };
+    const zoom = Math.max(edit && !isWide ? wide * 0.7 : wide, Math.min(close, (width * room.w) / box.w, ((shelf.to - shelf.from) * (edit && !isWide ? 0.84 : room.h)) / box.h));
     // The code goes beside the wheel, or below it in a square frame, so the wheel makes room.
     const all = [...this.train.wheels.values()];
     const center = all.reduce((sum, { x }) => sum + x, 0) / all.length;
     const aside = edit && isWide ? (box.x > center ? -1 : 1) * width * 0.2 : 0;
-    const above = edit && !isWide ? height * 0.22 : 0;
+    const above = edit && !isWide ? height / 2 - (shelf.from + shelf.to) / 2 : 0;
     // Otherwise it leans towards the middle of the plate, as there is nothing to see beyond its edge.
     const lean = (from: number, most: number) => clamp(-from, -most / zoom, most / zoom);
     return {
       x: box.x + (aside ? aside / zoom : lean(box.x, width * 0.2)),
-      y: box.y + (above ? above / zoom : lean(box.y, height * 0.17)) - (isWide || !edit ? inset / 2 / zoom : 0),
+      y: box.y + (edit && !isWide ? above / zoom : lean(box.y, height * 0.17) - inset / 2 / zoom),
       zoom,
     };
   }

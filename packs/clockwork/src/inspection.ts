@@ -1,7 +1,7 @@
 import { clamp, defineAnimation, easeInOut, easeOut, fade, mix, part, pulse, ring, shortName, write, type Brush, type FileState, type Point, type Scene } from "@atogaki/stage";
 import { around, asked, clearOfNames, hand, inMovement, label, line, onScreen, pop, wheelOn, type Shown } from "./kit.js";
 import { bevel, cast, disc, jewel, paintWheel, ruby, sheen, tones, wheelPath } from "./metal.js";
-import { movementOf } from "./movement.js";
+import { movementOf, nameSize } from "./movement.js";
 import { metals } from "./plate.js";
 import { world } from "./world.js";
 
@@ -37,7 +37,7 @@ export const loupe = defineAnimation<"read">({
     const at = { x: from.at.x + (shown.at.x - from.at.x) * k, y: from.at.y + (shown.at.y - from.at.y) * k };
     const show = pop(part(p * visits.length, 0, 0.4)) * (1 - easeInOut(out));
     // Strong enough for the name on the wheel to be read, and wide enough for all of its rim.
-    const size = (movement?.train.letters.file ?? 12) * scene.camera.zoom;
+    const size = movement ? nameSize(movement, scene.camera.zoom) * scene.camera.zoom : 12;
     const power = clamp(27 / size, 1.3, 2.2);
     const r = clamp((from.r + (shown.r - from.r) * k) * power * 1.16, 140, 270) * show;
     if (r < 2) return;
