@@ -144,7 +144,7 @@ export class Transcript implements Course {
         this.follow(index);
         continue;
       }
-      const airy = step.action === "prompt" || step.action === "end" || step.action === "spawn" || prints(step) || (step.action === "search" && step.data.paths.length > 0) || (step.also?.length ?? 0) > 0;
+      const airy = step.action === "prompt" || step.action === "end" || step.action === "spawn" || step.action === "commit" || prints(step) || (step.action === "search" && step.data.paths.length > 0) || (step.also?.length ?? 0) > 0;
       // A prompt begins a new page, so what was before it has to fit above the frame.
       if (index > 0) y += step.action === "prompt" ? grid.top : Math.round(grid.row * (step.action === "end" ? 1.4 : airy || loose ? 0.6 : 0));
       const block = this.print(index, step, start, end, y);
@@ -321,9 +321,9 @@ export class Transcript implements Course {
     return this.blocks.find((block) => block.step === step);
   }
 
-  /** What an agent is at, or did last, in the line of a job. */
+  /** What a job is at, or did last. A step of the film goes before what is said to happen meanwhile. */
   act(job: Job, t: number): Act | undefined {
-    return job.acts.findLast((act) => act.start <= t);
+    return job.acts.findLast((act) => act.step !== undefined && act.start <= t && t < act.end) ?? job.acts.findLast((act) => act.start <= t);
   }
 
   /** How much the lines of a team are held in view, from 0 to 1. They make way for a prompt, and for the end. */
@@ -399,7 +399,7 @@ export class Transcript implements Course {
       const { action } = block.step;
       const bottom = block.y + block.h;
       if (action === "prompt") goal = Math.max(goal, block.y - grid.top);
-      else if (action === "end") goal = Math.max(goal, bottom - (height - 270));
+      else if (action === "end") goal = Math.max(goal, bottom - (height - 285));
       else if (block.h <= room) goal = Math.max(goal, bottom - rest);
       else {
         const progress = streamLines(block.rows, this.written(block, t + LEAD));
@@ -521,7 +521,7 @@ export class Transcript implements Course {
       if (block) return this.inside(block, t);
       const { size, row } = job.team;
       const { name, from } = this.columns(job.team);
-      const x = act ? from + (this.said(job.team, act).length + 0.5) * size * CHAR : this.grid.left + (Math.min(name, job.name.length) + 1) * size * CHAR;
+      const x = act ? from + (this.said(job.team, act).length + 1) * size * CHAR : this.grid.left + (Math.min(name, job.name.length) + 1) * size * CHAR;
       return { x, y: this.jobY(job, t) + row / 2, size };
     }
     const own = this.blocks.findLast((block) => block.start <= t && (block.step.agent === id || (id === "main" && !this.known(block.step.agent))));

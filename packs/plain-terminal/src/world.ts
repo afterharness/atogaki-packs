@@ -27,9 +27,9 @@ function cursor(g: Brush, agent: AgentState, scene: Scene): void {
   const still = before.every(({ x, y }) => Math.hypot(x - here.x, y - here.y) < 1);
   const wave = (t % BLINK) / BLINK;
   const lit = still ? 0.25 + 0.75 * clamp(Math.min(easeInOut(wave / 0.16), 1 - easeInOut((wave - 0.56) / 0.16))) : 1;
-  for (const [index, back] of [0.05, 0.034, 0.017].entries()) {
-    const at = scene.agentAt(agent.id, t - back);
-    if (Math.hypot(at.x - agent.x, at.y - agent.y) > size * 0.5) caret(g, at.x, at.y, size, color, (0.1 + 0.08 * index) * agent.presence);
+  for (let back = 5; back > 0; back--) {
+    const at = scene.agentAt(agent.id, t - back * 0.008);
+    if (Math.hypot(at.x - agent.x, at.y - agent.y) > size * 0.3) caret(g, at.x, at.y, size, color, (0.16 - back * 0.022) * agent.presence);
   }
   caret(g, agent.x, agent.y, size, color, lit * agent.presence);
 }

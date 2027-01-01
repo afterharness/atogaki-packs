@@ -1,5 +1,6 @@
 import { clamp, crewLines, easeInOut, easeOut, fade, mix, part, streamLines, write, type Brush, type FileState, type Point, type Scene } from "@atogaki/stage";
 import { change, CHAR, count, crop, shades, type Step } from "./grid.js";
+import { starting } from "./jobs.js";
 import { block as fileSign, rule, sign, type Sign } from "./signs.js";
 import { said, sums, tally, TIMES, typed, type Block, type Entry, type Transcript } from "./transcript.js";
 
@@ -296,6 +297,19 @@ function commit(pen: Pen, block: Block, p: number): void {
   wait(pen, end.x, from, end.y, part(p, TIMES.typed.commit[1], TIMES.answer.commit), ink);
 }
 
+/** A subagent that works on its own. It gets a line when it starts, and what it does is then printed like everything else. */
+function spawn(pen: Pen, block: Block, step: Extract<Step, { action: "spawn" }>): void {
+  const { g, scene, script, tone, ink } = pen;
+  const { grid } = script;
+  for (const [nth, { id, name: called }] of step.data.agents.entries()) {
+    const k = part(scene.t, starting(block.start, block.end, nth, step.data.agents.length), block.end);
+    if (script.jobs.has(id) || k <= 0) continue;
+    const y = block.y + (nth + 0.5) * grid.row;
+    fileSign(g, { x: grid.sign, y }, grid.size, fade(tone.quiet, ink), 0);
+    write(g, scene, crop(called, grid.cols), grid.left, y, { size: grid.size, color: tone.text, weight: 800, alpha: ink * part(k, 0, 0.2), line: nth });
+  }
+}
+
 /** The numbers of the session, as large and as plain as they can be. */
 function end({ g, scene, script, tone }: Pen, block: Block, step: Extract<Step, { action: "end" }>, p: number): void {
   const { grid } = script;
@@ -341,7 +355,7 @@ function listing(pen: Pen): void {
  * when the page moves on, with a thin line below.
  */
 function jobs(pen: Pen): void {
-  const { g, scene, script, tone } = pen;
+  const { g, scene, script, tone, ink: light } = pen;
   const { grid } = script;
   const { t, theme } = scene;
   for (const team of script.teams) {
@@ -364,7 +378,7 @@ function jobs(pen: Pen): void {
       const color = failed ? theme.colors.bad : tone.text;
       g.save();
       // On its way out of the frame it fades, like all other lines.
-      g.globalAlpha *= part(t, job.from, job.from + 0.08) * part(y - script.above(t), team.row * 0.3, team.row * 0.95);
+      g.globalAlpha *= light * part(t, job.from, job.from + 0.08) * part(y - script.above(t), team.row * 0.3, team.row * 0.95);
       g.save();
       g.globalAlpha *= act ? 0.5 + 0.5 * easeOut((t - act.start) / 0.15) : 1;
       if (done > 0.5) sign(g, failed ? "fail" : "pass", { x: grid.sign, y }, team.size * 0.9, failed ? color : tone.quiet);
@@ -433,6 +447,7 @@ export function transcript(g: Brush, scene: Scene, script: Transcript): void {
       else if (step.action === "run") run(own, block, step, p);
       else if (step.action === "web") web(own, block, step, p);
       else if (step.action === "commit") commit(own, block, p);
+      else if (step.action === "spawn") spawn(own, block, step);
       else if (step.action === "end") end(own, block, step, p);
     });
   }
@@ -441,5 +456,5 @@ export function transcript(g: Brush, scene: Scene, script: Transcript): void {
   const stuck = shown.find(({ block }) => script.headY(block, t) > block.y);
   dissolve(pen, top, stuck ? Math.max(ceiling, script.headY(stuck.block, t) + script.grid.row) : ceiling);
   for (const { block, step, p, own, alpha } of shown) if (step.action === "edit") print(alpha, () => headline(own, block, step, p));
-  jobs(pen);
+  jobs({ ...pen, ink: quiet * closing });
 }
