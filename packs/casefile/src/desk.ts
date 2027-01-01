@@ -3,7 +3,7 @@ import { Case } from "./case.js";
 import { picture } from "./cards.js";
 import { between, changedFiles, held, label, onScreen, pinAt, plain, pop, slip, tick, totals } from "./kit.js";
 import { PIN } from "./layout.js";
-import { cord, grease, noise, onPaper, outline, pin, sheet, slack, tonesOf } from "./material.js";
+import { cord, noise, onPaper, outline, pin, sheet, slack, tonesOf } from "./material.js";
 
 /** What goes on around the board: calls and letters, files that are closed, others who join in, and the end of the case. */
 
@@ -586,7 +586,6 @@ export const archived = defineAnimation<"end">({
         g.fill();
       }
     }
-    if (!data.ok) grease(g, Array.from({ length: 14 }, (_, step) => ({ x: width * (0.62 + 0.3 * (step / 13)), y: height * (0.1 + 0.16 * (step / 13)) + Math.sin(step * 1.9) * 5 })), 9, theme.colors.bad, easeInOut(part(p, 0.4, 0.6)));
     totals(g, shot);
   },
 });

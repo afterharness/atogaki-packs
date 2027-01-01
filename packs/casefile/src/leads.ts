@@ -15,6 +15,9 @@ function gaze(visits: Shot<"read">["visits"], spot: (file: FileState) => Point):
   return { at: before ? between(spot(before), spot(now.file), k) : spot(now.file), here: now.file, before, k };
 }
 
+/** The visits to sheets that are there. A session can look for a file before it makes it. */
+const present = (visits: Shot<"read">["visits"]): Shot<"read">["visits"] => visits.filter(({ file }) => file.born > 0.01);
+
 /** A magnifying glass: what is under it is drawn larger, and its rim and handle are brass and wood. */
 function glass(g: Brush, scene: Scene, files: FileState[], at: Point, r: number, alpha: number): void {
   if (alpha <= 0 || r <= 1) return;
@@ -85,7 +88,8 @@ function glass(g: Brush, scene: Scene, files: FileState[], at: Point, r: number,
 export const loupe = defineAnimation<"read">({
   id: "casefile/loupe",
   handles: "read",
-  draw(g, { visits, p, out, scene, frame }) {
+  draw(g, { visits: all, p, out, scene, frame }) {
+    const visits = present(all);
     const nearby = (file: FileState): Point => ({ x: file.view.x + file.view.w * 0.52, y: file.view.y + file.view.h * 0.42 });
     const look = gaze(visits, nearby);
     if (!look) return;
@@ -104,7 +108,8 @@ export const loupe = defineAnimation<"read">({
 export const hand = defineAnimation<"read">({
   id: "casefile/hand",
   handles: "read",
-  draw(g, { visits, p, out, scene, frame }) {
+  draw(g, { visits: all, p, out, scene, frame }) {
+    const visits = present(all);
     const wide = frame.width > frame.height;
     const count = Math.min(visits.length, 7);
     const some = visits.slice(0, count);
@@ -128,7 +133,8 @@ export const hand = defineAnimation<"read">({
 export const annotate = defineAnimation<"read">({
   id: "casefile/annotate",
   handles: "read",
-  draw(g, { visits, p, out, scene, theme }) {
+  draw(g, { visits: all, p, out, scene, theme }) {
+    const visits = present(all);
     const blue = theme.colors.look;
     const rows = 4;
     const line = (file: FileState, row: number): [Point, Point] => {

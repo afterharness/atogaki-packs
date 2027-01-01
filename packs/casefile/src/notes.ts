@@ -17,7 +17,10 @@ function lay(g: Brush, { data, age, scene, frame }: Shot<"prompt">, large: numbe
   const wide = first ? frame.width * (isWide ? 0.7 : 0.88) : Math.min(860, frame.width * 0.74);
   const style = { size, color: scene.theme.colors.onPanel, font: scene.theme.fonts.display };
   const letter = Math.max(measure(g, scene, data.text, style) / Math.max(1, data.text.length), size * 0.3);
-  return { first, size, wide, lines: wrap(data.text, Math.floor(((wide - size * 2.6) / letter) * 0.95)) };
+  const lines = wrap(data.text, Math.floor(((wide - size * 2.6) / letter) * 0.95));
+  // A later one is only as wide as it has to be.
+  const longest = Math.max(...[...lines, data.commit ?? ""].map((line) => measure(g, scene, line, style)));
+  return { first, size, wide: first ? wide : Math.min(wide, longest + size * 2.9), lines };
 }
 
 /**

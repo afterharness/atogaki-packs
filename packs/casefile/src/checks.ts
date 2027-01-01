@@ -81,7 +81,7 @@ export const stamped = defineAnimation<"run">({
     const down = easeInOut(part(p, 0.24, 0.45)) ** 1.6;
     const up = easeInOut(part(p, 0.53, 0.74));
     print(g, scene, { x: at.x - mark.w / 2, y: at.y - mark.h, ...mark }, color, 0.92 * part(p, 0.45, 0.46) * alpha);
-    stamper(g, scene, { x: at.x + 70 * up, y: at.y + 3 }, mark.w, 250 * (1 - down) + 230 * up, part(p, 0.22, 0.3) * (1 - part(up, 0.55, 1)) * alpha);
+    stamper(g, scene, { x: at.x + 70 * up, y: at.y + 3 }, mark.w, 170 * (1 - down) + 150 * up, part(p, 0.22, 0.3) * (1 - part(up, 0.55, 1)) * alpha);
   },
   affect: ({ p }) => ({ shake: 2.5 * part(p, 0.44, 0.45) * (1 - part(p, 0.46, 0.56)) }),
 });
@@ -116,8 +116,8 @@ export const punched = defineAnimation<"run">({
     const { p, out, age, scene, theme, frame, data } = shot;
     const tones = tonesOf(scene);
     const slipBox = command(g, shot);
-    const high = 74;
-    const pitch = 19;
+    const high = 62;
+    const pitch = 16;
     const y = slipBox.y - high - 34;
     const show = easeOut(part(p, 0.04, 0.16)) * (1 - out);
     const cut = part(p, 0.46, 0.6);
@@ -136,8 +136,8 @@ export const punched = defineAnimation<"run">({
         // The small holes in the middle are for the wheel that moves it.
         const isGuide = row === 3;
         if (!isGuide && noise(column, row + 70) > 0.52) continue;
-        const r = isGuide ? 2 : 4.3;
-        const at = y + 11 + row * 10.4;
+        const r = isGuide ? 1.7 : 3.6;
+        const at = y + 9.5 + row * 8.6;
         g.moveTo(x + r, at);
         g.arc(x, at, r, 0, Math.PI * 2);
       }
@@ -189,7 +189,10 @@ export const lampOut = defineAnimation<"run">({
     const { p, out, age, seconds, scene, theme, agent, frame } = shot;
     const tones = tonesOf(scene);
     const { files, isKnown } = suspects(scene, agent);
-    const focus = files[0] ? middle(files[0].view).x : frame.width / 2;
+    // It hangs over the file that was changed last, which is the first to be looked at now.
+    const edit = scene.steps.findLast(({ step, start }) => step.action === "edit" && start < scene.t - age)?.step;
+    const changed = edit?.action === "edit" ? scene.file(edit.data.path) : undefined;
+    const focus = changed ? middle(changed.view).x : frame.width / 2;
     const since = age - seconds * 0.45;
     const come = easeOut(part(p, 0, 0.24)) * (1 - easeInOut(part(p, 0.9, 1)) * 0.3) * (1 - out);
     const swing = 0.03 * Math.sin(scene.t * 2.1) + (since > 0 ? 0.16 * Math.exp(-1.3 * since) * Math.sin(since * 6) : 0);
@@ -206,16 +209,19 @@ export const lampOut = defineAnimation<"run">({
     g.globalCompositeOperation = "lighter";
     const beam = g.createLinearGradient(0, 112, 0, 760);
     const warm = mix(scene.scenery.horizon, theme.colors.files[0] as string, 0.4);
-    beam.addColorStop(0, fade(warm, 0.34 * power * come));
+    beam.addColorStop(0, fade(warm, 0.07 * power * come));
     beam.addColorStop(1, fade(warm, 0));
-    g.beginPath();
-    g.moveTo(-88, 112);
-    g.lineTo(88, 112);
-    g.lineTo(330, 760);
-    g.lineTo(-330, 760);
-    g.closePath();
     g.fillStyle = beam;
-    g.fill();
+    // Cones within each other, so that its edge is soft.
+    for (const share of [1, 0.9, 0.8, 0.7]) {
+      g.beginPath();
+      g.moveTo(-88 * share, 112);
+      g.lineTo(88 * share, 112);
+      g.lineTo(340 * share, 760);
+      g.lineTo(-340 * share, 760);
+      g.closePath();
+      g.fill();
+    }
     g.restore();
     const enamel = mix(mix(theme.colors.look, theme.colors.files[1 % theme.colors.files.length] as string, 0.4), tones.ink, 0.5);
     g.beginPath();

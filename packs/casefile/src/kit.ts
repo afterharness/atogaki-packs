@@ -2,7 +2,7 @@ import { besideFile, clamp, diff, easeBack, easeInOut, easeOut, fade, keepInside
 import { Case } from "./case.js";
 import { back, face, fromPin } from "./cards.js";
 import { PIN } from "./layout.js";
-import { noise, outline, sheet, tape, tonesOf } from "./material.js";
+import { grease, noise, outline, sheet, tape, tonesOf } from "./material.js";
 
 /** What the animations share: labels, the slip with the command, the sheet with the code, and things that are held in a hand. */
 
@@ -60,7 +60,7 @@ export function label(g: Brush, scene: Scene, words: string, at: Point, { size =
 
 /** Names a file below its sheet, as long as the view is too wide for the name that is on the sheet itself. */
 export function name(g: Brush, scene: Scene, file: FileState, alpha: number): void {
-  const small = scene.course instanceof Case ? 1 - part(scene.camera.zoom, 1.1, 1.25) : 1;
+  const small = scene.course instanceof Case ? 1 - part(scene.camera.zoom, 1, 1.06) : 1;
   label(g, scene, shortName(file.path), { x: middle(file.view).x, y: file.view.y + file.view.h + 12 }, { alpha: alpha * small, key: file.index + 20 });
 }
 
@@ -121,11 +121,16 @@ export function slip(g: Brush, scene: Scene, text: string, typed: number, { p, a
   return box;
 }
 
-/** The command of a step, with what it said once it is done. */
+/** The command of a step, with what it said once it is done. A failure that says nothing gets a cross. */
 export function command(g: Brush, { data, p, out, scene, theme }: Pick<Shot<"run">, "data" | "p" | "out" | "scene" | "theme">, spare = 0): Box {
   const color = data.ok ? theme.colors.good : theme.colors.bad;
-  const said = data.output.length > 0 ? data.output : data.ok || data.exit === null ? [] : [String(data.exit)];
-  return slip(g, scene, data.command, part(p, 0, 0.3), { p, alpha: 1 - out, spare, ...(p > 0.42 ? { mark: color, lines: said.map((text) => ({ text, color })) } : {}) });
+  const silent = !data.ok && data.output.length === 0;
+  const box = slip(g, scene, data.command, part(p, 0, 0.3), { p, alpha: 1 - out, spare: silent ? 78 : spare, ...(p > 0.42 ? { mark: color, lines: data.output.map((text) => ({ text, color })) } : {}) });
+  if (silent) {
+    const [at, arm] = [{ x: box.x + box.w - 56, y: box.y + box.h / 2 }, 17];
+    for (const [index, side] of [1, -1].entries()) grease(g, [-1, -0.3, 0.3, 1].map((step) => ({ x: at.x + step * arm, y: at.y + step * arm * side })), 6, color, easeOut(part(p, 0.44 + index * 0.07, 0.52 + index * 0.07)), clamp(1 - 3 * out));
+  }
+  return box;
 }
 
 /** The code of an edit on its sheet, and where on the board and in time it is. */
@@ -138,6 +143,12 @@ export interface Draft {
   fit: ReturnType<typeof panel>;
   title: string;
   alpha: number;
+}
+
+/** Whether a slip is at the bottom of the frame at some point of an edit. */
+function crowded({ scene, age, seconds, step }: Shot<"edit">): boolean {
+  const from = scene.t - age;
+  return scene.steps.some((slot) => slot.step.id !== step.id && ["run", "search", "commit"].includes(slot.step.action) && slot.start < from + seconds - 0.05 && from + 0.05 < slot.end);
 }
 
 /** Space between the code and the edge of its sheet. */
@@ -156,7 +167,9 @@ export function codeSheet(g: Brush, shot: Shot<"edit">, { from = 0.1, to = 0.82,
   const title = summary(file.path, data);
   const options = { title, ...style };
   const fit = panel(scene, data.lines, options);
-  const own = keepInside(scene, { ...besideFile(scene, file, fit, 110), w: fit.w, h: fit.h }, 40);
+  const beside = keepInside(scene, { ...besideFile(scene, file, fit, 110), w: fit.w, h: fit.h }, 40);
+  // Somebody else may type a command at the same time, whose slip needs the bottom of the frame.
+  const own = crowded(shot) ? { ...beside, y: Math.max(40, scene.inset + 12, Math.min(beside.y, scene.frame.height - 180 - fit.h)) } : beside;
   const come = easeOut(part(p, 0, 0.13));
   const goal = { x: own.x - PAD, y: own.y - PAD, w: own.w + PAD * 2, h: own.h + PAD * 2 };
   const draft: Draft = { sheet: boxBetween(file.view, goal, come), panel: own, typed: part(p, from, to), fit, title, alpha: 1 - out };

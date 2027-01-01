@@ -258,7 +258,8 @@ export class Case implements Course {
     const inset = this.inset(t);
     const active = steps.flatMap((slot, index) => (slot.start <= t && t < slot.end ? [{ ...slot, index }] : []));
     const visits = stops.filter((stop) => (stop.kind === "read" || stop.kind === "edit") && stop.end > t && active.some((slot) => slot.index === stop.step));
-    if (visits.length === 0) {
+    // While a team is at work the view stays as it is, as there is something to see everywhere.
+    if (visits.length === 0 || inset > 0) {
       const zoom = view.zoom * (1 - (inset * 0.86) / height);
       return { x: view.x, y: view.y - inset / 2 / zoom, zoom, lampX: view.x, lampY: view.y - height * 0.04 / zoom, reach: Math.hypot(width, height) * 0.56 / zoom };
     }

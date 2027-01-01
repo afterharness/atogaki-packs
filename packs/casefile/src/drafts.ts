@@ -185,7 +185,25 @@ export const paste = defineAnimation<"edit">({
   },
 });
 
-/** The sheet is corrected by hand: a pencil strikes lines out, puts in marks where something goes, and writes beside them. */
+/** The strokes of a correction on a sheet: first what goes, then where something comes in, how far it reaches, and that it is right. */
+function corrections(area: Box, { added, removed }: { added: number; removed: number }, size: number, { good, bad }: { good: string; bad: string }): { points: Point[]; color: string }[] {
+  const at = (x: number, y: number): Point => ({ x: area.x + area.w * x, y: area.y + area.h * y });
+  // Nobody draws a line that is quite straight.
+  const stroke = (from: Point, to: Point, key: number): Point[] => Array.from({ length: 13 }, (_, step) => {
+    const k = step / 12;
+    return { x: from.x + (to.x - from.x) * k, y: from.y + (to.y - from.y) * k + Math.sin(k * 7 + key) * 1.6 * size };
+  });
+  const bend = (...points: Point[]): Point[] => points.flatMap((point, index) => (index === 0 ? [point] : [1, 2, 3, 4].map((step) => between(points[index - 1] as Point, point, step / 4))));
+  return [
+    ...(removed > 0 ? [{ points: stroke(at(-0.02, 0.09), at(0.78, 0.075), 1), color: bad }] : []),
+    ...(removed > 6 ? [{ points: stroke(at(0, 0.24), at(0.66, 0.25), 2), color: bad }] : []),
+    { points: bend(at(0.0, 0.52), at(0.06, 0.38), at(0.12, 0.52)), color: good },
+    { points: bend(at(0.98, 0.34), at(1.05, 0.36), at(1.05, 0.62), at(1.1, 0.65), at(1.05, 0.68), at(1.05, 0.95), at(0.98, 0.97)), color: good },
+    ...(added > 0 ? [{ points: bend(at(1.17, 0.64), at(1.23, 0.74), at(1.42, 0.44)), color: good }] : []),
+  ];
+}
+
+/** The sheet is corrected by hand: a pencil strikes lines out, marks where something goes in, and ticks it off. */
 export const proof = defineAnimation<"edit">({
   id: "casefile/proof",
   handles: "edit",
@@ -193,40 +211,31 @@ export const proof = defineAnimation<"edit">({
     const { visits, data, p, out, scene, theme } = shot;
     const file = visits[0]?.file;
     if (!file) return;
-    const { colors } = theme;
     const alpha = 1 - out;
-    const draft = codeSheet(g, shot, { above: ({ sheet: { x, y, w } }) => clip(g, scene, { x: x + w - 64, y }) });
-    const area = body(file);
     const size = clamp(file.view.w / 200, 0.7, 1.5);
-    const at = (x: number, y: number): Point => ({ x: area.x + area.w * x, y: area.y + area.h * y });
-    // Nobody draws a line that is quite straight.
-    const stroke = (from: Point, to: Point, key: number): Point[] => Array.from({ length: 13 }, (_, step) => {
-      const k = step / 12;
-      return { x: from.x + (to.x - from.x) * k, y: from.y + (to.y - from.y) * k + Math.sin(k * 7 + key) * 1.6 * size };
-    });
-    const bend = (...points: Point[]): Point[] => points.flatMap((point, index) => (index === 0 ? [point] : [1, 2, 3, 4].map((step) => between(points[index - 1] as Point, point, step / 4))));
-    // First what goes, then where something comes in, how far it reaches, and that it is right: each mark is one stroke of the pencil.
-    const marks: { points: Point[]; color: string }[] = [
-      ...(data.removed > 0 ? [{ points: stroke(at(-0.02, 0.09), at(0.78, 0.075), 1), color: colors.bad }] : []),
-      ...(data.removed > 6 ? [{ points: stroke(at(0, 0.24), at(0.66, 0.25), 2), color: colors.bad }] : []),
-      { points: bend(at(0.0, 0.52), at(0.06, 0.38), at(0.12, 0.52)), color: colors.good },
-      { points: bend(at(0.98, 0.34), at(1.05, 0.36), at(1.05, 0.62), at(1.1, 0.65), at(1.05, 0.68), at(1.05, 0.95), at(0.98, 0.97)), color: colors.good },
-      { points: bend(at(1.17, 0.64), at(1.23, 0.74), at(1.42, 0.44)), color: colors.good },
-    ];
-    const along = part(p, 0.12, 0.8) * marks.length;
-    for (const [index, { points, color }] of marks.entries()) grease(g, points, 4.6 * size, color, easeInOut(part(along - index, 0, 0.78)), alpha);
-    const nth = Math.min(marks.length - 1, Math.floor(along));
-    const mark = marks[nth] as (typeof marks)[number];
-    const on = (points: Point[], k: number): Point => {
-      const at = clamp(k) * (points.length - 1);
-      return between(points[Math.floor(at)] as Point, points[Math.min(points.length - 1, Math.floor(at) + 1)] as Point, at % 1);
+    const marks = corrections(body(file), data, size, theme.colors);
+    // The code may lie over the file in a square frame, so the marks go below it.
+    const correct = (code: Box | null) => {
+      const along = part(p, 0.12, 0.8) * marks.length;
+      for (const [index, { points, color }] of marks.entries()) grease(g, points, 4.6 * size, color, easeInOut(part(along - index, 0, 0.78)), alpha);
+      const nth = Math.min(marks.length - 1, Math.floor(along));
+      const [mark, next] = [marks[nth] as (typeof marks)[number], marks[nth + 1]];
+      const on = (points: Point[], k: number): Point => {
+        const at = clamp(k) * (points.length - 1);
+        return between(points[Math.floor(at)] as Point, points[Math.min(points.length - 1, Math.floor(at) + 1)] as Point, at % 1);
+      };
+      const own = along - nth;
+      const tip = own < 0.78 || !next ? on(mark.points, easeInOut(part(own, 0, 0.78))) : between(mark.points.at(-1) as Point, next.points[0] as Point, easeInOut(part(own, 0.78, 1)));
+      const away = easeInOut(part(p, 0.84, 1));
+      // It is held from the side that the code is not on.
+      const turn = code && code.x > file.view.x ? Math.PI + 0.85 : -0.85;
+      pencil(g, scene, { x: tip.x + Math.cos(turn) * 60 * away, y: tip.y - 30 * away }, mark.color, { turn, size: size * 0.95, alpha: part(p, 0.05, 0.13) * (1 - part(p, 0.92, 1)) * alpha });
     };
-    const own = along - nth;
-    const next = marks[nth + 1];
-    const tip = own < 0.78 || !next ? on(mark.points, easeInOut(part(own, 0, 0.78))) : between(mark.points.at(-1) as Point, next.points[0] as Point, easeInOut(part(own, 0.78, 1)));
-    const away = easeInOut(part(p, 0.84, 1));
-    const turn = draft && draft.sheet.x > file.view.x ? Math.PI + 0.85 : -0.85;
-    pencil(g, scene, { x: tip.x - Math.cos(turn) * -60 * away, y: tip.y - 30 * away }, mark.color, { turn, size: size * 0.95, alpha: part(p, 0.05, 0.13) * (1 - part(p, 0.92, 1)) * alpha });
+    const draft = codeSheet(g, shot, {
+      below: ({ sheet }) => correct(sheet),
+      above: ({ sheet: { x, y, w } }) => clip(g, scene, { x: x + w - 64, y }),
+    });
+    if (!draft) correct(null);
     finish(g, shot, file, draft);
   },
 });
@@ -253,6 +262,20 @@ function clip(g: Brush, scene: Scene, at: Point): void {
   g.stroke();
 }
 
+/** A mark for lining things up: a cross with a circle around its middle. */
+function register(g: Brush, at: Point, color: string, long = 9): void {
+  g.beginPath();
+  g.moveTo(at.x - long, at.y);
+  g.lineTo(at.x + long, at.y);
+  g.moveTo(at.x, at.y - long);
+  g.lineTo(at.x, at.y + long);
+  g.moveTo(at.x + long * 0.55, at.y);
+  g.arc(at.x, at.y, long * 0.55, 0, Math.PI * 2);
+  g.lineWidth = 1.8;
+  g.strokeStyle = color;
+  g.stroke();
+}
+
 /** A transparent slip with the new lines is laid over the sheet, and moved until its marks are in line with those below. */
 export const overlay = defineAnimation<"edit">({
   id: "casefile/overlay",
@@ -262,35 +285,22 @@ export const overlay = defineAnimation<"edit">({
     const file = visits[0]?.file;
     if (!file) return;
     const tones = tonesOf(scene);
+    const { agent, look, good } = theme.colors;
     const alpha = 1 - out;
-    const draft = codeSheet(g, shot, { above: ({ sheet: { x, y, w } }) => tape(g, { x: x + w / 2, y: y + 2 }, 130, 30, 0.02, mix(theme.colors.panel, scene.scenery.ground, 0.38), 0.72) });
     const { x, y, w, h } = file.view;
     const room = w * 0.07;
-    // It comes from the side of the code, and is then shifted into place by hand.
-    const side = draft && frame.width > frame.height && draft.sheet.x > x ? 1 : -1;
-    const come = easeInOut(part(p, 0.08, 0.34));
-    const near = easeInOut(part(p, 0.4, 0.58));
-    const off = { x: side * ((1 - come) * w * 0.9 + (1 - near) * w * 0.09), y: -(1 - come) * h * 0.35 - (1 - near) * h * 0.05 };
-    const turn = side * ((1 - come) * 0.3 + (1 - near) * 0.06);
-    const cross = (at: Point, color: string, long: number) => {
-      g.beginPath();
-      g.moveTo(at.x - long, at.y);
-      g.lineTo(at.x + long, at.y);
-      g.moveTo(at.x, at.y - long);
-      g.lineTo(at.x, at.y + long);
-      g.moveTo(at.x + long * 0.55, at.y);
-      g.arc(at.x, at.y, long * 0.55, 0, Math.PI * 2);
-      g.lineWidth = 1.8;
-      g.strokeStyle = color;
-      g.stroke();
-    };
-    const corners: Point[] = [[0.06, 0.06], [0.94, 0.06], [0.06, 0.94], [0.94, 0.94]].map(([a, b]) => ({ x: x + w * (a as number), y: y + h * (b as number) }));
-    for (const at of corners) cross(at, fade(theme.colors.look, 0.8 * part(p, 0.05, 0.2) * alpha), 9);
-    if (come > 0) {
+    const corners = [[0.06, 0.06], [0.94, 0.06], [0.06, 0.94], [0.94, 0.94]].map(([a, b]): Point => ({ x: x + w * (a as number), y: y + h * (b as number) }));
+    const laid = (code: Box | null) => {
+      // It comes from the side of the code, and is then shifted into place by hand.
+      const side = code && frame.width > frame.height && code.x > x ? 1 : -1;
+      const come = easeInOut(part(p, 0.08, 0.34));
+      const near = easeInOut(part(p, 0.4, 0.58));
+      for (const at of corners) register(g, at, fade(look, 0.8 * part(p, 0.05, 0.2) * alpha));
+      if (come <= 0) return;
       g.save();
       g.globalAlpha *= clamp(come * 4) * alpha;
-      g.translate(x + w / 2 + off.x, y + h / 2 + off.y);
-      g.rotate(turn);
+      g.translate(x + w / 2 + side * ((1 - come) * w * 0.9 + (1 - near) * w * 0.09), y + h / 2 - (1 - come) * h * 0.35 - (1 - near) * h * 0.05);
+      g.rotate(side * ((1 - come) * 0.3 + (1 - near) * 0.06));
       g.translate(-w / 2, -h / 2);
       const lift = 1 - 0.8 * near;
       g.fillStyle = fade(tones.dark, 0.13);
@@ -311,22 +321,26 @@ export const overlay = defineAnimation<"edit">({
         g.lineTo(at.x + w * (0.3 + 0.38 * noise(row, 34)) * k, at.y);
       }
       g.lineWidth = Math.max(3.5, w * 0.022);
-      g.strokeStyle = fade(onPaper(theme, theme.colors.good), 0.92);
+      g.strokeStyle = fade(onPaper(theme, good), 0.92);
       g.stroke();
-      for (const at of corners) cross({ x: at.x - x, y: at.y - y }, theme.colors.agent, 9);
+      for (const at of corners) register(g, { x: at.x - x, y: at.y - y }, agent);
       g.restore();
-    }
-    // Once everything is in line, the marks are ticked off in one short pulse.
-    const set = part(p, 0.58, 0.76);
-    if (set > 0 && set < 1) {
+      // Once everything is in line, a short pulse runs out from the marks.
+      const set = part(p, 0.58, 0.76);
+      if (set <= 0 || set >= 1) return;
       for (const at of corners) {
         g.beginPath();
         g.arc(at.x, at.y, 9 + 15 * easeOut(set), 0, Math.PI * 2);
         g.lineWidth = 2.6 * (1 - set);
-        g.strokeStyle = fade(theme.colors.agent, alpha);
+        g.strokeStyle = fade(agent, alpha);
         g.stroke();
       }
-    }
+    };
+    const draft = codeSheet(g, shot, {
+      below: ({ sheet }) => laid(sheet),
+      above: ({ sheet }) => tape(g, { x: sheet.x + sheet.w / 2, y: sheet.y + 2 }, 130, 30, 0.02, mix(theme.colors.panel, scene.scenery.ground, 0.38), 0.72),
+    });
+    if (!draft) laid(null);
     finish(g, shot, file, draft);
   },
 });
@@ -373,19 +387,24 @@ export const tight = defineAnimation<"edit">({
     const pull = easeInOut(part(p, 0.2, TIED));
     const since = Math.max(0, p - TIED) * shot.seconds;
     const hum = p > TIED ? Math.exp(-3.6 * since) * Math.sin(since * 46) * 9 : 0;
-    const draft = codeSheet(g, shot, { to: 0.78, style: { least: 24, most: 36, ...(wide ? { wide: frame.width * 0.42 } : {}) } });
+    // It gets a little brighter when it is tight.
+    const color = mix(colors.agent, "#ffffff", 0.18 * part(p, TIED - 0.06, TIED) * (1 - part(p, TIED + 0.1, TIED + 0.4)));
+    const strung = (a: Point, b: Point, k: number, strength: number) => {
+      if (k > 0) cord(g, a, between(a, b, k), slack(a, b) * 1.7 * (1 - pull) * k + hum * k, 5, color, tones.dark, alpha * strength);
+    };
+    const reached = easeInOut(part(p, 0.03, 0.14));
+    const draft = codeSheet(g, shot, {
+      to: 0.78,
+      style: { least: 24, most: 36, ...(wide ? { wide: frame.width * 0.42 } : {}) },
+      // The first part goes behind the code, and the world has it as well once it is tied.
+      below: () => strung(from, mid, reached, 1 - part(p, TIED + 0.05, TIED + 0.2)),
+    });
     if (!draft) return;
-    // It is tied to the edge that faces the file, so that it crosses none of the code.
+    // The second one is tied to the edge that faces the file, so that it crosses none of the code.
     const { x, y, w } = draft.sheet;
     const to = wide ? { x: x > mid.x ? x + 9 : x + w - 9, y: y + 11 } : { x: clamp(mid.x, x + w * 0.55, x + w - 30), y: y + 9 };
-    const out1 = easeInOut(part(p, 0.03, 0.14));
-    const out2 = easeInOut(part(p, 0.12, 0.24));
-    // A light of its own runs along the string as it gets tight.
-    const color = mix(colors.agent, "#ffffff", 0.18 * part(p, TIED - 0.06, TIED) * (1 - part(p, TIED + 0.1, TIED + 0.4)));
-    // The world has the first part of it as well from then on.
-    const handed = 1 - part(p, TIED + 0.05, TIED + 0.2);
-    for (const [a, b, k, strength] of [[from, mid, out1, handed], [mid, to, out2, 1]] as const) if (k > 0) cord(g, a, between(a, b, k), slack(a, b) * 1.7 * (1 - pull) * k + hum * k, 5, color, tones.dark, alpha * strength);
-    if (out1 >= 1) pin(g, mid, 13, colors.agent, tones.dark);
+    strung(mid, to, easeInOut(part(p, 0.12, 0.24)), 1);
+    if (reached >= 1) pin(g, mid, 13, colors.agent, tones.dark);
     pin(g, to, 13 * pop(part(p, 0.22, 0.3)) * alpha, colors.agent, tones.dark);
     const ease = part(p, TIED, TIED + 0.3);
     if (ease > 0 && ease < 1) {
