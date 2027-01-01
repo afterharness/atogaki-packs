@@ -1,13 +1,13 @@
 {
   "name": "plain-terminal",
-  "version": "1.0.2",
+  "version": "1.1.0",
   "description": "A bare shell and nothing else. Everything the agent reads, writes, and runs is printed into one long transcript, and stays there",
   "author": "AfterHarness",
   "license": "MIT",
   "private": true,
   "type": "module",
   "atogaki": {
-    "api": 3,
+    "api": 4,
     "entry": "src/index.ts",
     "theme": "theme.json",
     "sounds": "sounds.json",
@@ -21,6 +21,11 @@
       "commit": ["ruled"],
       "spawn": ["branch"],
       "end": ["ledger"]
+    },
+    "openings": {
+      "cursor": "One cursor blinks, comes closer, and is full of signs",
+      "flood": "Output floods up the screen and stops dead at one line",
+      "torus": "A turning ring made of characters, like the old demo"
     }
   }
 }

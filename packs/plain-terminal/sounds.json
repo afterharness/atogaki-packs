@@ -143,5 +143,25 @@
       { "voice": "total", "when": { "ok": true }, "from": 0.34 },
       { "voice": "bell", "when": { "ok": false }, "from": 0.34, "gain": 0.9 }
     ]
+  },
+  "openings": {
+    "cursor": [
+      { "voice": "tick", "from": 0, "gain": 1.6 },
+      { "voice": "tick", "from": 0.2, "gain": 1.6 },
+      { "voice": "start", "from": 0.28, "gain": 1.6 },
+      { "voice": ["key", "key-soft"], "follow": "pace", "pace": 0.1, "from": 0.35, "to": 0.97, "every": 0.045, "gain": 1.3 },
+      { "voice": "total", "from": 0.6, "gain": 1.4 }
+    ],
+    "flood": [
+      { "voice": ["feed", "key-soft"], "follow": "pace", "pace": 0.1, "from": 0, "to": 0.64, "every": 0.035, "climb": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10], "gain": 2.8 },
+      { "voice": "stop", "from": 0.68, "gain": 3.4 },
+      { "voice": "key", "follow": "pace", "pace": 0.11, "from": 0.74, "to": 0.94, "every": 0.06, "gain": 2.5 }
+    ],
+    "torus": [
+      { "voice": "room", "from": 0, "gain": 2 },
+      { "voice": "focus", "from": 0, "gain": 1.5 },
+      { "voice": ["tick", "pencil"], "follow": "pace", "pace": 0.11, "from": 0, "to": 0.9, "every": 0.055, "climb": [0, 2, 4, 7, 9, 12], "gain": 1.5 },
+      { "voice": "total", "from": 0.66, "gain": 1.5 }
+    ]
   }
 }

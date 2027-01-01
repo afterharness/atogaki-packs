@@ -2,6 +2,7 @@ import { definePack } from "@atogaki/stage";
 import * as edits from "./edits.js";
 import * as lines from "./lines.js";
 import * as openings from "./openings.js";
+import * as opens from "./opens.js";
 import { world } from "./world.js";
 
 /** Plain terminal: a session as the transcript of a shell, and nothing but that. */
@@ -20,4 +21,5 @@ export default definePack({
     openings.branch,
     openings.ledger,
   ],
+  openings: [opens.cursor, opens.flood, opens.torus],
 });
