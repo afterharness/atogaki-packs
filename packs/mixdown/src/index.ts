@@ -1,4 +1,5 @@
 import { definePack } from "@atogaki/stage";
+import * as listening from "./listening.js";
 import * as openings from "./openings.js";
 import { world } from "./world.js";
 
@@ -9,5 +10,7 @@ export default definePack({
   world,
   animations: [
     openings.lyrics, openings.cutting, openings.pianoRoll,
+    listening.solo, listening.scope, listening.reels,
+    listening.sweep, listening.spectrum,
   ],
 });
