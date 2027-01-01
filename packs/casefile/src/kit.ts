@@ -1,4 +1,4 @@
-import { besideFile, clamp, diff, easeBack, easeInOut, easeOut, fade, keepInside, measure, middle, mix, panel, part, shortName, typeOnly, write, type Box, type Brush, type FileState, type PanelStyle, type Point, type Scene, type Shot } from "@atogaki/stage";
+import { besideFile, clamp, diff, easeBack, easeInOut, easeOut, fade, keepInside, measure, middle, mix, panel, part, safeArea, safeBottom, shortName, typeOnly, write, type Box, type Brush, type FileState, type PanelStyle, type Point, type Scene, type Shot } from "@atogaki/stage";
 import { Case } from "./case.js";
 import { back, face, fromPin, lean } from "./cards.js";
 import { PIN } from "./layout.js";
@@ -90,16 +90,17 @@ export interface SlipStyle {
  * is the size of the stage's own, but held by tape. Returns its box.
  */
 export function slip(g: Brush, scene: Scene, text: string, typed: number, { p, alpha = 1, from = "$", mark, lines = [], spare = 0 }: SlipStyle): Box {
-  const { width, height } = scene.frame;
+  const { width } = scene.frame;
   const { colors } = scene.theme;
   const size = 32;
-  const room = Math.floor((width - 200 - spare) / (size * 0.6)) - 2;
+  const inner = Math.min(width - 200, safeArea(scene.frame).w - 64);
+  const room = Math.floor((inner - spare) / (size * 0.6)) - 2;
   const shown = text.length > room ? `${text.slice(0, room - 1)}…` : text;
-  const said = lines.map((line) => ({ ...line, text: line.text.slice(0, Math.floor((width - 200) / (26 * 0.6))) }));
+  const said = lines.map((line) => ({ ...line, text: line.text.slice(0, Math.floor(inner / (26 * 0.6))) }));
   const wide = Math.max((shown.length + 2) * size * 0.6 + spare, ...said.map((line) => line.text.length * 26 * 0.6)) + 64;
   const high = 72 + said.length * 40 + (said.length ? 8 : 0);
   const come = easeOut(part(p, 0, 0.1));
-  const box = { x: (width - wide) / 2, y: height - 54 - high + 26 * (1 - come), w: wide, h: high };
+  const box = { x: (width - wide) / 2, y: safeBottom(scene.frame, 54) - high + 26 * (1 - come), w: wide, h: high };
   const solid = clamp(1 - 3 * (1 - alpha)) * come;
   if (solid <= 0) return box;
   const sign = mark ?? colors.mutedOnPanel;
@@ -169,7 +170,7 @@ export function codeSheet(g: Brush, shot: Shot<"edit">, { from = 0.1, to = 0.82,
   const fit = panel(scene, data.lines, options);
   const beside = keepInside(scene, { ...besideFile(scene, file, fit, 110), w: fit.w, h: fit.h }, 40);
   // Somebody else may type a command at the same time, whose slip needs the bottom of the frame.
-  const own = crowded(shot) ? { ...beside, y: Math.max(40, scene.inset + 12, Math.min(beside.y, scene.frame.height - 180 - fit.h)) } : beside;
+  const own = crowded(shot) ? { ...beside, y: Math.max(40, scene.inset + 12, Math.min(beside.y, safeBottom(scene.frame, 0) - 180 - fit.h)) } : beside;
   const come = easeOut(part(p, 0, 0.13));
   const goal = { x: own.x - PAD, y: own.y - PAD, w: own.w + PAD * 2, h: own.h + PAD * 2 };
   const draft: Draft = { sheet: boxBetween(file.view, goal, come), panel: own, typed: part(p, from, to), fit, title, alpha: 1 - out };
@@ -332,7 +333,7 @@ export function totals(g: Brush, { data, p, scene, theme, frame }: Pick<Shot<"en
   ];
   const [icon, gap] = [34, 30];
   const wide = pieces.reduce((sum, { text }) => sum + text.length * size * 0.6 + gap, 52 + icon + 14 - gap);
-  const box = { x: (frame.width - wide) / 2, y: frame.height - 110, w: wide, h: 64 };
+  const box = { x: (frame.width - wide) / 2, y: safeBottom(frame, 46) - 64, w: wide, h: 64 };
   g.save();
   g.globalAlpha *= alpha;
   sheet(g, scene, box, { key: 77, lift: 10 });

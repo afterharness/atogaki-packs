@@ -1,4 +1,4 @@
-import { clamp, defineAnimation, easeInOut, easeOut, fade, middle, mix, part, pulse, rounded, type Box, type Brush, type FileState, type Point, type Scene, type Shot } from "@atogaki/stage";
+import { clamp, defineAnimation, easeInOut, easeOut, fade, middle, mix, part, pulse, rounded, safeBottom, type Box, type Brush, type FileState, type Point, type Scene, type Shot } from "@atogaki/stage";
 import { Case } from "./case.js";
 import { picture } from "./cards.js";
 import { between, changedFiles, held, label, onScreen, pinAt, plain, pop, slip, tick, totals } from "./kit.js";
@@ -390,14 +390,14 @@ export const bundle = defineAnimation<"commit">({
   },
 });
 
-/** Where the cards of new helpers go: in a row in a wide frame, and below each other in a square one. */
+/** Where the cards of new helpers go: in a row in a wide frame, and below each other in others. */
 function posts({ frame, inset }: Scene, agent: Point, count: number): { at: Point[]; w: number } {
   const wide = frame.width > frame.height;
   const columns = Math.min(wide ? (count > 6 ? 5 : Math.min(4, count)) : 2, count);
   const rows = Math.ceil(count / columns);
-  const w = Math.min(wide ? 400 : 450, (frame.width - 90) / columns - 26);
+  const w = Math.min(wide ? 400 : 450, Math.min(frame.width - 90, frame.safe.w) / columns - 26);
   const high = 132;
-  const top = clamp(agent.y + 150, inset + 90, Math.max(inset + 90, frame.height - 110 - rows * high));
+  const top = clamp(agent.y + 150, inset + 90, Math.max(inset + 90, safeBottom(frame, 0) - 110 - rows * high));
   const at = Array.from({ length: count }, (_, index) => {
     const row = Math.floor(index / columns);
     const own = row === rows - 1 ? count - row * columns : columns;
@@ -560,7 +560,7 @@ export const archived = defineAnimation<"end">({
     const tones = tonesOf(scene);
     const { width, height } = frame;
     const k = easeOut(part(p, 0.06, 0.34));
-    const [side, foot] = [30 * k, 140 * k];
+    const [side, foot] = [30 * k, (140 + height - safeBottom(frame, 0)) * k];
     const inner = { x: side, y: side, w: width - side * 2, h: height - side - foot };
     const edge = mix(tones.paper, "#ffffff", 0.45);
     // What is in the picture gets a little darker to its edges, as it does through a lens.

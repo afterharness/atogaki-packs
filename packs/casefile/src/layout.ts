@@ -1,4 +1,4 @@
-import { clamp, type Box, type FileInfo, type Frame, type Point, type Rng } from "@atogaki/stage";
+import { clamp, safeBottom, type Box, type FileInfo, type Frame, type Point, type Rng } from "@atogaki/stage";
 
 /**
  * What a file looks like on the board. It goes by the type of the file, so
@@ -26,7 +26,7 @@ const APART = { x: 58, y: 40 };
 /** Height of the tape with the name of a folder, and the space below it. */
 const TAPE = { h: 29, gap: 15 };
 
-/** Pixels that stay free around everything at the widest view. The bottom has the commands. */
+/** Pixels that stay free around everything in the safe part of the frame at the widest view. The bottom has the commands. */
 const MARGIN = { side: 74, top: 62, bottom: 126 };
 
 /** Pixels of the wooden frame that can be seen around the board at the widest view. */
@@ -168,7 +168,8 @@ export function arrange(files: FileInfo[], frame: Frame, rng: Rng): Layout {
   const note: Spot = { x: 0, y: 0, w: 196, h: 128, kind: "note", tilt: -0.025, pile: -1, pinned: true };
   const opening: Block = { w: note.w, h: note.h, spots: [] };
   const folders = [...Map.groupBy(files, (file) => file.group)];
-  const room = { w: frame.width - MARGIN.side * 2, h: frame.height - MARGIN.top - MARGIN.bottom };
+  const [above, below] = [MARGIN.top + frame.safe.y, MARGIN.bottom + frame.height - safeBottom(frame, 0)];
+  const room = { w: frame.width - MARGIN.side * 2, h: frame.height - above - below };
   const fit = ({ w, h }: { w: number; h: number }) => Math.min(room.w / w, room.h / h);
   let best: { blocks: Block[]; at: Point[]; w: number; h: number } | undefined;
   for (const lean of [1.15, 0.55, 2.2]) {
@@ -204,7 +205,7 @@ export function arrange(files: FileInfo[], frame: Frame, rng: Rng): Layout {
   const boxes: Box[] = [first, ...spots.values(), ...tapes];
   const [x0, x1] = [Math.min(...boxes.map((box) => box.x)), Math.max(...boxes.map((box) => box.x + box.w))];
   const [y0, y1] = [Math.min(...boxes.map((box) => box.y)), Math.max(...boxes.map((box) => box.y + box.h))];
-  const view = { x: (x0 + x1) / 2, y: (y0 + y1) / 2 + (MARGIN.bottom - MARGIN.top) / 2 / zoom, zoom };
+  const view = { x: (x0 + x1) / 2, y: (y0 + y1) / 2 + (below - above) / 2 / zoom, zoom };
   const size = { w: (frame.width - FRAME * 2) / zoom, h: (frame.height - FRAME * 2) / zoom };
   return { spots, tapes, note: first, board: { x: view.x - size.w / 2, y: view.y - size.h / 2, ...size }, view };
 }
