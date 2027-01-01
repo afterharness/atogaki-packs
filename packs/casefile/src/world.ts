@@ -254,7 +254,9 @@ function team(g: Brush, scene: Scene, crew: Crew): void {
     sheet(g, scene, box, { key: 300 + index, lift: 7, rough: 1.4, color: mix(scene.theme.colors.panel, tones.back, 0.16 * done) });
     g.fillStyle = color;
     g.fillRect(box.x + 2, box.y + 2, 6, box.h - 4);
-    pin(g, { x: box.x + box.w - 24, y: box.y + 13 }, 7.5, color, tones.dark);
+    // A low card has its numbers where the pin is on a high one.
+    if (box.h < 60) pin(g, { x: box.x + box.w - 10, y: box.y + 3 }, 6, color, tones.dark);
+    else pin(g, { x: box.x + box.w - 24, y: box.y + 13 }, 7.5, color, tones.dark);
   });
 }
 
