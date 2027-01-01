@@ -68,6 +68,7 @@ export const compasses = defineOpening({
     const turn = 0.12 - 0.16 * easeOut(p);
     const zoom = 1.16 - 0.12 * easeInOut(p);
     sheet(g, shot, { x: 0, y: 0 }, zoom, turn);
+    g.save();
     g.translate(c.x, c.y);
     g.rotate(turn);
     g.scale(zoom, zoom);
@@ -178,7 +179,7 @@ export const compasses = defineOpening({
       g.stroke();
       if (lift <= 0) glow(g, lead, r * 0.24, ink, 1);
     }
-    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.restore();
     vignette(g, frame, c, mix(start.sky, "#000000", 0.55), 0.7);
   },
 });
@@ -316,6 +317,7 @@ export const pencil = defineOpening({
     const eye = { x: tip.x * (1 - back), y: tip.y * (1 - back) };
     sheet(g, shot, { x: eye.x * 90, y: eye.y * 90 }, zoom / 90, turn);
     const c = { x: width / 2, y: area.y + area.h * 0.5 };
+    g.save();
     g.translate(c.x, c.y);
     g.rotate(turn);
     const at = (point: Point): Point => ({ x: (point.x - eye.x) * zoom, y: (point.y - eye.y) * zoom });
@@ -413,7 +415,7 @@ export const pencil = defineOpening({
       body(s * 0.6, s * 7, s * 0.19, s * 0.19, colors.agent);
       g.restore();
     }
-    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.restore();
     vignette(g, frame, c, mix(start.sky, "#000000", 0.55), 0.7);
   },
 });
