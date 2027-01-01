@@ -1,5 +1,5 @@
-import { clamp, createRng, crewCells, crewEntry, crewNames, easeBack, easeOut, fade, mix, part, write, type AgentState, type Box, type Brush, type Crew, type FileState, type Frame, type Scene, type World } from "@atogaki/stage";
-import { at as rngAt, BLOCK, Level, planCourse, TILE, type Fight, type Hole, type Station, type Thing } from "./course.js";
+import { clamp, createRng, crewCells, crewEntry, crewNames, easeBack, easeOut, fade, mix, part, safeArea, write, type AgentState, type Box, type Brush, type Crew, type FileState, type Frame, type Scene, type World } from "@atogaki/stage";
+import { at as rngAt, BLOCK, Level, planCourse, roadOf, TILE, type Fight, type Hole, type Station, type Thing } from "./course.js";
 import { BAT, BOSS, burst, COIN, FIRE, GEM, HEART, HERO, HURT, JUMP, PAGE, PLANT, RUN, snap, sprite, STAR, WALKER, WING } from "./sprites.js";
 
 /** Size of one pixel of the hero, in world units. */
@@ -42,7 +42,9 @@ function onScreen(g: Brush, { camera, frame }: Scene, draw: () => void): void {
 
 /** Sky, clouds, mountains, hills, and a forest, each following the hero at its own pace. */
 function backdrop(g: Brush, scene: Scene): void {
-  const { width, height: tall } = scene.frame;
+  const { width } = scene.frame;
+  // All layers stand on the road, so they go by where that is.
+  const tall = width < scene.frame.height ? roadOf(scene.frame) / 0.78 : scene.frame.height;
   const { scenery, light, theme, camera } = scene;
   const bands = 12;
   for (let band = 0; band < bands; band++) block(g, mix(scenery.sky, scenery.horizon, band / (bands - 1)), 0, (band * tall * 0.8) / bands, width, (tall * 0.8) / bands + 2);
@@ -464,8 +466,8 @@ function hud(g: Brush, scene: Scene, level: Level): void {
   if (asking >= 1) return;
   g.globalAlpha = 1 - asking;
   const wide = frame.width > frame.height;
-  const [x, y] = wide ? [48, 44] : [36, 28];
-  const long = wide ? 640 : frame.width - 72;
+  const [x, y] = wide ? [48, 44] : [safeArea(frame).x, frame.safe.y + (frame.width < frame.height ? 5 : 28)];
+  const long = wide ? 640 : safeArea(frame).w;
   block(g, fade(colors.panel, 0.82), x, y, long, 92);
   block(g, colors.onPanel, x, y - 5, long, 5);
   block(g, colors.onPanel, x, y + 92, long, 5);
@@ -532,10 +534,10 @@ const rowOf = ({ width, height }: Frame, count: number) => (width > height ? Mat
 /** Where the panel with the players is: under the score, clear of the road and of the code. */
 function partyBox(frame: Frame, count: number): { box: Box; columns: number } {
   const wide = frame.width > frame.height;
-  const columns = wide ? (count > 3 ? 2 : 1) : count === 4 ? 2 : Math.min(count, 3);
+  const columns = wide ? (count > 3 ? 2 : 1) : Math.min(count, count === 4 || frame.width < frame.height ? 2 : 3);
   const rows = Math.ceil(count / columns);
   const high = rows * rowOf(frame, count) + (rows - 1) * 10;
-  return { box: wide ? { x: 43, y: 156, w: 790, h: high } : { x: 31, y: 140, w: frame.width - 62, h: high }, columns };
+  return { box: wide ? { x: 43, y: 156, w: 790, h: high } : { ...safeArea(frame, 31), y: frame.safe.y + (frame.width < frame.height ? 117 : 140), h: high }, columns };
 }
 
 /** Every subagent as a player of the party, with a portrait in its own color. */
@@ -646,12 +648,18 @@ export const level: World = {
   layout: (all) => all.map(() => ({ x: 0, y: 0, w: BLOCK, h: BLOCK })),
   box: (place) => place,
   course: planCourse,
-  board({ width, height }: Frame, inset: number) {
+  board(frame: Frame, inset: number) {
+    const { width, height, safe } = frame;
+    if (width < height) {
+      // Between the score and the file that flies above the road.
+      const y = Math.max(safe.y + 124, inset);
+      return { ...safeArea(frame), y, h: roadOf(frame) - 310 - y };
+    }
     if (width > height) return { x: 880, y: 44, w: width - 880 - 48, h: 580 };
     const y = Math.max(146, inset);
     return { x: 36, y, w: width - 72, h: 586 - y };
   },
-  // Beside the code there is room for it. A square frame has to share.
+  // Beside the code there is room for it. Others have to share.
   crew: {
     room: (frame, count) => (frame.width > frame.height ? 0 : partyBox(frame, count).box.y + partyBox(frame, count).box.h + 12),
     draw: party,

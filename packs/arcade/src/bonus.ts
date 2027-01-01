@@ -1,4 +1,5 @@
-import { arc, clamp, codeBeside, defineAnimation, easeInOut, easeOut, fade, part, pulse, shortName, tag, tail, terminal, top, wrap, write, type Brush, type Shot } from "@atogaki/stage";
+import { arc, clamp, codeBeside, defineAnimation, easeInOut, easeOut, fade, part, pulse, safeBottom, shortName, tag, tail, terminal, top, wrap, write, type Brush, type Shot } from "@atogaki/stage";
+import { roadOf } from "./course.js";
 import { levelOf } from "./level.js";
 import { command } from "./moves.js";
 import { burst, GEM, HERO, JUMP, PAGE, snap, sprite, STAR, WING } from "./sprites.js";
@@ -10,7 +11,7 @@ const CART = [".kkkkkkkkkkk.", "kbbbbbbbbbkkk", "kbkkkkkkkbkbk", "kbkyyywwkbkbk"
 /** The file travels above the road, leaving room for code on the other side. */
 function escort({ visits, agent, frame, scene }: Shot<"edit">) {
   const at = visits[0] ? top(visits[0].file.view) : agent;
-  return { x: snap(clamp(at.x, 110, frame.width - 110)), y: snap(clamp(at.y, Math.max(scene.inset + 122, 210), frame.height - 280)) };
+  return { x: snap(clamp(at.x, 110, frame.width - 110)), y: snap(clamp(at.y, Math.max(scene.inset + 122, 210), safeBottom(frame, 0) - 280)) };
 }
 
 function code(g: Brush, shot: Shot<"edit">): void {
@@ -78,7 +79,7 @@ export const combo = defineAnimation<"edit">({
   draw(g, shot) {
     const { p, out, agent, frame, theme, scene } = shot;
     const x = snap(clamp(agent.x, 198, frame.width - 198));
-    const y = snap(clamp(agent.y - 230, scene.inset + 140, 615));
+    const y = snap(clamp(agent.y - 230, scene.inset + 140, frame.width < frame.height ? roadOf(frame) - 285 : 615));
     const join = easeInOut(part(p, 0.7, 0.86));
     g.globalAlpha = 1 - out;
     for (let i = 0; i < 5; i++) {
@@ -151,7 +152,7 @@ export const sonar = defineAnimation<"search">({
     for (const { file, p: hit } of visits) if (hit > 0) sprite(g, theme, GEM, top(file.view).x, file.view.y - 10, 6);
     const n = Math.min(16, data.hits ?? 0);
     g.fillStyle = theme.colors.agent;
-    for (let i = 0; i < n * part(p, 0.45, 0.8); i++) g.fillRect(frame.width / 2 + (i - n / 2) * 24, frame.height - 198, 16, 16);
+    for (let i = 0; i < n * part(p, 0.45, 0.8); i++) g.fillRect(frame.width / 2 + (i - n / 2) * 24, safeBottom(frame, 0) - 198, 16, 16);
     g.globalAlpha = 1;
     const lines = data.hits !== null && p > 0.55 ? [{ text: String(data.hits), color: theme.colors.look }] : [];
     terminal(g, scene, data.query, part(p, 0, 0.35), { from: "/", lines, alpha: 1 - out });
@@ -179,13 +180,13 @@ export const cartridge = defineAnimation<"prompt">({
   id: "arcade/cartridge",
   handles: "prompt",
   draw(g, { scene, theme, data, p, out, frame, age }) {
-    const size = frame.width > frame.height ? 36 : 28;
+    const size = frame.width > frame.height ? 36 : frame.width < frame.height ? 34 : 28;
     const w = snap(frame.width * 0.8);
     const lines = wrap(data.text, Math.floor((w - 84) / (size * 0.61)));
     if (data.commit) lines.unshift(data.commit);
     const h = snap(lines.length * size * 1.45 + 80);
     const x = (frame.width - w) / 2;
-    const y = snap(Math.max(scene.inset + 124, scene.t - age < 0.01 ? 460 - h / 2 : 208));
+    const y = snap(Math.max(scene.inset + 124, scene.t - age < 0.01 ? (frame.width < frame.height ? frame.safe.y + 520 : 460) - h / 2 : 208));
     g.globalAlpha = 1 - out;
     sprite(g, theme, CART, frame.width / 2, y + 36 - snap((1 - easeOut(part(p, 0, 0.25))) * 92), 15);
     g.fillStyle = theme.colors.agent;
@@ -210,7 +211,7 @@ export const saveSlot = defineAnimation<"commit">({
   handles: "commit",
   draw(g, { scene, data, p, out, theme, frame }) {
     const x = frame.width / 2;
-    const y = Math.max(scene.inset + 208, 410);
+    const y = Math.max(scene.inset + 208, frame.width < frame.height ? frame.safe.y + 420 : 410);
     g.globalAlpha = (1 - out) * part(p, 0, 0.12);
     sprite(g, theme, CART, x, y + snap(68 * easeInOut(part(p, 0.2, 0.6))), 22);
     g.fillStyle = theme.colors.panel;
@@ -228,7 +229,7 @@ export const subway = defineAnimation<"web">({
   id: "arcade/subway",
   handles: "web",
   draw(g, { p, out, scene, theme, data, frame, agent }) {
-    const y = levelOf(scene) ? frame.height - 122 : clamp(agent.y + 162, 192, frame.height - 136);
+    const y = levelOf(scene) ? safeBottom(frame, 0) - 122 : clamp(agent.y + 162, 192, safeBottom(frame, 0) - 136);
     const x = clamp(agent.x, 220, frame.width - 220);
     g.globalAlpha = (1 - out) * part(p, 0, 0.12);
     g.fillStyle = theme.colors.panel;
@@ -250,11 +251,11 @@ export const select = defineAnimation<"spawn">({
     const wide = frame.width > frame.height;
     const cols = Math.min(data.agents.length, wide ? 4 : 2);
     const rows = Math.ceil(data.agents.length / cols);
-    const gap = Math.min(400, (frame.width - 90) / cols);
+    const gap = Math.min(400, Math.min(frame.safe.w, frame.width - 90) / cols);
     for (const [i, item] of data.agents.entries()) {
       const x = frame.width / 2 + (i % cols - (cols - 1) / 2) * gap;
       const below = wide && levelOf(scene) && scene.crew ? 462 : scene.inset;
-      const y = Math.max(248, below + 124) + Math.floor(i / cols) * Math.min(164, (frame.height - below - 52) / rows);
+      const y = Math.max(248, below + 124) + Math.floor(i / cols) * Math.min(164, (safeBottom(frame, 0) - below - 52) / rows);
       const k = part(p, 0.05 + i * 0.45 / data.agents.length, 0.35 + i * 0.45 / data.agents.length);
       const tint = scene.agents.find(a => a.id === item.id)?.color ?? theme.colors.agent;
       g.globalAlpha = (1 - out) * (0.4 + k * 0.6);
@@ -277,7 +278,7 @@ export const parade = defineAnimation<"end">({
     for (let i = 0; i < n; i++) {
       const k = easeOut(part(p, i * 0.018, 0.53 + i * 0.018));
       const x = snap(frame.width * (1.1 - k * (0.22 + i * 0.74 / n)));
-      const y = snap(278 + 62 * Math.sin(i * 0.6 + (data.ok ? p : Math.min(p, 0.56)) * 5));
+      const y = snap((frame.width < frame.height ? frame.safe.y + 250 : 278) + 62 * Math.sin(i * 0.6 + (data.ok ? p : Math.min(p, 0.56)) * 5));
       const flip = data.ok ? part(p, 0.34 + i * 0.024, 0.6 + i * 0.024) : 0;
       g.save();
       g.translate(x, y);
@@ -285,6 +286,6 @@ export const parade = defineAnimation<"end">({
       sprite(g, theme, flip < 0.5 ? PAGE : STAR, 0, 0, 7, { tint: data.ok ? undefined : theme.colors.mutedOnPanel });
       g.restore();
     }
-    tag(g, scene, `${data.files} ${data.files === 1 ? "file" : "files"}  +${data.added} −${data.removed}`, { x: frame.width / 2, y: frame.height - 60 }, { size: 38, alpha: part(p, 0.3, 0.42), color: data.ok ? theme.colors.onPanel : theme.colors.bad });
+    tag(g, scene, `${data.files} ${data.files === 1 ? "file" : "files"}  +${data.added} −${data.removed}`, { x: frame.width / 2, y: safeBottom(frame, 0) - 60 }, { size: 38, alpha: part(p, 0.3, 0.42), color: data.ok ? theme.colors.onPanel : theme.colors.bad });
   },
 });

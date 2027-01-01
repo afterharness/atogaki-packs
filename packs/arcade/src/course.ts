@@ -1,4 +1,4 @@
-import { clamp, createRng, type Box, type Course, type CoursePlan, type FileInfo, type Point, type Rng, type Stop } from "@atogaki/stage";
+import { clamp, createRng, safeBottom, type Box, type Course, type CoursePlan, type FileInfo, type Frame, type Point, type Rng, type Stop } from "@atogaki/stage";
 
 /** Width of a tile of the ground, in world units. The hero is two tiles tall. */
 export const TILE = 48;
@@ -379,8 +379,9 @@ export class Level implements Course {
   }
 
   agent(id: string, t: number): Point {
-    const wide = this.plan.frame.width > this.plan.frame.height;
-    const behind = this.rank(id, t) * Math.min(105, (wide ? 480 : 250) / Math.max(1, this.helpers.length));
+    const { width, height } = this.plan.frame;
+    const room = width > height ? 480 : width < height ? 250 / TALL : 250;
+    const behind = this.rank(id, t) * Math.min(105, room / Math.max(1, this.helpers.length));
     if (behind < 1) return { x: this.x(t) + this.thrown(t), y: -this.lift(t) };
     const x = this.x(t) - behind;
     // Those behind jump where the first one did, not when.
@@ -417,14 +418,25 @@ export class Level implements Course {
 
   /** Where the boss stands: always just ahead, at the edge of the frame. */
   boss(t: number): number {
-    return this.camera(t).x + this.plan.frame.width / 2 - 190;
+    const { x, zoom } = this.camera(t);
+    return x + this.plan.frame.width / 2 / zoom - 190;
   }
 
   camera(t: number): Point & { zoom: number } {
     const { width, height } = this.plan.frame;
-    return { x: this.x(t) + width * 0.2, y: -height * 0.28, zoom: 1 };
+    if (width >= height) return { x: this.x(t) + width * 0.2, y: -height * 0.28, zoom: 1 };
+    return { x: this.x(t) + (width * 0.2) / TALL, y: (height / 2 - roadOf(this.plan.frame)) / TALL, zoom: TALL };
   }
 }
+
+/** How much closer an upright frame is, as it has more sky than the level can use. */
+const TALL = 1.25;
+
+/**
+ * Where the road is in the frame, in pixels from the top. In an upright frame
+ * it is close to the bottom of the safe part, with room for commands below it.
+ */
+export const roadOf = (frame: Frame): number => (frame.width < frame.height ? safeBottom(frame, 0) - 240 : frame.height * 0.78);
 
 export const planCourse = (plan: CoursePlan): Course => new Level(plan);
 

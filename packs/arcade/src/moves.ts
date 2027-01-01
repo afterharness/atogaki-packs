@@ -1,4 +1,5 @@
-import { arc, besideFile, clamp, codeBeside, defineAnimation, diff, easeBack, easeInOut, easeOut, fade, middle, panel, part, roomySide, shortName, tag, terminal, top, wrap, write, type Brush, type Scene, type Shot } from "@atogaki/stage";
+import { arc, besideFile, clamp, codeBeside, defineAnimation, diff, easeBack, easeInOut, easeOut, fade, middle, panel, part, roomySide, safeArea, safeBottom, shortName, tag, terminal, top, wrap, write, type Brush, type Scene, type Shot } from "@atogaki/stage";
+import { roadOf } from "./course.js";
 import { levelOf } from "./level.js";
 import { BIRD, BIRD_DOWN, BOSS, burst, CHEST, COIN, HEART, snap, sprite, STAR } from "./sprites.js";
 
@@ -71,7 +72,7 @@ export const scout = defineAnimation<"search">({
   handles: "search",
   draw(g, { data, p, out, scene, theme, frame }) {
     const x = snap(-80 + (frame.width + 160) * easeInOut(p));
-    const y = snap(frame.height * 0.2 + Math.sin(p * 9) * 36);
+    const y = snap(frame.safe.y + frame.safe.h * 0.2 + Math.sin(p * 9) * 36);
     const beam = fade(theme.colors.look, 0.22 * (1 - out));
     g.fillStyle = beam;
     for (let step = 0; step < (levelOf(scene) ? 11 : 14); step++) {
@@ -143,7 +144,7 @@ export const screen = defineAnimation<"edit">({
     const place = besideFile(scene, file, fit, 60);
     g.save();
     // Opens like an old tube: a line first, then the picture.
-    const y = clamp(place.y, 48, frame.height - 48 - fit.h);
+    const y = clamp(place.y, safeArea(frame, 48).y, safeBottom(frame, 48) - fit.h);
     g.translate(0, y + fit.h / 2);
     g.scale(1, show * (1 - out));
     g.translate(0, -(y + fit.h / 2));
@@ -183,9 +184,10 @@ export const powerUp = defineAnimation<"edit">({
     burst(g, seedOf(rng), center.x, center.y - 60, part(p, 0.2, 0.7), [theme.colors.agent, theme.colors.good, theme.colors.onPanel], 26, 330);
     const show = easeBack(part(p, 0.18, 0.34));
     if (show <= 0) return;
-    const style = { wide: frame.width * 0.6, high: frame.height * 0.6, least: 24, most: 44, title: `${shortName(file.path)}  +${data.added}${data.removed ? ` −${data.removed}` : ""}` };
+    const upright = frame.width < frame.height;
+    const style = { wide: upright ? frame.safe.w : frame.width * 0.6, high: frame.safe.h * (upright ? 0.44 : 0.6), least: 24, most: 44, title: `${shortName(file.path)}  +${data.added}${data.removed ? ` −${data.removed}` : ""}` };
     const { w, h } = panel(scene, data.lines, style);
-    const place = scene.board ? besideFile(scene, file, { w, h }) : { x: roomySide(scene, file) > 0 ? frame.width - 70 - w : 70, y: Math.min(frame.height * 0.56, frame.height - 60 - h) };
+    const place = scene.board ? besideFile(scene, file, { w, h }) : upright ? { x: (frame.width - w) / 2, y: Math.min(frame.safe.y + frame.safe.h * 0.56, safeBottom(frame, 0) - 60 - h) } : { x: roomySide(scene, file) > 0 ? frame.width - 70 - w : 70, y: Math.min(frame.height * 0.56, frame.height - 60 - h) };
     const box = diff(g, scene, data.lines, { x: place.x, y: place.y + 50 * (1 - show) }, part(p, 0.28, 0.8), { ...style, alpha });
     g.globalAlpha = alpha;
     g.lineWidth = 6;
@@ -212,7 +214,7 @@ export const boss = defineAnimation<"run">({
     const at = files[0] ? top(files[0].view) : agent;
     const fall = part(p, 0.25, 0.46);
     const x = clamp(at.x, 220, frame.width - 220);
-    const y = clamp(at.y - 60, 300, frame.height - 260);
+    const y = clamp(at.y - 60, 300, safeBottom(frame, 0) - 260);
     const gone = part(p + out, 0.95, 1.25);
     const inLevel = levelOf(scene) !== undefined;
     if (!inLevel && fall > 0 && gone < 1) sprite(g, theme, BOSS, x + Math.sin(scene.t * 40) * 5 * (1 - gone), snap(y - (1 - fall * fall) * 900), 12 * (1 - gone), { flip: Math.floor(scene.t * 5) % 2 === 0 });
@@ -263,7 +265,7 @@ export const pipe = defineAnimation<"web">({
   draw(g, { data, p, out, scene, theme, agent, frame }) {
     if (levelOf(scene)) {
       // The hero goes through pipes of the level itself.
-      tag(g, scene, data.host, { x: agent.x, y: frame.height * 0.78 - 330 }, { size: 28, alpha: part(p, 0.1, 0.25) * (1 - out), color: theme.colors.look });
+      tag(g, scene, data.host, { x: agent.x, y: roadOf(frame) - 330 * scene.camera.zoom }, { size: 28, alpha: part(p, 0.1, 0.25) * (1 - out), color: theme.colors.look });
       return;
     }
     const up = Math.min(easeOut(part(p, 0, 0.2)), 1 - out);
@@ -342,12 +344,12 @@ export const finish = defineAnimation<"end">({
   draw(g, { data, p, age, scene, theme, rng, frame }) {
     if (data.ok) {
       for (let index = 0; index < 7; index++) {
-        const [x, y, begin] = [rng.between(0.12, 0.88) * frame.width, rng.between(0.12, 0.42) * frame.height, 0.3 + index * 0.27];
+        const [x, y, begin] = [rng.between(0.12, 0.88) * frame.width, frame.safe.y + rng.between(0.12, 0.42) * frame.safe.h, 0.3 + index * 0.27];
         burst(g, seedOf(rng), x, y, part(age, begin, begin + 0.9), [theme.colors.agent, theme.colors.good, theme.colors.look, theme.colors.bad], 24, 230);
       }
     }
     const text = `${data.files.toLocaleString("en-US")} ${data.files === 1 ? "file" : "files"}  +${data.added.toLocaleString("en-US")}${data.removed ? ` −${data.removed.toLocaleString("en-US")}` : ""}`;
-    if (data.files > 0) tag(g, scene, text, { x: frame.width / 2, y: frame.height - 60 }, { size: 38, alpha: part(p, 0.3, 0.42), color: data.ok ? theme.colors.onPanel : theme.colors.bad });
+    if (data.files > 0) tag(g, scene, text, { x: frame.width / 2, y: safeBottom(frame, 0) - 60 }, { size: 38, alpha: part(p, 0.3, 0.42), color: data.ok ? theme.colors.onPanel : theme.colors.bad });
   },
 });
 
@@ -359,7 +361,8 @@ export const quest = defineAnimation<"prompt">({
   draw(g, { data, p, out, age, scene, theme, frame }) {
     const { colors } = theme;
     const first = scene.t - age < 0.01;
-    const size = Math.max(22, (first ? (data.text.length < 90 ? 46 : data.text.length < 170 ? 38 : 32) : 26) * Math.min(1, frame.width / 1500));
+    const upright = frame.width < frame.height;
+    const size = Math.max(22, (first ? (data.text.length < 90 ? 46 : data.text.length < 170 ? 38 : 32) : upright ? 32 : 26) * Math.min(1, frame.width / (upright ? 1080 : 1500)));
     const wide = frame.width * (first ? 0.8 : 0.66);
     // Prompts use the code font: they can hold anything, and the game's own has capitals only.
     const lines = wrap(data.text, Math.floor((wide - size * 3) / (size * 0.602)));
@@ -368,7 +371,7 @@ export const quest = defineAnimation<"prompt">({
     const high = lines.length * row + size * 1.8 + head;
     const show = first ? 1 : easeOut(part(p, 0, 0.12));
     const x = (frame.width - wide) / 2;
-    const y = snap(first ? frame.height * (levelOf(scene) ? 0.4 : 0.5) - high / 2 + out * frame.height * 0.7 : 50 - (1 - show) * (high + 80) - out * (high + 90));
+    const y = snap(first ? frame.safe.y + frame.safe.h * (levelOf(scene) ? 0.4 : 0.5) - high / 2 + out * frame.height * 0.7 : frame.safe.y + 50 - (1 - show) * (frame.safe.y + high + 80) - out * (frame.safe.y + high + 90));
     g.fillStyle = fade(colors.panel, first ? 0.4 * (1 - out) : 0);
     g.fillRect(0, 0, frame.width, frame.height);
     g.fillStyle = colors.onPanel;

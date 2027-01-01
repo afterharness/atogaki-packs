@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import type { Storyboard } from "@atogaki/schema";
+import type { Size, Storyboard } from "@atogaki/schema";
 import arcade from "../src/index.js";
 import { sampleBoards } from "@atogaki/render";
 import { dawn, Film, type World } from "@atogaki/stage";
@@ -9,17 +9,17 @@ const world = arcade.world as World;
 const run = (ok: boolean) => ({ action: "run", data: { command: "npm test", class: "test", ok, exit: null, output: [] } });
 const edit = (path: string, seconds = 4) => ({ action: "edit", seconds, data: { path, added: 50, removed: 0, lines: [] } });
 const board = (steps: object[], seed = 1) => ({ seed, steps: steps.map((step, index) => ({ id: `s${index}`, agent: "main", seconds: 1, ...step })) }) as Storyboard;
-const film = (story: Storyboard) => {
-  const made = new Film({ size: "16:9", theme: dawn, board: story }, world);
+const film = (story: Storyboard, size: Size = "16:9") => {
+  const made = new Film({ size, theme: dawn, board: story }, world);
   return { made, level: made.at(0).course as Level };
 };
 
 /** Four edits, so that every kind of challenge comes up, for a few seeds. */
 const long = [1, 2, 3, 4].map((seed) => board([edit("a.ts"), edit("b.ts"), edit("c.ts"), edit("d.ts"), { action: "search", seconds: 3, data: { query: "x", hits: 0, paths: [] } }], seed));
 
-test("the hero only ever runs forward, and never leaves its place in the frame", () => {
+test.each(["16:9", "1:1", "9:16"] as const)("the hero only ever runs forward, and never leaves its place in the frame, %s", (size) => {
   for (const story of [sampleBoards("arcade").full, ...long]) {
-    const { made, level } = film(story);
+    const { made, level } = film(story, size);
     for (let t = 0.1; t < made.duration; t += 0.1) {
       expect(level.x(t)).toBeGreaterThanOrEqual(level.x(t - 0.1));
       const hero = made.at(t).agents[0];
