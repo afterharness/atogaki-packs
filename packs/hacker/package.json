@@ -23,8 +23,9 @@
       "end": ["opened", "tally"]
     },
     "openings": {
-      "alarm": "The alarm is on, and a beam turns around the vault",
-      "breach": "The vault is blown open, and the picture flies apart",
+      "door": "The bolts shoot back, and the door of the vault opens",
+      "corridor": "The agent slips through a corridor full of light beams",
+      "lock": "Inside a lock, the last pin is lifted into place",
       "last-number": "A dial as large as the frame races towards the last number"
     }
   }
