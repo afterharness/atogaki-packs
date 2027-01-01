@@ -40,26 +40,41 @@ export function trackOf(scene: Scene, file: FileState): Box {
 /** Where an agent's work goes on the tape. */
 export const headOf = (scene: Scene, agent: AgentState): Point => ({ x: songOf(scene)?.headX(scene.t) ?? agent.x, y: agent.y });
 
-/** The tape that is still empty, next to the playhead. A square frame has hardly any, so there it is most of the tape. */
-export function ahead(scene: Scene): Box {
+/** What tells an animation that is not about an edit where it may draw. */
+type Moment = Pick<Shot, "scene" | "age" | "seconds">;
+
+/** Whether an edit of somebody else is in the frame at some point of a step. Its code then takes the empty tape. */
+export function shared({ scene, age, seconds }: Moment): boolean {
+  const from = scene.t - age;
+  return scene.steps.some(({ step, start, end }) => step.action === "edit" && start < from + seconds - 0.05 && end > from + 0.05);
+}
+
+/** Where the playhead was when a step began, for what must not change its mind halfway. */
+const began = ({ scene, age }: Moment, head: number): number => songOf(scene)?.headX(Math.max(0, scene.t - age)) ?? head;
+
+/**
+ * The room for a picture: the tape that is still empty, next to the playhead.
+ * While somebody else's code is there, it is the tape on the other side. A
+ * square frame has hardly any that is empty, so there it is most of the tape.
+ */
+export function ahead(shot: Moment): Box {
+  const { scene } = shot;
   const tape = tapeOf(scene);
   const song = songOf(scene);
   if (!song?.desk.wide) return { x: tape.x + 24, y: tape.y, w: tape.w - 48, h: tape.h };
   const from = song.desk.rest + 66;
+  const before = began(shot, 0) - 60 - tape.x - 20;
+  if (shared(shot) && before > 420) return { x: tape.x + 20, y: tape.y, w: before, h: tape.h };
   return { x: from, y: tape.y, w: scene.frame.width - 36 - from, h: tape.h };
 }
 
-/**
- * On which side of the playhead there is room for something, 1 for right and
- * −1 for left. It goes by where the playhead was when the step began, so that
- * nothing changes sides while it is there.
- */
-export function sideOf(scene: Scene, head: Point, age: number): 1 | -1 {
+/** On which side of the playhead there is room for something, 1 for right and −1 for left. */
+export function sideOf(shot: Moment, head: Point): 1 | -1 {
+  const { scene } = shot;
   const song = songOf(scene);
-  if (song?.desk.wide) return 1;
   const tape = tapeOf(scene);
-  const from = song ? song.headX(Math.max(0, scene.t - age)) : head.x;
-  return from > tape.x + tape.w * 0.46 ? -1 : 1;
+  if (song?.desk.wide) return ahead(shot).x < song.desk.rest ? -1 : 1;
+  return began(shot, head.x) > tape.x + tape.w * 0.46 ? -1 : 1;
 }
 
 /** Turns everything down but some of the tracks. `on` tells how much each of them is lit, from 0 to 1. */

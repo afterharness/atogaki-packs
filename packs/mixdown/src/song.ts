@@ -352,6 +352,10 @@ export class Song implements Course {
     let sum = 0;
     for (const path of this.byPath.keys()) sum += this.level(path, t) ** 2;
     let most = Math.min(0.74, 0.72 * Math.sqrt(sum));
+    // While a command runs, the needles keep time.
+    for (const { step, start, end } of this.plan.steps) {
+      if (step.action === "run" && t > start && t < start + (end - start) * VERDICT) most = Math.max(most, 0.5 * Math.exp(-((t - start) % 0.25) / 0.2));
+    }
     for (const { kind, at } of this.marks) {
       if (t < at) continue;
       if (kind === "fail") most = Math.max(most, 1.12 * easeOut((t - at) / 0.1) * Math.exp(-Math.max(0, t - at - 0.35) / 0.3));
@@ -496,13 +500,15 @@ export class Song implements Course {
 
   /** Works out the height of every handle ahead of time: a spring that follows its agent from track to track. */
   private moveHandles(): void {
-    const helpers = this.plan.steps.flatMap(({ step }) => (step.action === "spawn" ? step.data.agents.map(({ id }) => id) : []));
-    for (const id of ["main", ...helpers]) {
+    // Those who start together wait side by side.
+    const teams = this.plan.steps.flatMap(({ step }) => (step.action === "spawn" ? [step.data.agents.map(({ id }) => id)] : []));
+    for (const id of ["main", ...teams.flat()]) {
       const calls = this.callsOf(id);
-      const own = helpers.indexOf(id);
+      const team = teams.find((ids) => ids.includes(id)) ?? [];
+      const own = team.indexOf(id);
       const goal = (t: number): number => {
         const { top, bottom } = this.area(t);
-        const rest = top + (bottom - top) * (own < 0 ? 0.5 : (own + 0.5) / helpers.length);
+        const rest = top + (bottom - top) * (own < 0 ? 0.5 : (own + 0.5) / team.length);
         if (t > this.ending) {
           const clip = this.clips.findLast((item) => item.agent === "main" && item.from <= this.head(t));
           return clip ? this.middle(clip.path, t) : rest;
@@ -510,7 +516,7 @@ export class Song implements Course {
         const call = calls.findLast(({ from }) => from <= t);
         if (!call || (own >= 0 && call === calls.at(-1) && t > call.to + 0.3)) return rest;
         if (call.goal === "sweep") return top + (bottom - top) * part(t, call.from + (call.to - call.from) * 0.15, call.to - (call.to - call.from) * 0.15);
-        if (call.goal === "deck") return bottom - 4;
+        if (call.goal === "deck") return bottom - 24;
         if (call.goal === "ruler") return top + 4;
         return this.middle(call.goal.path, t);
       };

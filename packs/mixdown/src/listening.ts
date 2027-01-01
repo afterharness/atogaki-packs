@@ -1,6 +1,6 @@
 import { clamp, defineAnimation, easeInOut, easeOut, fade, mix, part, pulse, rounded, shortName, type Box, type Brush, type FileState, type Point, type Scene, type Shot } from "@atogaki/stage";
 import { disc, line, paint, plate, reel } from "./hardware.js";
-import { ahead, headOf, label, ownColor, pop, readout, sideOf, solos, songOf, tapeOf, trackOf } from "./kit.js";
+import { ahead, headOf, label, ownColor, pop, readout, shared, sideOf, solos, songOf, tapeOf, trackOf } from "./kit.js";
 import { hash, loudness, motifOf, noise, traceWave } from "./wave.js";
 
 /** Reads and searches: an agent listens to a track, or to all of them for one sound. */
@@ -12,18 +12,22 @@ const lasting = (lines: number): number => 0.9 + 0.9 * Math.log10(1 + lines);
 export const solo = defineAnimation<"read">({
   id: "mixdown/solo",
   handles: "read",
-  draw(g, { visits, agent, scene, theme, p, out }) {
+  draw(g, shot) {
+    const { visits, agent, scene, theme, p, out } = shot;
     const { colors } = theme;
     const alpha = easeOut(p / 0.12) * (1 - out);
     const states = visits.map(({ file, p: own }) => ({ file, own, on: easeOut(own / 0.3) * (1 - 0.75 * easeInOut(part(own, 1.05, 1.5))) }));
-    solos(g, scene, states, alpha);
+    // Others who are at work at the same time stay in sight.
+    const among = shared(shot);
+    if (!among) solos(g, scene, states, alpha);
     const head = headOf(scene, agent);
     const { width } = scene.frame;
     for (const { file, own, on } of states) {
       if (own <= 0) continue;
       const track = trackOf(scene, file);
-      const from = head.x + 34;
-      const room = width - 36 - from;
+      const space = ahead(shot);
+      const from = among && space.x < head.x ? space.x : head.x + 34;
+      const room = among && space.x < head.x ? head.x - 50 - from : width - 36 - from;
       const long = Math.min(room, lasting(file.lines) * 250);
       const h = Math.min(track.h * 0.9, 84);
       const box = { x: from, y: track.y + track.h / 2 - h / 2, w: long * easeOut(own / 0.35), h };
@@ -61,7 +65,8 @@ export const solo = defineAnimation<"read">({
 export const scope = defineAnimation<"read">({
   id: "mixdown/scope",
   handles: "read",
-  draw(g, { visits, agent, scene, theme, p, out, age, seconds }) {
+  draw(g, shot) {
+    const { visits, agent, scene, theme, p, out, seconds } = shot;
     const { colors } = theme;
     const { dark, metal } = paint(scene);
     const at = Math.max(0, visits.findLastIndex((visit) => visit.p > 0));
@@ -70,14 +75,14 @@ export const scope = defineAnimation<"read">({
     const alpha = easeOut(p / 0.1) * (1 - out);
     const head = headOf(scene, agent);
     const tape = tapeOf(scene);
-    const space = ahead(scene);
+    const space = ahead(shot);
     const wide = scene.frame.width > scene.frame.height;
     const r = Math.min(wide ? 190 : 165, tape.h * 0.3);
-    const side = sideOf(scene, head, age);
+    const side = sideOf(shot, head);
     // The screen glides after the handle instead of jumping from track to track.
     const song = songOf(scene);
     const follow = song ? Array.from({ length: 10 }, (_, back) => song.agent(agent.id, scene.t - back * 0.035).y).reduce((sum, y) => sum + y / 10, 0) : head.y;
-    const center = { x: wide && song ? space.x + r + 60 : clamp(head.x + side * (r + 90), tape.x + r + 24, tape.x + tape.w - r - 24), y: clamp(follow, tape.y + r + 20, tape.y + tape.h - r - 60) };
+    const center = { x: wide && song && side > 0 ? space.x + r + 60 : clamp(head.x + side * (r + 90), tape.x + r + 24, tape.x + tape.w - r - 24), y: clamp(follow, tape.y + r + 20, tape.y + tape.h - r - 60) };
     line(g, [{ x: head.x + 24 * side, y: head.y }, { x: center.x - (r + 34) * side, y: head.y }, { x: center.x - (r + 34) * side, y: center.y }, { x: center.x - r * side, y: center.y }], 2.5, fade(colors.look, 0.6 * alpha));
     g.save();
     g.globalAlpha *= alpha;
@@ -125,14 +130,15 @@ export const scope = defineAnimation<"read">({
 export const reels = defineAnimation<"read">({
   id: "mixdown/reels",
   handles: "read",
-  draw(g, { visits, agent, scene, theme, out, age, p }) {
+  draw(g, shot) {
+    const { visits, agent, scene, theme, out, p } = shot;
     const { colors } = theme;
     const head = headOf(scene, agent);
     const tape = tapeOf(scene);
     const wide = scene.frame.width > scene.frame.height;
     const count = visits.length;
-    const space = ahead(scene);
-    const side = sideOf(scene, head, age);
+    const space = ahead(shot);
+    const side = sideOf(shot, head);
     for (const [index, { file, p: own }] of visits.entries()) {
       const come = pop(own / 0.35);
       const gone = index < count - 1 ? easeInOut(part(own, 1, 1.35)) : out;
@@ -140,7 +146,7 @@ export const reels = defineAnimation<"read">({
       if (alpha <= 0) continue;
       const r = 46 + 58 * clamp(Math.log10(1 + file.lines) / 3);
       const track = trackOf(scene, file);
-      const x = wide && songOf(scene) ? space.x + 190 + (index % 2) * 120 : clamp(head.x + side * (r + 130), tape.x + r + 16, tape.x + tape.w - r - 16);
+      const x = wide && side > 0 && songOf(scene) ? space.x + 190 + (index % 2) * 120 : clamp(head.x + side * (r + 130), tape.x + r + 16, tape.x + tape.w - r - 16);
       const center = { x, y: clamp(track.y + track.h / 2 - 20, tape.y + r + 12, tape.y + tape.h - r - 60) };
       const color = ownColor(scene, file.group);
       g.save();
@@ -248,7 +254,7 @@ export const spectrum = defineAnimation<"search">({
     const { data, p, out, scene, theme, visits } = shot;
     const { colors } = theme;
     const tape = tapeOf(scene);
-    const space = ahead(scene);
+    const space = ahead(shot);
     const alpha = easeOut(p / 0.1) * (1 - out);
     const wide = scene.frame.width > scene.frame.height;
     const box: Box = { x: space.x, y: tape.y + tape.h * (wide ? 0.24 : 0.3), w: space.w, h: Math.min(wide ? 380 : 320, tape.h * 0.5) };

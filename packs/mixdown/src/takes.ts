@@ -374,7 +374,7 @@ export const cleanTake = defineAnimation<"edit">({
     };
     const top = picture.y + pad;
     const low = top + each + pad;
-    clip(top - (each + pad * 2) * swapped, each, 1, mix(colors.bad, colors.panel, 0.35 * part(p, 0.2, 0.7)), 3.4, 1 - 0.5 * swapped);
+    clip(top - (each + pad * 2) * swapped, each, 1, mix(colors.bad, colors.panel, 0.35 * part(p, 0.2, 0.7)), 2.1, 1 - 0.5 * swapped);
     // The new take grows into the whole slot when it has won.
     clip(low + (top - low) * swapped, each + (each + pad) * swapped, Math.max(0.01, clamp(typed)), mix(own, colors.good, 0.75 * easeOut(part(p, 0.8, 0.95))), 0.95 * force(data), 1);
     if (clamp(typed) < 1) {
