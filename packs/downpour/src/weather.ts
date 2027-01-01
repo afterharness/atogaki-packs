@@ -361,11 +361,15 @@ export class Weather implements Course {
       const center = files.reduce((sum, file) => sum + this.foot(file.path).x, 0) / Math.max(1, files.length);
       return this.aimed({ x: left, y: foot }, zoom, width * (isWide ? (left > center ? 0.68 : 0.32) : 0.5), line);
     }
-    const near = only && active.length === 1 ? 1.35 : 1.18;
-    const zoom = Math.max(all.zoom, Math.min(all.zoom * near, 1.75, (width * 0.7) / (right - left + 80), ((height - LOW - inset) * 0.72) / (foot - top)));
+    // Without code, what happens is in the sky above the column, which needs room for it.
+    if (only && active.length === 1) {
+      const zoom = Math.min(all.zoom * 1.06, 1.75);
+      return { ...this.aimed({ x: left, y: foot }, zoom, 0, height * 0.75), x: all.x + (left - all.x) * 0.5 };
+    }
+    const zoom = Math.max(all.zoom, Math.min(all.zoom * 1.18, 1.75, (width * 0.7) / (right - left + 80), ((height - LOW - inset) * 0.72) / (foot - top)));
     // It leans towards what is read, and not all the way.
     const middle = { x: (left + right) / 2, y: (top + foot) / 2 };
-    return { x: all.x + (middle.x - all.x) * (only ? 0.6 : 0.35), y: all.y + (middle.y - all.y) * 0.3 * (zoom / all.zoom - 1) * 2, zoom };
+    return { x: all.x + (middle.x - all.x) * 0.35, y: all.y + (middle.y - all.y) * 0.3 * (zoom / all.zoom - 1) * 2, zoom };
   }
 
   /** Works out the camera's path: a slow spring that follows what is going on, and looks a little ahead. */

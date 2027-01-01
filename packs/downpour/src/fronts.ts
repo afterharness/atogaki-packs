@@ -1,5 +1,5 @@
 import { arc, clamp, defineAnimation, easeInOut, easeOut, fade, mix, part, pulse, rounded, tag, terminal, type Brush, type FileState, type Point, type Scene } from "@atogaki/stage";
-import { bead, changed, command, crestOf, footOf, isCheck, lit, signOf, splash, streak, totals } from "./kit.js";
+import { bead, changed, command, crestOf, footOf, isCheck, lit, signOf, someoneWrites, splash, streak, totals } from "./kit.js";
 import { gleam, horizonOf, ripple } from "./rain.js";
 import { COLUMN, ink, scatter, standing, type Sign } from "./signs.js";
 
@@ -40,8 +40,8 @@ export const wideRing = defineAnimation<"run">({
     const shine = gleam(scene);
     const alpha = 1 - out;
     const from = below(scene, agent);
-    // A command that checks nothing only stirs the water around the agent.
-    const reach = check ? Math.max(from.x, frame.width - from.x) * 1.12 : 300;
+    // A command that checks nothing only stirs the water around the agent. So does any, next to code that is being read.
+    const reach = check && !someoneWrites(scene) ? Math.max(from.x, frame.width - from.x) * 1.12 : 300;
     const k = easeOut(part(p, 0.34, 0.92));
     const radius = reach * k;
     splash(g, from, part(p, 0.32, 0.7), 110, mix(color, shine, 0.4), alpha, 5);
@@ -90,7 +90,9 @@ export const clearing = defineAnimation<"run">({
     const alpha = 1 - out;
     const own = changed(scene).filter((file) => file.seen > 0.5 || file.created);
     const near = [...own].sort((a, b) => Math.abs(footOf(a).x - agent.x) - Math.abs(footOf(b).x - agent.x));
-    const files = near.slice(0, check ? 7 : 1);
+    // A few shafts with some air between them are light; one for every file would be a fence.
+    const files: FileState[] = [];
+    for (const file of near) if (files.length < (check ? 5 : 1) && files.every((other) => Math.abs(footOf(other).x - footOf(file).x) > 150 || Math.abs(footOf(other).y - footOf(file).y) > 90)) files.push(file);
     const spots = files.length > 0 ? files.map((file) => ({ foot: footOf(file), wide: clamp(file.view.w * 1.7, 34, 84), file })) : [{ foot: below(scene, agent), wide: 70, file: undefined }];
     const top = scene.inset - 30;
     const lean = 0.2;
@@ -101,8 +103,8 @@ export const clearing = defineAnimation<"run">({
       const gap = { x: foot.x + high * lean, y: top };
       const beam = g.createLinearGradient(gap.x, gap.y, foot.x, foot.y);
       beam.addColorStop(0, fade(mix(color, shine, 0.6), 0.02 * on));
-      beam.addColorStop(0.25, fade(mix(color, shine, 0.6), 0.22 * on));
-      beam.addColorStop(1, fade(mix(color, shine, 0.35), 0.26 * on));
+      beam.addColorStop(0.25, fade(mix(color, shine, 0.6), 0.16 * on));
+      beam.addColorStop(1, fade(mix(color, shine, 0.35), 0.22 * on));
       g.beginPath();
       g.moveTo(gap.x - wide * 0.5, gap.y);
       g.lineTo(gap.x + wide * 0.5, gap.y);
@@ -197,7 +199,7 @@ export const roughWater = defineAnimation<"run">({
     const room = frame.height - first;
     // Crests all over the water, the highest in front of the files that are broken. Each comes up and goes down in its own time.
     const shelves: { x: number; y: number; wide: number; high: number; deep: number }[][] = [[], [], [], []];
-    for (let nth = 0; nth < 120; nth++) {
+    for (let nth = 0; nth < 170; nth++) {
       const deep = scatter(nth, 1, 171) ** 1.5;
       const x = scatter(nth, 2, 171) * (frame.width + 80) - 40;
       const y = first + 12 + deep * (room - 30);
@@ -207,7 +209,7 @@ export const roughWater = defineAnimation<"run">({
       const beat = 0.5 + 0.5 * Math.sin(scene.t * (5 + 2 * scatter(nth, 3)) + nth * 2.3);
       const light = near * late * hit * (0.45 + 0.55 * beat);
       if (light < 0.06) continue;
-      const wide = (16 + 74 * deep) * (0.7 + 0.5 * scatter(nth, 4));
+      const wide = (12 + 50 * deep) * (0.7 + 0.5 * scatter(nth, 4));
       shelves[Math.min(3, Math.floor(light * 4))]?.push({ x: x + Math.sin(scene.t * 2 + nth) * 8, y, wide, high: wide * 0.42 * (0.25 + 0.75 * beat) * (0.4 + 0.6 * near), deep });
     }
     for (const [step, crests] of shelves.entries()) {
@@ -217,19 +219,19 @@ export const roughWater = defineAnimation<"run">({
         g.quadraticCurveTo(x - wide * 0.3, y - high * 0.15, x, y - high);
         g.quadraticCurveTo(x + wide * 0.1, y - high * 0.2, x + wide * 0.8, y + high * 0.06);
       }
-      g.lineWidth = 2;
+      g.lineWidth = 1.7;
       g.lineCap = "round";
       g.lineJoin = "round";
       g.strokeStyle = fade(mix(scene.scenery.line, bad, 0.5 + 0.17 * step), ((step + 1) / 4) * alpha);
       g.stroke();
     }
     for (const [nth, file] of sources.entries()) {
-      // Pieces of its mirror image, each thrown to another side.
+      // Pieces of its mirror image, thrown to both sides of its name.
       const foot = footOf(file);
       const size = signOf(file);
       const signs: Sign[] = [];
       for (let row = 0; row < 11; row++) {
-        const away = Math.sin(row * 2.4 + nth) * (16 + 58 * (row / 11)) * hit * (1 + 0.25 * Math.sin(scene.t * 9 + row));
+        const away = (row % 2 ? 1 : -1) * (file.view.w * 0.9 + (14 + 60 * (row / 11)) * hit * (1 + 0.25 * Math.sin(scene.t * 9 + row)));
         for (const side of [-1, 1]) signs.push({ x: foot.x + away + side * size * 0.34, y: foot.y + 20 + row * size * 0.8, key: nth * 23 + row * 2 + (side > 0 ? 1 : 0), light: part(p, 0.4, 0.46) * (1 - row / 12) * alpha * (1 - part(p, 0.86, 1)) });
       }
       ink(g, signs, size, (light) => fade(bad, light));
@@ -302,8 +304,8 @@ export const farLightning = defineAnimation<"web">({
     // The answer.
     const drop = easeInOut(part(p, 0.46, 0.74));
     if (drop > 0) {
-      const size = 24;
-      const top = scene.inset - 10;
+      const size = 27;
+      const top = scene.inset > 0 ? scene.inset + 10 : -10;
       const goal = agent.y - 22;
       const head = top + (goal - top) * drop;
       // In the end it runs into the agent, from the top down.
@@ -322,7 +324,7 @@ export const farLightning = defineAnimation<"web">({
 });
 
 /** Circles that make up the shape of a cloud, in shares of its width. */
-const PUFFS = [[-0.34, 0.06, 0.2], [-0.12, -0.06, 0.27], [0.16, -0.02, 0.24], [0.37, 0.08, 0.17]] as const;
+const PUFFS = [[-0.36, 0.05, 0.15], [-0.14, -0.1, 0.22], [0.13, -0.02, 0.19], [0.35, 0.06, 0.15]] as const;
 
 /** A cloud made of signs drifts in from somewhere else, is asked, and rains its answer on the agent. */
 export const cloud = defineAnimation<"web">({
@@ -343,7 +345,7 @@ export const cloud = defineAnimation<"web">({
     const size = 21;
     const signs: Sign[] = [];
     const charged = part(p, 0.3, 0.42);
-    for (let row = -6; row <= 6; row++) {
+    for (let row = -9; row <= 3; row++) {
       for (let column = -14; column <= 14; column++) {
         const spot = { x: column * size * 0.72 + (row % 2) * size * 0.36, y: row * size * 0.84 };
         const deep = Math.max(...PUFFS.map(([x, y, r]) => 1 - Math.hypot(spot.x / wide - x, spot.y / wide - y) / r));

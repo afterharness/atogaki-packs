@@ -91,16 +91,21 @@ export function shade(g: Brush, scene: Scene, { x, y, w, h }: Box, strength: num
   g.restore();
 }
 
-/** Lights up a file's column between two heights, given as shares from its foot, by drawing its signs again. */
+/**
+ * Lights up a file's column between two heights, given as shares from its
+ * foot, by drawing its signs again. Those of a broken file are on the move,
+ * so they stay as they are.
+ */
 export function lit(g: Brush, scene: Scene, file: FileState, from: number, to: number, color: string, alpha: number): void {
   const { x, y, w, h } = file.view;
   const row = w * COLUMN.row;
   const signs: Sign[] = [];
+  const strength = alpha * (1 - file.bad);
   for (const side of [-1, 1]) {
     for (let nth = 0; (nth + 0.5) * row < h; nth++) {
       const share = ((nth + 0.5) * row) / h;
       const near = part(share, from, from + 0.12) * (1 - part(share, to - 0.02, to + 0.02));
-      if (near > 0) signs.push({ x: x + w / 2 + side * w * COLUMN.apart, y: y + h - (nth + 0.5) * row, key: standing(file.index, side, nth, scene.t).key, light: near * alpha });
+      if (near > 0) signs.push({ x: x + w / 2 + side * w * COLUMN.apart, y: y + h - (nth + 0.5) * row, key: standing(file.index, side, nth, scene.t).key, light: near * strength });
     }
   }
   ink(g, signs, w * COLUMN.sign, (light) => fade(color, light));
@@ -197,5 +202,9 @@ export function changed(scene: Scene): FileState[] {
   const own = files.filter((file) => paths.has(file.path));
   return own.length > 0 ? own : files;
 }
+
+/** Whether somebody else's code is being written at the moment, which nothing may run across. */
+export const someoneWrites = ({ steps, t, abstract }: Scene): boolean =>
+  !abstract && steps.some(({ step, start, end }) => step.action === "edit" && step.data.lines.length > 0 && start <= t && t < end + 0.3);
 
 export const isCheck = (kind: string): boolean => ["test", "build", "lint"].includes(kind);

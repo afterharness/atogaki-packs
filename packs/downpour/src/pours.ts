@@ -97,13 +97,14 @@ export const shelter = defineAnimation<"edit">({
     g.fillStyle = fade(mix(rain, shine, 0.5), 0.9 * alpha);
     g.fillRect(box.x - 6, box.y - 3, box.w + 12, 2.5);
     const t = scene.t;
-    for (let nth = 0; nth < 15; nth++) {
+    // Right below the overview of a team there is no room for rain.
+    const high = Math.min(300, box.y - scene.inset - (scene.inset > 0 ? 20 : -30));
+    for (let nth = 0; nth < (high > 70 ? 15 : 0); nth++) {
       const own = (key: number) => scatter(nth, key, 77);
       const lap = 0.85 + 0.5 * own(1);
       const k = (t / lap + own(2)) % 1;
       const x = box.x + box.w * ((nth + 0.15 + 0.7 * scatter(nth, Math.floor(t / lap + own(2)))) / 15);
       const fall = Math.min(1, k / 0.55);
-      const high = Math.min(300, box.y - scene.inset + 30);
       if (fall < 1) streak(g, { x, y: box.y - 12 - high * (1 - fall ** 1.3) }, { long: 8, size: 19, key: nth + 31, color: rain, head: shine, alpha: alpha * Math.min(1, fall * 4) });
       const burst = part(k, 0.55, 0.8);
       if (burst > 0 && burst < 1) for (const way of [-1, -0.35, 0.4, 1]) bead(g, { x: x + way * 24 * burst, y: box.y - 4 - 52 * burst * (1 - burst) * (1.4 - Math.abs(way) * 0.5) }, 2.6 * (1 - burst * 0.5), fade(mix(rain, shine, 0.5), alpha));

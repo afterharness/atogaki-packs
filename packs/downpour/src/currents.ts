@@ -1,9 +1,12 @@
-import { clamp, defineAnimation, easeInOut, easeOut, fade, mix, part, pulse, shortName, type Brush, type FileState, type Point, type Scene } from "@atogaki/stage";
+import { clamp, defineAnimation, easeInOut, easeOut, fade, mix, part, pulse, shortName, type Brush, type FileState, type Point, type Scene, type Shot } from "@atogaki/stage";
 import { asked, bead, crestOf, footOf, label, lit, signOf, splash, streak } from "./kit.js";
 import { gleam, ripple } from "./rain.js";
 import { COLUMN, ink, scatter, standing, type Sign } from "./signs.js";
 
 /** Reads and searches: water that runs through files, along them, and over the shore. */
+
+/** The visits to files that are there. One may be looked for before it is made. */
+const there = (visits: Shot<"read">["visits"]) => visits.filter(({ file }) => file.born > 0.5);
 
 /** How present a visit is: there at once, and gone soon after its file's turn. `p` is that of the visit, which goes on beyond 1. */
 const staying = (p: number): number => part(p, 0, 0.12) * (1 - part(p, 1.25, 1.9));
@@ -15,7 +18,7 @@ export const trickle = defineAnimation<"read">({
   draw(g, { visits, out, scene, theme }) {
     const { look } = theme.colors;
     const shine = gleam(scene);
-    for (const { file, p } of visits) {
+    for (const { file, p } of there(visits)) {
       const alpha = staying(p) * (1 - out);
       if (p <= 0 || alpha <= 0) continue;
       const { x, y, w, h } = file.view;
@@ -47,7 +50,7 @@ export const mirror = defineAnimation<"read">({
     const { look, panel } = theme.colors;
     const shine = gleam(scene);
     const water = mix(scene.scenery.ground, panel, 0.6);
-    for (const { file, p } of visits) {
+    for (const { file, p } of there(visits)) {
       const alpha = staying(p) * (1 - out);
       if (p <= 0 || alpha <= 0) continue;
       const { view } = file;
@@ -98,9 +101,9 @@ export const garland = defineAnimation<"read">({
     const step = 19;
     const signs: Sign[] = [];
     let before: Point | undefined;
-    for (const [nth, { file, p: own }] of visits.entries()) {
+    for (const [nth, { file, p: own }] of there(visits).entries()) {
       const to = { x: crestOf(file).x, y: crestOf(file).y - 12 };
-      const from = before ?? { x: to.x + (to.x > frame.width / 2 ? -1 : 1) * 130, y: scene.inset - 30 };
+      const from = before ?? { x: to.x + (to.x > frame.width / 2 ? -1 : 1) * 130, y: scene.inset > 0 ? scene.inset + 6 : -30 };
       const k = easeInOut(part(own, 0, 0.7));
       const long = Math.hypot(to.x - from.x, to.y - from.y);
       const sag = before ? Math.min(120, 24 + long * 0.2) : 24;
