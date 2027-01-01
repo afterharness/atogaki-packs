@@ -1,4 +1,4 @@
-import { clamp, easeOut, fade, measure, mix, part, shortName, tag, terminal, typeOnly, write, type Box, type Brush, type FileState, type Point, type Scene, type Shot } from "@atogaki/stage";
+import { clamp, contrast, easeOut, fade, measure, mix, part, shortName, tag, terminal, typeOnly, write, type Box, type Brush, type FileState, type Point, type Scene, type Shot } from "@atogaki/stage";
 import { ripple } from "./rain.js";
 import { COLUMN, ink, scatter, standing, type Sign } from "./signs.js";
 
@@ -78,14 +78,17 @@ export function splash(g: Brush, at: Point, k: number, size: number, color: stri
  */
 export function shade(g: Brush, scene: Scene, { x, y, w, h }: Box, strength: number): void {
   if (strength <= 0) return;
-  const { panel } = scene.theme.colors;
+  const { panel, onPanel } = scene.theme.colors;
+  const { sky } = scene.scenery;
+  // The closer it is to the sky, the less it looks like a hole in it. Only a sky that is too bright for the text rules that out.
+  const back = mix(panel, sky, 0.6 * clamp((contrast(onPanel, sky) - 6) / 4));
   g.save();
   g.translate(x + w / 2, y + h / 2);
   g.scale(w * 0.72, h * 0.95);
   const dark = g.createRadialGradient(0, 0, 0, 0, 0, 1);
-  dark.addColorStop(0, fade(panel, 0.9 * strength));
-  dark.addColorStop(0.55, fade(panel, 0.72 * strength));
-  dark.addColorStop(1, fade(panel, 0));
+  dark.addColorStop(0, fade(back, 0.92 * strength));
+  dark.addColorStop(0.55, fade(back, 0.74 * strength));
+  dark.addColorStop(1, fade(back, 0));
   g.fillStyle = dark;
   g.fillRect(-1, -1, 2, 2);
   g.restore();

@@ -147,23 +147,24 @@ export const lamplight = defineAnimation<"edit">({
     const { visits, data, p, out, scene, theme, agent } = shot;
     const file = visits[0]?.file;
     if (!file) return;
-    const { good } = theme.colors;
+    const { good, agent: lamp } = theme.colors;
     const shine = gleam(scene);
     const foot = footOf(file);
     const size = signOf(file);
     const on = easeOut(part(p, 0.08, 0.24)) * (1 - part(p, 0.9, 1) * 0.5) * (1 - out);
-    const lamp: Point = { x: foot.x, y: Math.min(agent.y, crestOf(file).y - 20) };
-    const half = clamp(file.view.w * 3.1, 90, 190);
-    const wide = (y: number) => 10 + (half - 10) * clamp((y - lamp.y) / (foot.y - lamp.y));
+    const from: Point = { x: foot.x, y: Math.min(agent.y, crestOf(file).y - 20) };
+    // It stays clear of the code, which is less than a hundred pixels away.
+    const half = clamp(file.view.w * 2.5, 70, 108);
+    const wide = (y: number) => 10 + (half - 10) * clamp((y - from.y) / (foot.y - from.y));
     const cone = new Path2D();
-    cone.moveTo(lamp.x - 10, lamp.y);
-    cone.lineTo(lamp.x + 10, lamp.y);
+    cone.moveTo(from.x - 10, from.y);
+    cone.lineTo(from.x + 10, from.y);
     cone.lineTo(foot.x + half, foot.y);
     cone.ellipse(foot.x, foot.y, half, half * 0.24, 0, 0, Math.PI);
     cone.closePath();
-    const light = g.createLinearGradient(0, lamp.y, 0, foot.y + half * 0.24);
-    light.addColorStop(0, fade(shine, 0.34 * on));
-    light.addColorStop(0.5, fade(mix(good, shine, 0.5), 0.13 * on));
+    const light = g.createLinearGradient(0, from.y, 0, foot.y + half * 0.24);
+    light.addColorStop(0, fade(lamp, 0.34 * on));
+    light.addColorStop(0.5, fade(mix(good, lamp, 0.5), 0.13 * on));
     light.addColorStop(1, fade(good, 0.1 * on));
     g.fillStyle = light;
     g.fill(cone);
@@ -176,10 +177,10 @@ export const lamplight = defineAnimation<"edit">({
       const x = foot.x + side * half;
       const rush = 0.5 + 0.25 * scatter(nth, 4);
       const k = (scene.t * rush + scatter(nth, 5)) % 1;
-      const head = lamp.y + (foot.y - lamp.y) * k * 1.15;
+      const head = from.y + (foot.y - from.y) * k * 1.15;
       for (let at = 0; at < 12; at++) {
         const y = head - at * size * 0.84;
-        if (y < lamp.y + 8 || y > foot.y + 4 || Math.abs(x - foot.x) > wide(y)) continue;
+        if (y < from.y + 8 || y > foot.y + 4 || Math.abs(x - foot.x) > wide(y)) continue;
         if (Math.abs(x - foot.x) < file.view.w * 0.55 && y > file.view.y) continue;
         signs.push({ x, y, key: nth * 23 + at, light: (1 - at / 12) * (1 - 0.45 * Math.abs(side)) * on });
       }
@@ -386,7 +387,7 @@ export const swell = defineAnimation<"edit">({
     splash(g, crest, hit, 130, mix(good, shine, 0.4), alpha, file.index);
     // What was hit shines from the top down.
     const run = easeOut(part(hit, 0.1, 0.9));
-    lit(g, scene, file, 1 - run, 1.02, mix(good, shine, 0.6), (1 - part(hit, 0.6, 1)) * alpha * (hit > 0 ? 1 : 0));
+    lit(g, scene, file, 1 - run, 1.02, mix(good, theme.colors.onPanel, 0.6), (1 - part(hit, 0.6, 1)) * alpha * (hit > 0 ? 1 : 0));
     runoff(g, shot, file);
     aside(g, scene, summary(file.path, data), file, part(p, 0.04, 0.16) * alpha);
   },

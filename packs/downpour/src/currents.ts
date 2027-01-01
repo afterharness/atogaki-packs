@@ -24,7 +24,7 @@ export const trickle = defineAnimation<"read">({
       const { x, y, w, h } = file.view;
       const run = easeInOut(part(p, 0.3, 0.95));
       const head = y + h * run;
-      lit(g, scene, file, 1 - run, 1 - run + 0.45, mix(look, shine, 0.5), alpha * (1 - part(p, 1, 1.4)));
+      lit(g, scene, file, 1 - run, 1 - run + 0.45, mix(look, theme.colors.onPanel, 0.5), alpha * (1 - part(p, 1, 1.4)));
       // What does not fit through runs down the outside, a little behind.
       for (const side of [-1, 1]) {
         for (let nth = 0; nth < 3; nth++) {
@@ -125,7 +125,7 @@ export const garland = defineAnimation<"read">({
       const arrived = part(own, 0.62, 0.8);
       if (arrived > 0) {
         bead(g, { x: to.x, y: to.y + 4 }, 6 * arrived, fade(mix(look, agent, 0.5), alpha));
-        lit(g, scene, file, 1 - easeOut(part(own, 0.66, 1.1)), 1, mix(look, shine, 0.35), 0.8 * alpha * (1 - part(p, 0.86, 1)));
+        lit(g, scene, file, 1 - easeOut(part(own, 0.66, 1.1)), 1, mix(look, theme.colors.onPanel, 0.35), 0.8 * alpha * (1 - part(p, 0.86, 1)));
       }
       label(g, scene, shortName(file.path), file, staying(own) * alpha);
       before = to;
@@ -139,7 +139,7 @@ function found(g: Brush, scene: Scene, file: FileState, p: number, alpha: number
   const { look } = scene.theme.colors;
   const show = part(p, 0, 0.3) * alpha;
   if (p <= 0 || show <= 0) return;
-  lit(g, scene, file, 0, 1, mix(look, gleam(scene), 0.3), show);
+  lit(g, scene, file, 0, 1, mix(look, scene.theme.colors.onPanel, 0.3), show);
   for (const late of [0, 0.35]) {
     const k = part(p, late, late + 0.9);
     ripple(g, footOf(file), (file.view.w * 1.4 + 26) * easeOut(k), 2.6 * (1 - k) * (k > 0 ? 1 : 0), fade(look, alpha));

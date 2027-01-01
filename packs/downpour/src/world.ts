@@ -1,5 +1,5 @@
 import { clamp, crewStrip, easeInOut, easeOut, fade, mix, part, rounded, shortName, stripRoom, tail as shorten, typeOnly, write, type AgentState, type Box, type Brush, type Crew, type FileState, type Scene, type World } from "@atogaki/stage";
-import { gleam, horizonOf, rain, ripple } from "./rain.js";
+import { gleam, horizonOf, lettering, rain, ripple } from "./rain.js";
 import { folderName, settle, stacked, type Bank } from "./shore.js";
 import { COLUMN, ink, scatter, standing, type Sign } from "./signs.js";
 import { Weather } from "./weather.js";
@@ -79,7 +79,6 @@ function column(g: Brush, scene: Scene, weather: Weather, file: FileState): void
   const row = w * COLUMN.row;
   const known = Math.max(file.seen, file.created ? file.born : 0);
   const color = mix(paint(scene, file), file.touch === "edit" ? colors.good : colors.look, 0.4 * file.heat);
-  const shine = gleam(scene);
   // Something dark behind the signs keeps the rain out, and them readable in a bright theme.
   const back = mix(colors.panel, color, 0.1 * light);
   const shade = g.createLinearGradient(0, y - row * 1.5, 0, foot);
@@ -122,8 +121,8 @@ function column(g: Brush, scene: Scene, weather: Weather, file: FileState): void
     }
   }
   const plain = mix(mix(scenery.line, scenery.sky, 0.2), color, known);
-  ink(g, old, size, (light) => fade(mix(plain, shine, light > 0.9 ? 0.3 * known + 0.3 * file.heat : 0.12 * file.heat), light));
-  ink(g, young, size, (light) => fade(mix(colors.good, shine, 0.45), light));
+  ink(g, old, size, (light) => fade(mix(plain, colors.onPanel, light > 0.9 ? 0.3 * known + 0.3 * file.heat : 0.12 * file.heat), light));
+  ink(g, young, size, (light) => fade(mix(colors.good, colors.onPanel, 0.45), light));
   ink(g, upset, size, (light) => fade(mix(colors.bad, "#ffffff", light > 0.8 ? 0.25 : 0), light));
 }
 
@@ -149,7 +148,7 @@ function reflection(g: Brush, scene: Scene, file: FileState, scale: number): voi
   g.save();
   g.translate(x + w / 2, foot + 25 * scale);
   g.rotate(Math.PI / 2);
-  write(g, scene, shorten(typeOnly(shortName(file.path)), 14), 0, 0, { size: PRINT * scale, weight: 800, color: mix(mix(color, colors.onPanel, 0.72), colors.bad, file.bad * 0.6), alpha: known * 0.95 * here, scenery: true });
+  write(g, scene, shorten(typeOnly(shortName(file.path)), 14), 0, 0, { size: PRINT * scale, weight: 800, color: mix(mix(color, lettering(scene), 0.72), colors.bad, file.bad * 0.6), alpha: known * 0.95 * here, scenery: true });
   g.restore();
 }
 
@@ -163,7 +162,7 @@ function shoreline(g: Brush, scene: Scene, { dir, x, y, w, scale, files, group }
   g.fillStyle = fade(color, (0.24 + 0.3 * known) * here);
   g.fillRect(x, y + 6 * scale, w, 1 * scale);
   const name = folderName(dir);
-  if (name) write(g, scene, name, x + 1, y + 15 * scale, { size: 11.5 * scale, color: mix(color, gleam(scene), 0.25), alpha: (0.55 + 0.35 * known) * here, scenery: true });
+  if (name) write(g, scene, name, x + 1, y + 15 * scale, { size: 11.5 * scale, color: mix(color, lettering(scene), 0.3), alpha: (0.55 + 0.35 * known) * here, scenery: true });
 }
 
 function files(g: Brush, scene: Scene): void {

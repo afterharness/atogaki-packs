@@ -31,14 +31,24 @@ export function horizonOf(scene: Scene): number {
   return course instanceof Weather ? (course.shore.horizon - camera.y) * camera.zoom + frame.height / 2 : frame.height * 0.72;
 }
 
-/** The color of the brightest part of a streak: nearly white by night, and dark in a theme whose days are bright. */
-export function gleam({ scenery, theme }: Scene): string {
-  const { agent, panel } = theme.colors;
-  return contrast(scenery.horizon, agent) > contrast(scenery.horizon, panel) ? agent : panel;
-}
+/**
+ * Of a light and a dark color, the one that can be seen on a third, with a
+ * smooth change in between. In a theme whose days are bright, what shines by
+ * night has to be dark by the end of the film.
+ */
+const seenOn = (back: string, light: string, dark: string): string => mix(dark, light, 0.5 + (contrast(back, light) - contrast(back, dark)) / 2);
+
+/** The color of whatever is the brightest in the air and on the water, such as the head of a streak. */
+export const gleam = ({ scenery, theme: { colors } }: Scene): string => seenOn(scenery.horizon, colors.agent, colors.panel);
+
+/** The color of names on the water. */
+export const lettering = ({ scenery, theme: { colors } }: Scene): string => seenOn(scenery.ground, colors.onPanel, colors.panel);
+
+/** How much flatter a ring on the water is than it is wide. */
+export const FLAT = 0.24;
 
 /** An ellipse on the water, as a ring looks from the shore. */
-export function ripple(g: Brush, at: Point, radius: number, width: number, color: string, flat = 0.24): void {
+export function ripple(g: Brush, at: Point, radius: number, width: number, color: string, flat = FLAT): void {
   if (radius <= 0 || width <= 0) return;
   g.beginPath();
   g.ellipse(at.x, at.y, radius, radius * flat, 0, 0, Math.PI * 2);
