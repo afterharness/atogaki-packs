@@ -26,6 +26,13 @@ export function pageView(scene: Scene): Box {
   return { x: (x - camera.x) * camera.zoom + frame.width / 2, y: (y - camera.y) * camera.zoom + frame.height / 2, w: w * camera.zoom, h: h * camera.zoom };
 }
 
+/** Where the articles begin on the screen. What is shown in front of the page goes below it, so that the headline can always be read. */
+export function belowHeadline(scene: Scene): number {
+  const { camera, frame, course, inset } = scene;
+  const y = course instanceof Page ? (course.sheet.folio.y - camera.y) * camera.zoom + frame.height / 2 : 0;
+  return Math.max(inset + 20, y);
+}
+
 /**
  * How an article is set, in screen pixels. In worlds without a page, a file
  * counts as an article of a single column.
@@ -236,10 +243,10 @@ export function ledger(g: Brush, { data, scene, theme }: Pick<Shot<"end">, "data
 
 /** A small picture of the page as a whole, with the same columns as the large one. */
 export function thumbnail(g: Brush, scene: Scene, box: Box, ink = 1): void {
-  const { paper, ink: black } = stockOf(scene);
+  const { fresh, ink: black } = stockOf(scene);
   const shade = fade(black, 0.5 * ink);
   const dark = fade(black, ink);
-  g.fillStyle = paper;
+  g.fillStyle = fresh;
   g.fillRect(box.x, box.y, box.w, box.h);
   const page = scene.course instanceof Page ? scene.course : undefined;
   const sheet = page?.sheet.page ?? { x: 0, y: 0, w: 100, h: 100 };

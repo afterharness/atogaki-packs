@@ -219,22 +219,22 @@ export const proofMarks = defineAnimation<"edit">({
     if (!box || !ring) return;
     // The line goes to the side of the slip that is next to the article.
     const from = middle(ring);
-    const isBelow = box.y > ring.y + ring.h;
-    const right = box.x > from.x;
-    const start = isBelow ? { x: from.x + ring.w * 0.24, y: ring.y + ring.h } : { x: right ? ring.x + ring.w : ring.x, y: from.y };
-    const end = isBelow ? { x: clamp(start.x, box.x + 40, box.x + box.w - 40), y: box.y } : { x: right ? box.x : box.x + box.w, y: clamp(from.y, box.y + 40, box.y + box.h - 30) };
+    const isOver = from.x > box.x && from.x < box.x + box.w;
+    const way = isOver ? (box.y > from.y ? 1 : -1) : box.x > from.x ? 1 : -1;
+    const start = isOver ? { x: from.x + ring.w * 0.24, y: way > 0 ? ring.y + ring.h : ring.y } : { x: way > 0 ? ring.x + ring.w : ring.x, y: from.y };
+    const end = isOver ? { x: clamp(start.x, box.x + 40, box.x + box.w - 40), y: way > 0 ? box.y : box.y + box.h } : { x: way > 0 ? box.x : box.x + box.w, y: clamp(from.y, box.y + 40, box.y + box.h - 30) };
     const k = easeInOut(part(p, 0.2, 0.42));
     const points = Array.from({ length: 13 }, (_, index) => {
       const at = index / 12;
       const bow = Math.sin(at * Math.PI) * 14;
-      return { x: start.x + (end.x - start.x) * at + (isBelow ? bow : 0), y: start.y + (end.y - start.y) * at + (isBelow ? 0 : bow) };
+      return { x: start.x + (end.x - start.x) * at + (isOver ? bow : 0), y: start.y + (end.y - start.y) * at + (isOver ? 0 : bow) };
     });
     g.globalAlpha *= 1 - out;
     g.beginPath();
     traceHand(g, points, 5, 0.9);
     penned(g, Math.hypot(end.x - start.x, end.y - start.y) * 1.1 + 10, k, 3.2, color);
     if (k >= 1) {
-      const [dx, dy] = isBelow ? [0, -1] : [right ? -1 : 1, 0];
+      const [dx, dy] = isOver ? [0, -way] : [-way, 0];
       g.beginPath();
       for (const side of [-1, 1]) {
         g.moveTo(end.x + dx * 15 + dy * side * 9, end.y + dy * 15 + dx * side * 9);

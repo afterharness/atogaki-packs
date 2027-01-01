@@ -16,6 +16,9 @@ const OPENING = 0.55;
 /** How close the camera is while files are read: all articles are in view from top to bottom, and the headline is not. */
 const READING = 1.3;
 
+/** Seconds that a step has to last for the camera to come closer. */
+const GLANCE = 0.9;
+
 /** How much of the table the camera shows at most beyond the edge of the page, in world units. */
 const RIM = 40;
 
@@ -31,7 +34,7 @@ export const HEAD = 30;
 /** Something that sends an agent somewhere, with its time in the film. */
 interface Errand {
   agent: string;
-  kind: "read" | "edit" | "search" | "prompt" | "commit" | "home";
+  kind: "read" | "edit" | "search" | "home";
   path?: string;
   start: number;
   end: number;
@@ -115,7 +118,7 @@ export class Page implements Course {
     }
     this.helpers = steps.flatMap(({ step }) => (step.action === "spawn" ? step.data.agents.map(({ id }) => id) : []));
     this.errands = this.findErrands();
-    this.view = chase((t) => this.aim(Math.min(duration - 0.01, t + 0.12)), duration + 1, 5.4);
+    this.view = chase((t) => this.aim(Math.min(duration - 0.01, t + 0.12)), duration + 1, 6.2);
     for (const id of ["main", ...this.helpers]) this.ways.set(id, chase((t) => ({ ...this.goal(id, t), zoom: 1 }), duration + 1, 15));
   }
 
@@ -146,6 +149,11 @@ export class Page implements Course {
   /** How many columns an article is wide. */
   spanOf(file: FileInfo): number {
     return this.stackOf.get(file.path)?.span ?? 1;
+  }
+
+  /** Which of the wide articles this is. Each has another picture than its neighbors. */
+  pictureOf(file: FileInfo): number {
+    return this.makeup.stacks.filter(({ span }) => span > 1).findIndex(({ files }) => files.some(({ path }) => path === file.path)) + this.plan.files.length;
   }
 
   /** How much of the layout is on the page during the opening prompt, from 0 to 1. */
@@ -191,8 +199,8 @@ export class Page implements Course {
     }
     const own = steps.map(({ step, start, end }) => ({ agent: known(step.agent), start, end }));
     for (const { step, start, end } of steps) {
-      if (["search", "prompt", "commit"].includes(step.action)) all.push({ agent: known(step.agent), kind: step.action as "search", start, end });
-      if (step.action === "end" || step.action === "spawn") all.push({ agent: "main", kind: "home", start, end });
+      if (step.action === "search") all.push({ agent: known(step.agent), kind: "search", start, end });
+      if (["prompt", "commit", "spawn", "end"].includes(step.action)) all.push({ agent: "main", kind: "home", start, end });
       // Between its own steps, a subagent goes wherever it was at work meanwhile.
       for (const [agent, deeds] of Map.groupBy(step.meanwhile ?? [], (deed) => deed.agent)) {
         const each = (end - start) / deeds.length;
@@ -212,18 +220,18 @@ export class Page implements Course {
    * in a search. In between it stays where it is.
    */
   private goal(id: string, t: number): Point {
-    const { headline, folio, body } = this.sheet;
+    const { page, folio, body } = this.sheet;
     const errand = this.errands.findLast((item) => item.agent === id && item.start <= t + 0.06);
     const nth = this.helpers.indexOf(id);
+    // A pencil that is not needed lies at the edge of the page, where it hides nothing.
+    const rest = { x: page.x + page.w - 30, y: folio.y + folio.h * 0.6 };
     if (nth >= 0 && (!errand || t > this.until(id))) {
-      // Editors come from the desk of the main one, and go back there.
-      const main = this.goal("main", t);
-      return { x: main.x - 70 - 46 * (nth % 5), y: main.y + 30 + 34 * Math.floor(nth / 5) };
+      // Editors wait at the edge of the page, one below the other, and go back there.
+      const room = Math.min(66, (body.h - 90) / Math.max(1, this.helpers.length));
+      return { x: rest.x, y: rest.y + 70 + room * nth };
     }
     const k = errand ? part(t, errand.start, errand.end) : 0;
-    const home = { x: headline.x + headline.w - 90, y: folio.y + folio.h * 0.4 };
-    if (!errand || errand.kind === "home" || errand.kind === "prompt") return home;
-    if (errand.kind === "commit") return { x: folio.x + folio.w * (0.12 + 0.5 * easeInOut(part(k, 0.25, 0.95))), y: folio.y + folio.h * 0.7 };
+    if (!errand || errand.kind === "home") return rest;
     if (errand.kind === "search") {
       const way = easeInOut(part(k, 0.02, 0.72));
       return { x: body.x + body.w * (0.02 + 0.94 * way), y: body.y + body.h * (0.5 - 0.36 * Math.cos(way * Math.PI * 3)) };
@@ -267,7 +275,9 @@ export class Page implements Course {
     const whole = { x: 0, y: -inset / 2 / wide, zoom: wide };
     const active = steps.flatMap((slot, index) => (slot.start <= t && t < slot.end ? [{ ...slot, index }] : []));
     const visits = stops.filter((stop) => (stop.kind === "read" || stop.kind === "edit") && stop.end > t && active.some((slot) => slot.index === stop.step));
-    if (visits.length === 0) return whole;
+    // A glance is over before the camera would be there.
+    const isBrief = active.every(({ step }) => step.action !== "edit" && step.seconds < GLANCE);
+    if (visits.length === 0 || isBrief) return whole;
     const boxes = [...new Set(visits.slice(0, active.length > 1 ? 4 : 2).map((stop) => stop.path))].map((path) => this.places(t).get(path) as Box);
     const [left, right] = [Math.min(...boxes.map(({ x }) => x)), Math.max(...boxes.map(({ x, w }) => x + w))];
     const [up, down] = [Math.min(...boxes.map(({ y }) => y)), Math.max(...boxes.map(({ y, h }) => y + h))];

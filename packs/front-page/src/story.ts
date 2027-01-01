@@ -155,7 +155,7 @@ export function story(g: Brush, scene: Scene, page: Page, file: FileState, stock
     g.fillStyle = stock.ink;
     g.fill();
   }
-  if (set.picture) picture(g, set.picture, key, known, press, stock, laid);
+  if (set.picture) picture(g, set.picture, page.pictureOf(file), key, known, press, stock, laid);
   if (file.heat > 0.02) {
     // A strip in the margin says that somebody is at it, and whether to read or to write.
     const color = file.touch === "edit" ? theme.colors.agent : theme.colors.look;
@@ -177,7 +177,7 @@ function hole(g: Brush, { x, y, w, h }: Box, k: number, stock: Stock): void {
 }
 
 /** The picture of a large article: a sketched box until the article is read, then dots of ink. */
-function picture(g: Brush, box: Box, key: number, known: number, press: number, stock: Stock, laid: number): void {
+function picture(g: Brush, box: Box, kind: number, key: number, known: number, press: number, stock: Stock, laid: number): void {
   const { x, y, w, h } = box;
   if (known < 1) hole(g, box, laid * (1 - known), stock);
   const strength = Math.max(known, press * 0.45);
@@ -188,7 +188,7 @@ function picture(g: Brush, box: Box, key: number, known: number, press: number, 
   g.clip();
   g.fillStyle = mix(stock.paper, stock.ink, 0.05 * strength);
   g.fillRect(x, y, w, h);
-  halftone(g, box, key, clamp(box.w / 60, 4.6, 7), mix(stock.paper, stock.ink, 0.9 * strength));
+  halftone(g, box, kind, key, clamp(box.w / 60, 4.6, 7), mix(stock.paper, stock.ink, 0.9 * strength));
   g.lineWidth = 1.6;
   g.strokeStyle = mix(stock.paper, stock.ink, strength);
   g.strokeRect(x + 0.8, y + 0.8, w - 1.6, h - 1.6);

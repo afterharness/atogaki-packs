@@ -1,5 +1,5 @@
 import { clamp, defineAnimation, easeInOut, easeOut, fade, mix, part, pulse, type Box, type Brush, type Point, type Scene } from "@atogaki/stage";
-import { command, notice, pageView, thumbnail } from "./kit.js";
+import { belowHeadline, command, notice, pageView, thumbnail } from "./kit.js";
 import { check, handRing, noise, penned, shadow, stockOf, traceHand } from "./paper.js";
 import { barrel } from "./tools.js";
 
@@ -22,11 +22,19 @@ function proof(g: Brush, scene: Scene, at: Point, w: number, turn: number, high:
   g.restore();
 }
 
-/** Where a proof is held up: in the upper half of the frame, clear of the command and of the overview of a team. */
-const stand = ({ frame, inset }: Scene): { at: Point; w: number } => {
+/**
+ * Where a proof is held up: over the articles, clear of the headline and of the
+ * command. While a team is at work it is smaller and at the side, as others
+ * are busy on the page then.
+ */
+const stand = (scene: Scene): { at: Point; w: number } => {
+  const { frame, crew } = scene;
   const isWide = frame.width > frame.height;
-  const room = frame.height - inset - 200;
-  return { at: { x: frame.width / 2, y: inset + 24 + room / 2 }, w: Math.min(frame.width * (isWide ? 0.48 : 0.66), (room * 0.92) / (isWide ? 0.62 : 1)) };
+  const top = belowHeadline(scene);
+  const room = frame.height - 190 - top;
+  const aside = crew?.presence ?? 0;
+  const w = Math.min(frame.width * 0.66, (room * 0.98) / (isWide ? 0.62 : 1)) * (1 - 0.44 * aside);
+  return { at: { x: frame.width / 2 + (frame.width * 0.47 - w / 2 - 20) * aside, y: top + 8 + room / 2 + room * 0.16 * aside }, w };
 };
 
 /** A proof rises out of the press through a pair of rollers at the foot of the sheet, as far as `k`. */
@@ -101,21 +109,24 @@ interface Web {
   roller: number;
 }
 
-const webOf = ({ frame, inset }: Scene): Web => {
+const webOf = (scene: Scene): Web => {
+  const { frame } = scene;
   const isWide = frame.width > frame.height;
-  const high = isWide ? 300 : 250;
+  // It is narrower while a team is at work, so that more of the page is in sight.
+  const high = (isWide ? 330 : 270) * (1 - 0.34 * (scene.crew?.presence ?? 0));
   const roller = isWide ? 92 : 70;
-  const y = inset + (frame.height - inset - 190) / 2;
+  const top = belowHeadline(scene);
+  const y = top + (frame.height - 190 - top) / 2;
   return { y, high, page: high * (isWide ? 1.42 : 1), left: isWide ? 190 : 76, right: frame.width - (isWide ? 190 : 76), roller };
 };
 
-/** Draws the web between two places, with its pages `far` pixels along. */
-function paperWeb(g: Brush, scene: Scene, { y, high, page }: Web, from: number, to: number, far: number, ink: number): void {
+/** Draws the web between two places, with its pages `far` pixels along. `on` draws on a page once it is there. */
+function paperWeb(g: Brush, scene: Scene, { y, high, page }: Web, from: number, to: number, far: number, on?: (box: Box, nth: number) => void): void {
   if (to <= from) return;
   const stock = stockOf(scene);
   const box = { x: from, y: y - high / 2, w: to - from, h: high };
   shadow(g, box, 18);
-  g.fillStyle = stock.paper;
+  g.fillStyle = stock.fresh;
   g.fillRect(box.x, box.y, box.w, box.h);
   g.save();
   g.beginPath();
@@ -124,7 +135,8 @@ function paperWeb(g: Brush, scene: Scene, { y, high, page }: Web, from: number, 
   const first = Math.floor((from - far) / page);
   for (let nth = first; far + nth * page < to; nth++) {
     const x = far + nth * page;
-    thumbnail(g, scene, { x: x + 10, y: box.y + 14, w: page - 20, h: high - 28 }, ink);
+    thumbnail(g, scene, { x: x + 10, y: box.y + 14, w: page - 20, h: high - 28 }, 0.9);
+    on?.({ x: x + 10, y: box.y + 14, w: page - 20, h: high - 28 }, nth);
     g.fillStyle = fade(stock.ink, 0.35);
     for (let dot = box.y + 6; dot < box.y + high; dot += 14) g.fillRect(x - 0.8, dot, 1.6, 7);
   }
@@ -169,12 +181,14 @@ export const pressRun = defineAnimation<"run">({
     g.save();
     g.globalAlpha *= come * (1 - out);
     g.translate(0, (1 - come) * -50);
-    paperWeb(g, scene, web, web.left, web.right, far, 0.9);
+    paperWeb(g, scene, web, web.left, web.right, far, (box, nth) => {
+      // Every page is checked off as it goes by, one after another.
+      const at = { x: box.x + box.w * 0.82, y: box.y + box.h * 0.74 };
+      const first = Math.floor((web.right - far) / web.page);
+      check(g, at, box.h * 0.26, easeOut(part(p, 0.42 + (first - nth) * 0.07, 0.56 + (first - nth) * 0.07)), 9, theme.colors.good);
+    });
     cylinder(g, scene, web.left, web, far);
     cylinder(g, scene, web.right, web, far);
-    // The counter of the press: a tick for every page that went by.
-    const count = Math.min(5, Math.floor(part(p, 0.42, 0.72) * 5.99));
-    for (let nth = 0; nth < count; nth++) check(g, { x: web.right - web.roller - 30 - (4 - nth) * 46, y: web.y + web.high / 2 + 40 }, 26, 1, 5, theme.colors.good);
     g.restore();
     command(g, shot);
   },
@@ -201,7 +215,7 @@ export const webBreak = defineAnimation<"run">({
     g.save();
     g.globalAlpha *= come * (1 - out);
     g.translate(0, (1 - come) * -50);
-    if (k <= 0) paperWeb(g, scene, web, web.left, web.right, far, 0.9);
+    if (k <= 0) paperWeb(g, scene, web, web.left, web.right, far);
     else {
       for (const side of [-1, 1] as const) {
         const gap = 26 + back * (web.right - web.left) * 0.15;
@@ -232,7 +246,7 @@ export const webBreak = defineAnimation<"run">({
         outline(9);
         g.clip();
         const [a, b] = side < 0 ? [web.left, middle + 60] : [middle - 60, web.right];
-        paperWeb(g, scene, web, a, b, far, 0.9);
+        paperWeb(g, scene, web, a, b, far);
         g.restore();
       }
       for (let nth = 0; nth < 16; nth++) {
@@ -323,19 +337,18 @@ export const bundle = defineAnimation<"commit">({
     const stock = stockOf(scene);
     const count = clamp(scene.steps.filter(({ step, start }) => step.action === "commit" && start <= scene.t).length + 3, 4, 9);
     const isWide = frame.width > frame.height;
-    const w = frame.width * (isWide ? 0.36 : 0.56);
+    const w = frame.width * (isWide ? 0.4 : 0.6);
     const h = w * 0.5;
     const step = 11;
-    const at = { x: frame.width / 2, y: scene.inset + (frame.height - scene.inset) * 0.42 };
+    const at = { x: frame.width / 2, y: stand(scene).at.y };
     g.save();
-    g.globalAlpha *= (1 - out) * part(p, 0, 0.05);
+    g.globalAlpha *= 1 - out;
     for (let nth = 0; nth < count; nth++) {
       const k = easeInOut(part(p, 0.02 + (nth / count) * 0.28, 0.2 + (nth / count) * 0.28));
       if (k <= 0) continue;
       const box = { x: -w / 2, y: -h / 2, w, h };
       g.save();
-      g.globalAlpha *= Math.min(1, k * 4);
-      g.translate(at.x + (noise(nth, 61) - 0.5) * 10, at.y + ((count - 1) / 2 - nth) * step - (1 - k) * 260);
+      g.translate(at.x + (noise(nth, 61) - 0.5) * 10, at.y + ((count - 1) / 2 - nth) * step - (1 - k) * (at.y + h));
       g.rotate((noise(nth, 62) - 0.5) * 0.03 + (1 - k) * 0.12 * (nth % 2 ? 1 : -1));
       shadow(g, box, 7 + 40 * (1 - k));
       g.save();

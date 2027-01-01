@@ -1,5 +1,5 @@
 import { clamp, defineAnimation, easeInOut, easeOut, fade, mix, part, pulse, wrap, write, type Brush, type Point, type Scene } from "@atogaki/stage";
-import { ledger, onPage, pageView, slip, thumbnail, ticket } from "./kit.js";
+import { belowHeadline, ledger, onPage, pageView, slip, thumbnail, ticket } from "./kit.js";
 import { Page } from "./page.js";
 import { doubleRule, noise, shadow, stockOf } from "./paper.js";
 import { barrel, pencil } from "./tools.js";
@@ -34,7 +34,7 @@ export const wire = defineAnimation<"web">({
     const { panel, look, bad } = theme.colors;
     const isBad = (data.status ?? 0) >= 400;
     const high = 58;
-    const y = scene.inset + (frame.height - scene.inset) * 0.34;
+    const y = belowHeadline(scene) + 110;
     const long = frame.width * 0.72;
     const k = easeOut(part(p, 0.02, 0.66));
     const torn = easeOut(part(p, 0.7, 0.84));
@@ -73,8 +73,8 @@ export const tube = defineAnimation<"web">({
   draw(g, { data, p, out, scene, theme, frame }) {
     const stock = stockOf(scene);
     const { look, good, bad, panel } = theme.colors;
-    const y = scene.inset + (frame.height - scene.inset) * 0.3;
     const r = 31;
+    const y = belowHeadline(scene) + r + 26;
     const come = easeOut(part(p, 0, 0.14));
     g.save();
     g.globalAlpha *= come * (1 - out);
@@ -84,11 +84,11 @@ export const tube = defineAnimation<"web">({
     g.fillStyle = fade(mix(stock.table, "#ffffff", 0.28), 0.62);
     g.fillRect(pipe.x, pipe.y, pipe.w, pipe.h);
     // Out to the right, and back from there with the answer.
-    const away = easeInOut(part(p, 0.1, 0.42));
-    const back = easeInOut(part(p, 0.52, 0.84));
+    const away = easeInOut(part(p, 0.08, 0.42));
+    const back = easeInOut(part(p, 0.44, 0.86));
     const x = back > 0 ? frame.width + 140 - (frame.width * 0.62 + 140) * back : frame.width * 0.2 + (frame.width * 0.8 + 140) * away;
     const color = back > 0 ? ((data.status ?? 0) >= 400 ? bad : good) : look;
-    const speed = back > 0 ? pulse(part(p, 0.52, 0.84)) : pulse(part(p, 0.1, 0.42));
+    const speed = back > 0 ? pulse(part(p, 0.44, 0.86)) : pulse(part(p, 0.08, 0.42));
     const way = back > 0 ? 1 : -1;
     for (let nth = 0; nth < 4; nth++) {
       g.fillStyle = fade("#ffffff", 0.3 * speed * (1 - nth / 4));
@@ -122,7 +122,7 @@ export const assignments = defineAnimation<"spawn">({
     const w = Math.min(isWide ? 380 : 430, (frame.width - 110 - gap * (columns - 1)) / columns);
     const h = Math.min(170, (frame.height * 0.66 - gap * (rows - 1)) / rows);
     const size = clamp(w / 13, 22, 27);
-    const top = Math.max(frame.height * 0.52 - (rows * h + (rows - 1) * gap) / 2, scene.inset + 30);
+    const top = belowHeadline(scene) + Math.max(20, (frame.height - belowHeadline(scene) - rows * h - (rows - 1) * gap) / 2 - 40);
     const each = Math.min(0.1, 0.5 / count);
     for (const [nth, { id, name }] of data.agents.entries()) {
       const k = easeOut(part(p, 0.03 + nth * each, 0.3 + nth * each));
@@ -179,7 +179,7 @@ function pageIn(g: Brush, scene: Scene, x: number, y: number, scale: number, fro
 
 /** The place of the finished paper, with room for the credit and the numbers below it. */
 function rack({ frame }: Scene, wide: number, high: number): { scale: number; x: number; y: number } {
-  const room = { w: frame.width * 0.8, h: frame.height - 300 };
+  const room = { w: frame.width * 0.88, h: frame.height - 300 };
   const scale = Math.min(room.w / wide, room.h / high);
   return { scale, x: (frame.width - wide * scale) / 2, y: 62 + (room.h - high * scale) / 2 };
 }
@@ -209,12 +209,12 @@ export const fold = defineAnimation<"end">({
     const h = view.h * half * scale;
     // The pile that it lands on comes up as it is folded.
     const pile = easeOut(part(p, 0.26, 0.46));
-    for (let nth = 5; nth > 0; nth--) {
+    for (let nth = 7; nth > 0; nth--) {
       const box = { x: end.x + (noise(nth, 71) - 0.5) * 16, y: end.y + nth * 9 + (1 - pile) * 340, w: view.w * end.scale, h: view.h * half * end.scale };
       g.save();
       g.globalAlpha *= pile;
-      shadow(g, box, nth === 5 ? 26 : 6);
-      g.fillStyle = mix(stock.paper, "#000000", 0.05 + 0.025 * nth);
+      shadow(g, box, nth === 7 ? 26 : 6);
+      g.fillStyle = mix(stock.paper, "#000000", 0.05 + 0.02 * nth);
       g.fillRect(box.x, box.y, box.w, box.h);
       g.fillStyle = fade(stock.ink, 0.28);
       g.fillRect(box.x, box.y + box.h - 1.4, box.w, 1.4);
@@ -235,7 +235,7 @@ export const fold = defineAnimation<"end">({
       g.fillStyle = fade("#000000", 0.5 * (1 - flat));
       g.fillRect(lower.x, lower.y, lower.w, lower.h);
     }
-    shadow(g, { x, y, w, h }, high);
+    shadow(g, { x, y, w, h }, high, part(turn, 0.1, 0.8));
     pageIn(g, scene, x, y, scale, 0, half);
     const crease = part(turn, 0.2, 1);
     const shade = g.createLinearGradient(0, y + h - 34, 0, y + h);
@@ -297,7 +297,7 @@ export const dryingLine = defineAnimation<"end">({
       g.globalAlpha *= come;
       const box = { x, y: sag(x + wide / 2) + 6, w: wide, h: high };
       shadow(g, box, 20);
-      thumbnail(g, scene, box, shot.data.ok ? 0.85 : 0.4);
+      pageIn(g, scene, box.x, box.y, wide / view.w, 0, 1);
       g.restore();
       for (const share of [0.16, 0.84]) peg(x + wide * share, come);
     }

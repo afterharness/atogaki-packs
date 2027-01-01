@@ -69,9 +69,13 @@ export function pencil(g: Brush, scene: Scene, at: Point, size: number, lean: nu
   g.restore();
 }
 
-/** How a pencil is held: it leans to the right, and a little more into the direction it moves in. */
-export function held(agent: AgentState): number {
-  return -0.88 + clamp(agent.vx / 9000, -0.16, 0.16);
+/**
+ * How a pencil is held: it leans to the right, and a little more into the
+ * direction it moves in. At the edge of the frame it is upright, to stay in sight.
+ */
+export function held({ x, vx }: AgentState, size: number, frame: Scene["frame"]): number {
+  const over = clamp((x + size * 4.8 - frame.width + 6) / (size * 4.8));
+  return -0.88 - 0.86 * over + clamp(vx / 9000, -0.16, 0.16);
 }
 
 /** An agent of this world. The main one is the blue pencil of an editor, and the others have a smaller one of their own color. */
@@ -80,7 +84,7 @@ export function editor(g: Brush, agent: AgentState, scene: Scene): void {
   const color = main ? scene.theme.colors.agent : (agent.color ?? scene.theme.colors.look);
   const speed = Math.hypot(agent.vx, agent.vy);
   const size = (main ? 22 : 16) * clamp(scene.camera.zoom, 0.85, 1.35) * easeOut(agent.presence);
-  pencil(g, scene, agent, size, held(agent), clamp(speed / 1600), color, clamp(agent.presence * 1.4));
+  pencil(g, scene, agent, size, held(agent, size, scene.frame), clamp(speed / 1600), color, clamp(agent.presence * 1.4));
 }
 
 /** A band of metal that catches the light along its middle, as a cylinder does that is seen from above. */

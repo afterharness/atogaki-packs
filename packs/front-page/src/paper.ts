@@ -6,7 +6,9 @@ import { contrast, fade, mix, type Box, type Brush, type Point, type Scene } fro
 export interface Stock {
   /** The page. */
   paper: string;
-  /** What is printed on it. */
+  /** Paper that is new: brighter than the page, so that it stands out on it. */
+  fresh: string;
+  /** What is printed on both. */
   ink: string;
   /** The layout sketch, and everything that is not printed yet. */
   pencil: string;
@@ -34,6 +36,7 @@ export function stockOf({ theme, scenery }: Scene): Stock {
   const metal = mix(scenery.line, light ? "#ffffff" : "#8f97a0", light ? 0.42 : 0.3);
   return {
     paper, ink,
+    fresh: mix(paper, "#ffffff", light ? 0.62 : 0.1),
     pencil: mix(paper, isLight(scenery.line) === light ? ink : scenery.line, 0.62),
     table: scenery.sky, tableLit: scenery.horizon,
     steel: [mix(metal, "#000000", 0.45), metal, mix(metal, "#ffffff", 0.55)],
@@ -208,9 +211,9 @@ const sea: Motif = (u, v, wide, key) => {
 
 const MOTIFS = [hills, town, sea];
 
-/** A printed picture: a grid of dots on the slant that are larger where it is darker. `key` decides what is in it. */
-export function halftone(g: Brush, box: Box, key: number, pitch: number, color: string): void {
-  const motif = MOTIFS[key % MOTIFS.length] as Motif;
+/** A printed picture: a grid of dots on the slant that are larger where it is darker. `kind` tells what it shows, and `key` how it looks. */
+export function halftone(g: Brush, box: Box, kind: number, key: number, pitch: number, color: string): void {
+  const motif = MOTIFS[kind % MOTIFS.length] as Motif;
   const rows = Math.ceil((box.h / pitch) * 2);
   const columns = Math.ceil(box.w / pitch);
   g.beginPath();
