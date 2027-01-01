@@ -1,4 +1,4 @@
-import { clamp, crewStrip, easeOut, fade, mix, part, stripRoom, write, type AgentState, type Box, type Brush, type Crew, type FileState, type Scene, type World } from "@atogaki/stage";
+import { clamp, crewStrip, easeInOut, easeOut, fade, mix, part, stripRoom, write, type AgentState, type Box, type Brush, type Crew, type FileState, type Scene, type World } from "@atogaki/stage";
 import { NORTH, TURN, curve, cut, line, piece, spot, type Dial } from "./dial.js";
 import { PIN, depth, paint, pinLength, pinsFor } from "./kit.js";
 import { CHANNEL, spread, type Note, type Plate } from "./plan.js";
@@ -269,10 +269,10 @@ function drawNote(g: Brush, scene: Scene, vault: Vault, note: Note, group: FileS
 /** What is left of a failure: a line from the rim to whoever caused it, until a check passes. */
 function traces(g: Brush, scene: Scene, vault: Vault): void {
   const { bad } = scene.theme.colors;
-  for (const { at, until, way } of vault.traces) {
+  for (const { at, caught, until, way } of vault.traces) {
     if (scene.t < at || scene.t > until + 0.5) continue;
     const alpha = 1 - part(scene.t, until, until + 0.5);
-    line(g, DIAL, way, 0, easeOut((scene.t - at) / 0.8), 1.6, fade(bad, 0.6 * alpha));
+    line(g, DIAL, way, 0, easeInOut(part(scene.t, at, caught)), 1.6, fade(bad, 0.6 * alpha));
   }
 }
 

@@ -3,7 +3,7 @@ import { NORTH, TURN, along, longOf, spot, turnTo, type Dial, type Polar, type W
 import { CHANNEL, layOut, spread, type Floor, type Plate } from "./plan.js";
 
 /** Share of the opening prompt after which it has been read, and makes way for the vault. */
-export const ASKED = 0.68;
+export const ASKED = 0.82;
 
 /** Share of a command after which its outcome is known, as the stage has it. */
 export const VERDICT = 0.45;
@@ -46,6 +46,8 @@ export interface Mark {
 /** The line that a failure sends from the rim to whoever caused it. */
 export interface Trace {
   at: number;
+  /** When it has caught up with them. */
+  caught: number;
   /** When it is cleared: by the next pass, or never. */
   until: number;
   way: Way;
@@ -119,7 +121,7 @@ export class Vault implements Course {
       if (!step.data.ok) {
         const pass = steps.find((slot) => slot.start >= end - 0.01 && ((slot.step.action === "run" && slot.step.data.ok && CHECKS.includes(slot.step.data.class)) || (slot.step.action === "end" && slot.step.data.ok)));
         const until = !lasts ? end + 0.3 : pass ? pass.start + (pass.end - pass.start) * (pass.step.action === "run" ? VERDICT : 0.1) : duration + 1;
-        this.traces.push({ at, until, way: this.hunt(step.agent, at) });
+        this.traces.push({ at, caught: start + (end - start) * 0.82, until, way: this.hunt(step.agent, at) });
         this.turns.push({ at, open: 0, alarm: 1 });
         // Only a check says something about the work. Any other failure is over with its step.
         if (!lasts) this.turns.push({ at: end + 0.3, ...now });
@@ -149,7 +151,7 @@ export class Vault implements Course {
   /** How much of the vault is there in the opening, from 0 to 1. */
   risen(t: number): number {
     const from = this.asked ? this.opening * ASKED : -0.4;
-    return part(t, from, Math.max(from + 0.5, this.opening + 0.2));
+    return part(t, from, Math.max(from + 0.5, this.opening + 0.35));
   }
 
   /** The gap of a bar: where it is, and half its width, both as angles. */
@@ -200,6 +202,15 @@ export class Vault implements Course {
     go(last, a + turnTo(a, to.a));
     if (Math.abs(to.r - last) > 0.01) way.push({ r: to.r, a: (way.at(-1) as Polar).a });
     return way.length > 1 ? way : [...way, { ...(way[0] as Polar) }];
+  }
+
+  /** The way from a point of the rim to the plate of a file, for what comes in from outside. */
+  wayIn(path: string, a: number): Way {
+    const plate = this.floor.plates.get(path);
+    if (!plate) return [];
+    const lane = plate.ring + 1;
+    const way = this.route({ lane: this.floor.lanes.length, r: this.floor.size + 4, a }, { lane, r: this.lanes[lane] as number, a: plate.a });
+    return [...way, { r: plate.r + this.floor.thick * 0.3, a: (way.at(-1) as Polar).a }];
   }
 
   /** The way of a trace: in at the rim far away from the agent, and then after it through the rings. */
