@@ -11,7 +11,9 @@
     "entry": "src/index.ts",
     "theme": "theme.json",
     "animations": {
-      "prompt": ["plankton", "bubbles", "medusae"]
+      "prompt": ["plankton", "bubbles", "medusae"],
+      "read": ["caustics", "shoal", "polyps"],
+      "search": ["sonar", "drift"]
     }
   }
 }

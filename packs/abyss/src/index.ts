@@ -1,4 +1,5 @@
 import { definePack } from "@atogaki/stage";
+import * as lamps from "./lamps.js";
 import * as messages from "./messages.js";
 import { world } from "./world.js";
 
@@ -9,5 +10,7 @@ export default definePack({
   world,
   animations: [
     messages.plankton, messages.bubbles, messages.medusae,
+    lamps.caustics, lamps.shoal, lamps.polyps,
+    lamps.sonar, lamps.drift,
   ],
 });
