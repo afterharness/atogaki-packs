@@ -185,10 +185,10 @@ function wayOut({ rings, lanes, cuts, size, thick }: Omit<Floor, "notes">, plate
  */
 function writeNotes(floor: Omit<Floor, "notes">, files: FileInfo[], frame: Frame): Note[] {
   const wide = frame.width > frame.height;
-  const [size, head] = wide ? [19, 15] : [17, 14];
+  const [size, head] = wide ? [22, 16] : [18, 15];
   const column = floor.size + (wide ? 44 : 24);
   // On the left there is less room in a wide frame, when the vault moves over for the code.
-  const most = (side: number) => Math.min(wide && side < 0 ? 17 : 28, Math.floor((frame.width / 2 - column - 34) / (size * 0.6)));
+  const most = (side: number) => Math.min(wide && side < 0 ? 15 : 26, Math.floor((frame.width / 2 - column - 34) / (size * 0.6)));
   const crop = (text: string, max: number) => (text.length <= max ? text : `${text.slice(0, max - 1)}…`);
   const used = new Map<string, number>();
   const blocks: { side: 1 | -1; y: number; rows: { note: Omit<Note, "bends">; from: Point; high: number }[] }[] = [];

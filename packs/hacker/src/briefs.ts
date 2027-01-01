@@ -16,7 +16,7 @@ const RESTLESS = 11;
 /** The size of a prompt's text. The first one has the frame to itself, and later ones leave the work in view. */
 function typeSize({ data, frame }: Shot<"prompt">, first: boolean): number {
   const long = data.text.length;
-  return Math.round(Math.max(24, (first ? (long < 60 ? 60 : long < 130 ? 50 : long < 230 ? 40 : 32) : 28) * (frame.width > frame.height ? 1 : 0.8)));
+  return Math.round(Math.max(24, (first ? (long < 60 ? 72 : long < 130 ? 62 : long < 230 ? 48 : 36) : 28) * (frame.width > frame.height ? 1 : 0.8)));
 }
 
 /** Wraps text into as few lines as it needs, and makes them about equally long, so that no word is left alone on the last one. */
