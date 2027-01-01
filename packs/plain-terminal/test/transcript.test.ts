@@ -103,6 +103,25 @@ test("everything in the listing fits between the margins, and nothing overlaps",
   }
 });
 
+test("lines that stay at the top have room of their own, also while another subagent is still to join", () => {
+  const code = (path: string, agent: string) => ({ action: "edit", agent, seconds: 4, data: { path, added: 40, removed: 0, lines: long } });
+  const start = (...ids: string[]) => ({ action: "spawn", agent: "main", seconds: 1, data: { agents: ids.map((id) => ({ id, name: `job ${id}` })) } });
+  const steps = [start("a", "b", "c"), code("a.ts", "a"), code("b.ts", "b"), start("d"), code("d.ts", "d"), code("a.ts", "a")].map((step, index) => ({ id: `s${index + 1}`, ...step }));
+  for (const size of sizes) {
+    const { film, script } = make({ ...samples.full, steps } as Storyboard, size);
+    let held = 0;
+    for (let t = 0; t < film.duration; t += 0.1) {
+      for (const job of script.jobs.values()) {
+        const y = script.jobY(job, t);
+        if (t < job.from || y - job.y <= 0.5) continue;
+        held++;
+        expect(script.ceiling(t)).toBeGreaterThanOrEqual(y + job.team.row);
+      }
+    }
+    expect(held).toBeGreaterThan(0);
+  }
+});
+
 test("a film without files, and a subagent on its own, still have their places", () => {
   const steps = samples.full.steps.filter(({ action }) => action === "prompt" || action === "end");
   expect(make({ ...samples.full, steps }).script.listing).toBeUndefined();
