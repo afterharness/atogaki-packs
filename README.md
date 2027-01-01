@@ -8,7 +8,13 @@ See them all move in the [gallery](https://atogaki.dev/gallery/).
 | --- | --- |
 | [`arcade`](packs/arcade) | A side scrolling game. Files are blocks to hit, edits are obstacles and enemies, and a failing test lets the boss in |
 | [`blueprint`](packs/blueprint) | A floor plan. Every file is a room, filled in line by line with pencil strokes and stamps |
+| [`casefile`](packs/casefile) | A detective's corkboard under a lamp. Every file is a sheet pinned to it, the agent winds red string from one to the next, and in the end the case is solved |
+| [`clockwork`](packs/clockwork) | The inside of a watch. Every file is a gear that turns the next one, edits cut teeth, and a failing test jams the whole train |
+| [`downpour`](packs/downpour) | Green rain made of signs, over still water. It settles into a column for every file, and the sky clears as the work gets done |
+| [`front-page`](packs/front-page) | A newspaper in the making. The prompt is the headline, every file is an article, and edits are set in type |
 | [`graph`](packs/graph) | A living network. Every file is a node, the agent travels along the links between them, and new files sprout from where it was |
+| [`hacker`](packs/hacker) | A vault of rings and pins, seen from above. The agent picks its way in, and a failing test locks everything down |
+| [`plain-terminal`](packs/plain-terminal) | A shell and nothing else. The session is one long transcript, and every line gets its answer at the end |
 | [`terminal`](packs/terminal) | A code editor with a file tree, tabs, and a shell. Subagents get windows of their own |
 
 ## Use one
