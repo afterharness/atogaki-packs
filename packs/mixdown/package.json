@@ -14,7 +14,7 @@
       "prompt": ["lyrics", "cutting", "piano-roll"],
       "read": ["solo", "scope", "reels"],
       "search": ["sweep", "spectrum"],
-      "edit": ["take", "splice", "overdub", "automation", "clean-take"]
+      "edit": ["take", "splice", "overdub", "automation", "clean-take", "sequencer", "score", "quantize"]
     }
   }
 }

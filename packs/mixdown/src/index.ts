@@ -1,6 +1,7 @@
 import { definePack } from "@atogaki/stage";
 import * as listening from "./listening.js";
 import * as openings from "./openings.js";
+import * as patterns from "./patterns.js";
 import * as takes from "./takes.js";
 import { world } from "./world.js";
 
@@ -14,5 +15,6 @@ export default definePack({
     listening.solo, listening.scope, listening.reels,
     listening.sweep, listening.spectrum,
     takes.take, takes.splice, takes.overdub, takes.automation, takes.cleanTake,
+    patterns.sequencer, patterns.score, patterns.quantize,
   ],
 });
