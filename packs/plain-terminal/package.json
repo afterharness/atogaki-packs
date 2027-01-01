@@ -12,6 +12,11 @@
     "theme": "theme.json",
     "animations": {
       "prompt": ["headline", "redacted"],
+      "read": ["select"],
+      "search": ["tally"],
+      "run": ["signed", "recoil"],
+      "web": ["roundtrip"],
+      "commit": ["ruled"],
       "spawn": ["branch"],
       "end": ["ledger"]
     }

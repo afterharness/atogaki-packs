@@ -1,4 +1,5 @@
 import { definePack } from "@atogaki/stage";
+import * as lines from "./lines.js";
 import * as openings from "./openings.js";
 import { world } from "./world.js";
 
@@ -9,6 +10,11 @@ export default definePack({
   world,
   animations: [
     openings.headline, openings.redacted,
+    lines.select,
+    lines.tally,
+    lines.signed, lines.recoil,
+    lines.roundtrip,
+    lines.ruled,
     openings.branch,
     openings.ledger,
   ],
