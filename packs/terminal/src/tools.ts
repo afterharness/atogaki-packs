@@ -1,4 +1,4 @@
-import { clamp, codeBeside, defineAnimation, easeInOut, easeOut, fade, middle, part, pulse, ring, shortName, streamed, streamLines, tag, tail, wrap, write, type Box, type Brush, type Shot } from "@atogaki/stage";
+import { clamp, codeBeside, defineAnimation, easeInOut, easeOut, fade, middle, part, pulse, ring, safeArea, safeBottom, shortName, streamed, streamLines, tag, tail, wrap, write, type Box, type Brush, type Shot } from "@atogaki/stage";
 import { editing } from "./buffer.js";
 import { centered, command } from "./floats.js";
 import { keyboard, keyboardSize } from "./keyboard.js";
@@ -14,7 +14,7 @@ function meter(g: Brush, shot: Shot<"edit">, tiles: boolean): void {
   const w = atHome(scene) ? tree.w - 24 : 280;
   const h = tiles ? 164 : 100;
   const x = atHome(scene) ? 12 : clamp(middle(view).x - w / 2, 30, frame.width - w - 30);
-  const y = atHome(scene) ? (view.y > frame.height / 2 ? 90 : tree.y + tree.h - h - 26) : clamp(view.y - h - 16, scene.inset + 20, frame.height - h - 40);
+  const y = atHome(scene) ? (view.y > frame.height / 2 ? tree.y + 34 : Math.min(tree.y + tree.h, safeBottom(frame, 0)) - h - 26) : clamp(view.y - h - 16, scene.inset + 20, safeBottom(frame, 40) - h);
   const k = written(p);
   const mid = x + w / 2;
   const box = { x, y, w, h };
@@ -102,9 +102,9 @@ export const loupe = defineAnimation<"edit">({
   draw(g, shot) {
     const { data, p, out, frame, scene, theme: { colors: c } } = shot;
     const keys = keyboardSize(frame.width > frame.height);
-    const w = Math.min(frame.width - 88, 1480);
-    const h = Math.min(frame.height - keys.h - 130, 370 + data.lines.length * 46);
-    const box = { x: (frame.width - w) / 2, y: (frame.height - h - keys.h - 32) / 2, w, h };
+    const w = Math.min(safeArea(frame, 44).w, 1480);
+    const h = Math.min(frame.safe.h - keys.h - 130, 370 + data.lines.length * 46);
+    const box = { x: (frame.width - w) / 2, y: frame.safe.y + (frame.safe.h - h - keys.h - 32) / 2, w, h };
     const k = written(p);
     const progress = streamLines(data.lines, k);
     const index = progress.findIndex(v => v < 1);
@@ -136,7 +136,7 @@ export const tabRun = defineAnimation<"read">({
     const { file, p } = visit;
     const { tabs } = panes(frame);
     const x = atHome(scene) ? tabs.x : clamp(middle(file.view).x, 50, frame.width - 390);
-    const y = atHome(scene) ? tabs.h : scene.inset + 104;
+    const y = atHome(scene) ? tabs.y + tabs.h : scene.inset + 104;
     const base = middle(file.view);
     const k = easeOut(part(p, 0, 0.76));
     g.globalAlpha = 1 - out;
@@ -158,7 +158,7 @@ export const tabRun = defineAnimation<"read">({
 });
 
 function shellBox(shot: Shot<"run">): Box {
-  return atHome(shot.scene) ? panes(shot.frame, shot.scene.crew).shell : { x: 76, y: shot.frame.height - 242, w: shot.frame.width - 152, h: 198 };
+  return atHome(shot.scene) ? panes(shot.frame, shot.scene.crew).shell : { x: safeArea(shot.frame, 76).x, y: safeBottom(shot.frame, 44) - 198, w: safeArea(shot.frame, 76).w, h: 198 };
 }
 
 export const traceback = defineAnimation<"run">({
@@ -230,12 +230,12 @@ export const palette = defineAnimation<"prompt">({
   handles: "prompt",
   draw(g, { data, frame, scene, p, out, theme: { colors: c }, age }) {
     const size = frame.width > frame.height ? 36 : 28;
-    const w = Math.min(frame.width - 100, 1360);
+    const w = Math.min(safeArea(frame, 50).w, 1360);
     const lines = wrap(data.text, Math.floor((w - 136) / (size * 0.61)));
     if (data.commit) lines.unshift(data.commit);
     const h = 86 + lines.length * size * 1.5;
     const first = scene.t - age < 0.01;
-    const box = { x: (frame.width - w) / 2, y: Math.max(scene.inset + 40, (first ? 164 : frame.height - h - 365) - 56 * (1 - easeOut(part(p, 0, 0.22)))), w, h };
+    const box = { x: (frame.width - w) / 2, y: Math.max(scene.inset + 40, (first ? frame.safe.y + 164 : safeBottom(frame, 0) - h - 365) - 56 * (1 - easeOut(part(p, 0, 0.22)))), w, h };
     const k = part(p, 0.03, 0.72);
     dim(g, scene, 0.55 * (1 - out));
     g.globalAlpha = 1 - out;

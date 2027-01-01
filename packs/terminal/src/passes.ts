@@ -57,7 +57,7 @@ export const radar = defineAnimation<"search">({
     const hits = data.hits === null || p < 0.4 ? "" : count(data.hits * easeOut(part(p, 0.4, 0.8)));
     const room = centered(scene, 1080, 92);
     const query = crop(data.query, Math.floor((room.w - 150) / (size * 0.6)) - hits.length);
-    const box = { ...room, y: home ? panes(frame, scene.crew).editor.y + 34 : 60 };
+    const box = { ...room, y: home ? panes(frame, scene.crew).editor.y + 34 : frame.safe.y + 60 };
     pop(g, box, p, out, () => {
       float(g, scene, box, colors.look);
       const text = query.slice(0, Math.round(part(p, 0.05, 0.35) * query.length));

@@ -56,11 +56,11 @@ function tabs(g: Brush, scene: Scene, box: Box, all: View[], active: View | unde
     const w = name.length * 22 * 0.6 + 70;
     if (x + w > box.x + box.w && path !== active?.path) continue;
     const on = path === active?.path;
-    fill(g, { x, y: 0, w, h: box.h }, on ? tone.base : tone.side);
-    if (on) fill(g, { x, y: 0, w, h: 4 }, colors.agent);
-    write(g, scene, name, x + 24, box.h / 2 + 2, { size: 22, color: on ? colors.onPanel : colors.mutedOnPanel });
-    if (all.some((view) => view.path === path && view.edit)) sign(g, "dot", x + w - 24, box.h / 2 + 2, 22, on ? colors.good : tone.faint);
-    fill(g, { x: x + w - 1, y: 12, w: 1.5, h: box.h - 24 }, tone.line);
+    fill(g, { x, y: box.y, w, h: box.h }, on ? tone.base : tone.side);
+    if (on) fill(g, { x, y: box.y, w, h: 4 }, colors.agent);
+    write(g, scene, name, x + 24, box.y + box.h / 2 + 2, { size: 22, color: on ? colors.onPanel : colors.mutedOnPanel });
+    if (all.some((view) => view.path === path && view.edit)) sign(g, "dot", x + w - 24, box.y + box.h / 2 + 2, 22, on ? colors.good : tone.faint);
+    fill(g, { x: x + w - 1, y: box.y + 12, w: 1.5, h: box.h - 24 }, tone.line);
     x += w;
   }
 }
@@ -151,8 +151,8 @@ export const screen: World = {
     const at = panes(frame, scene.crew);
     g.save();
     g.translate(camera.x - frame.width / 2, camera.y - frame.height / 2);
-    fill(g, { x: 0, y: 0, w: at.tree.w, h: at.tree.y }, tone.side);
-    for (const [index, color] of [theme.colors.bad, theme.colors.files[5] as string, theme.colors.good].entries()) sign(g, "dot", 30 + index * 28, at.tree.y / 2, 30, color);
+    fill(g, { ...at.tabs, x: 0, w: at.tree.w }, tone.side);
+    for (const [index, color] of [theme.colors.bad, theme.colors.files[5] as string, theme.colors.good].entries()) sign(g, "dot", 30 + index * 28, at.tabs.y + at.tabs.h / 2, 30, color);
     const all = views(scene);
     const open = shown(scene, all);
     const active = all.at(-1);
@@ -169,6 +169,7 @@ export const screen: World = {
     tabs(g, scene, at.tabs, all, active);
     status(g, scene, at.status, active);
     fill(g, at.shell, tone.base);
+    if (at.below.h > 0) fill(g, at.below, tone.base);
     shell(g, scene, at.shell);
     if (scene.crew) {
       g.save();
@@ -180,7 +181,7 @@ export const screen: World = {
       g.restore();
     }
     windows(g, scene, at.windows);
-    fill(g, { x: at.tree.w, y: 0, w: 2, h: at.windows.y }, tone.line);
+    fill(g, { x: at.tree.w, y: at.tabs.y, w: 2, h: at.windows.y - at.tabs.y }, tone.line);
     g.restore();
   },
   agent(g, agent, scene) {
