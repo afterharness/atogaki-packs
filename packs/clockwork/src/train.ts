@@ -83,6 +83,10 @@ const SPARE = 0.64;
 /** Room between the outermost wheel and the edge of the plate. */
 export const MARGIN = 34;
 
+/** How far the screws in the corners of the plate are from its edges, and how much room each needs. */
+export const SCREW = 42;
+const CORNER = 21;
+
 /** The last parts of a folder's path, which tell it from others. */
 export function folderName(dir: string): string {
   const parts = dir.split("/").filter((name) => name !== "src");
@@ -131,7 +135,7 @@ type Disc = Point & { tip: number };
 function draft(files: { file: FileInfo; seen: number }[], frame: Frame, rng: Rng, loose: number): Train {
   const aspect = (frame.width / frame.height) ** 0.5;
   const { barrel, escapement } = heart(rng, aspect > 1);
-  const taken: Disc[] = [barrel, { ...escapement.wheel, tip: ESCAPE_RADIUS }, { ...escapement.balance, tip: BALANCE_RADIUS + 6 }];
+  const taken: Disc[] = [barrel, ...beat(escapement, 30)];
   const center = { x: escapement.balance.x * 0.4, y: escapement.balance.y * 0.4 };
   const wheels = new Map<string, Wheel>();
   const folders = new Map<number, Wheel[]>();
@@ -195,7 +199,13 @@ function boundsOf(discs: Disc[], boxes: Box[] = []): Box {
 }
 
 /** Everything round on the plate. */
-const partsOf = ({ barrel, escapement, wheels }: Train): Disc[] => [barrel, { ...escapement.wheel, tip: ESCAPE_RADIUS }, { ...escapement.balance, tip: BALANCE_RADIUS + 6 }, ...wheels.values()];
+const partsOf = ({ barrel, escapement, wheels }: Train): Disc[] => [barrel, ...beat(escapement, 40), ...wheels.values()];
+
+/** The round parts that keep the time, with the foot of the bridge that holds the balance. */
+function beat({ wheel, balance, angle }: Escapement, foot: number): Disc[] {
+  const reach = BALANCE_RADIUS + 11;
+  return [{ ...wheel, tip: ESCAPE_RADIUS }, { ...balance, tip: BALANCE_RADIUS + 6 }, { x: balance.x + Math.cos(angle) * reach, y: balance.y + Math.sin(angle) * reach, tip: foot }];
+}
 
 /** Gives the plate proportions that suit the frame, by adding room where its wheels leave it too narrow or too flat. */
 function proportion(bounds: Box, { width, height }: Frame): void {
@@ -204,6 +214,23 @@ function proportion(bounds: Box, { width, height }: Frame): void {
   bounds.x -= (w - bounds.w) / 2;
   bounds.y -= (h - bounds.h) / 2;
   [bounds.w, bounds.h] = [w, h];
+}
+
+/** Widens the plate until nothing lies under the screws in its corners. */
+function clearCorners({ bounds, engravings, letters }: Train, discs: Disc[]): void {
+  const words = engravings.map(({ x, y, text }) => ({ x, y, w: text.length * letters.folder * 0.3, h: letters.folder * 0.5 }));
+  const isClear = (x: number, y: number) =>
+    discs.every((disc) => Math.hypot(disc.x - x, disc.y - y) > disc.tip + CORNER)
+    && words.every((word) => Math.hypot(Math.max(0, Math.abs(word.x - x) - word.w), Math.max(0, Math.abs(word.y - y) - word.h)) > CORNER);
+  const inset = SCREW - MARGIN;
+  for (let at = 0; at < 20; at++) {
+    const [left, top, right, bottom] = [bounds.x + inset, bounds.y + inset, bounds.x + bounds.w - inset, bounds.y + bounds.h - inset];
+    if (isClear(left, top) && isClear(right, top) && isClear(right, bottom) && isClear(left, bottom)) return;
+    bounds.x -= 5;
+    bounds.w += 10;
+    bounds.y -= 2;
+    bounds.h += 4;
+  }
 }
 
 /** How badly a layout fills the frame, and how far its folders are torn apart. Lower is better. */
@@ -303,6 +330,7 @@ export function assemble(files: FileInfo[], seen: Map<string, number>, letters: 
   const wheels = [...train.wheels.values()];
   const discs = partsOf(train);
   proportion(train.bounds, frame);
+  clearCorners(train, discs);
   train.fittings = fit(train, discs, createRng(seed, 99));
   // The middle of all of it is the middle of the world.
   const [dx, dy] = [-(train.bounds.x + train.bounds.w / 2), -(train.bounds.y + train.bounds.h / 2)];

@@ -1,7 +1,7 @@
 import { clamp, defineAnimation, easeInOut, easeOut, fade, mix, part, pulse, ring, shortName, write, type Brush, type FileState, type Point, type Scene } from "@atogaki/stage";
 import { around, asked, clearOfNames, hand, inMovement, label, line, onScreen, pop, wheelOn, type Shown } from "./kit.js";
 import { bevel, cast, disc, jewel, paintWheel, ruby, sheen, tones, wheelPath } from "./metal.js";
-import { movementOf, nameSize } from "./movement.js";
+import { movementOf, nameBox, nameSize } from "./movement.js";
 import { metals } from "./plate.js";
 import { world } from "./world.js";
 
@@ -38,8 +38,12 @@ export const loupe = defineAnimation<"read">({
     const show = pop(part(p * visits.length, 0, 0.4)) * (1 - easeInOut(out));
     // Strong enough for the name on the wheel to be read, and wide enough for all of its rim.
     const size = movement ? nameSize(movement, scene.camera.zoom) * scene.camera.zoom : 12;
-    const power = clamp(27 / size, 1.3, 2.2);
-    const r = clamp((from.r + (shown.r - from.r) * k) * power * 1.16, 140, 270) * show;
+    const wheel = movement?.train.wheels.get(now.file.path);
+    // How far the small plate with the name reaches from the middle of the wheel, as all of it has to be in the glass.
+    const name = movement && wheel ? nameBox(wheel, nameSize(movement, scene.camera.zoom)) : { x: 0, y: 0, w: 0, h: 0 };
+    const reach = wheel ? Math.hypot(name.w / 2, Math.abs(wheel.name.y - wheel.y) + name.h / 2) * scene.camera.zoom : 0;
+    const power = Math.min(clamp(27 / size, 1.3, 2.2), 262 / Math.max(1, reach));
+    const r = clamp(Math.max((from.r + (shown.r - from.r) * k) * 1.16, reach * 1.03 * k) * power, 140, 270) * show;
     if (r < 2) return;
     const { gold, pocket } = metals(scene);
     const shade = new Path2D();

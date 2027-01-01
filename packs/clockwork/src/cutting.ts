@@ -1,4 +1,4 @@
-import { besideFile, clamp, codeBeside, defineAnimation, diff, easeInOut, easeOut, fade, glyph, mix, panel, part, pulse, ring, type Brush, type FileState, type Point, type Scene, type Shot } from "@atogaki/stage";
+import { besideFile, clamp, codeBeside, defineAnimation, diff, easeInOut, easeOut, fade, glyph, mix, panel, part, pulse, ring, shortName, type Brush, type FileState, type Point, type Scene, type Shot } from "@atogaki/stage";
 import { around, chips, clearOfNames, label, line, noise, pop, summary, takeOut, wheelOn, workAngle, type Shown } from "./kit.js";
 import { bevel, button, cast, disc, groove, jewel, paintWheel, ruby, screw, sheen, tones, wheelPath, type Look } from "./metal.js";
 import { movementOf, type Movement } from "./movement.js";
@@ -9,9 +9,15 @@ import { metals, spring } from "./plate.js";
 const WHITE = "#ffffff";
 const BLACK = "#000000";
 
-/** The code beside the wheel, or its name if there is no code to read. */
-function finish(g: Brush, shot: Shot<"edit">, file: FileState, shown: Shown): void {
+/** The code beside the wheel, or its name if there is no code to read. A wheel that stays in its place has its name on it as well. */
+function finish(g: Brush, shot: Shot<"edit">, file: FileState, shown: Shown, isInPlace = false): void {
   if (!codeBeside(g, shot)) name(g, shot, file, shown);
+  else if (isInPlace) own(g, shot, file, shown);
+}
+
+/** Only the name, on the wheel. */
+function own(g: Brush, { scene, p, out }: Shot<"edit">, file: FileState, shown: Shown): void {
+  if (shown.name) label(g, scene, shortName(file.path), shown, part(p, 0, 0.08) * (1 - out));
 }
 
 function name(g: Brush, shot: Shot<"edit">, file: FileState, shown: Shown): void {
@@ -25,6 +31,7 @@ function finishApart(g: Brush, shot: Shot<"edit">, file: FileState, shown: Shown
   const title = summary(file.path, data);
   const at = besideFile(scene, file, panel(scene, data.lines, { title }), shown.unit * 12);
   diff(g, scene, data.lines, at, (p - 0.1) / 0.7, { title, alpha: part(p, 0, 0.12) * (1 - out) });
+  own(g, shot, file, shown);
 }
 
 /** The teeth are cut one after another with a mill, which backs off after each, and the chips fly. */
@@ -85,7 +92,7 @@ export const mill = defineAnimation<"edit">({
     g.fillRect(176, -25, 7, 50);
     g.restore();
     if (work > 0) chips(g, around(at, r + unit * 0.6, angle), angle + 0.9, age, 11, mix(shown.look.metal, good, 0.35), work * alpha, 12);
-    finish(g, shot, file, shown);
+    finish(g, shot, file, shown, true);
   },
 });
 

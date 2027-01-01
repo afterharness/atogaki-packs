@@ -2,7 +2,7 @@ import { clamp, crewStrip, easeOut, fade, mix, part, rounded, stripRoom, write, 
 import { MODULE, traceWindows } from "./gears.js";
 import { cast, disc, paintWheel, ruby, screw, wheelPath, type Look } from "./metal.js";
 import { Movement, movementOf, nameBox, nameSize, wheelName } from "./movement.js";
-import { barrel, caseback, engravings, escapement, fittings, metals, plate, pockets } from "./plate.js";
+import { barrel, caseback, engravings, escapement, fittings, inSight, metals, plate, pockets } from "./plate.js";
 import { tool } from "./tools.js";
 import type { Wheel } from "./train.js";
 
@@ -68,7 +68,7 @@ function wheels(g: Brush, scene: Scene, movement: Movement): void {
   }
   const size = nameSize(movement, px);
   for (const { file, wheel } of shown) {
-    const alpha = part(file.seen, 0.5, 1) * part(file.born, 0.6, 1);
+    const alpha = part(file.seen, 0.5, 1) * part(file.born, 0.6, 1) * inSight(scene, movement, wheel.name.y) * (1 - movement.titled(wheel, scene.t));
     if (alpha <= 0) continue;
     rounded(g, nameBox(wheel, size), size * 0.85);
     g.fillStyle = fade(colors.panel, 0.86 * alpha);

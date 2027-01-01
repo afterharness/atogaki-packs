@@ -6,7 +6,8 @@ import { Clock } from "../src/clock.js";
 import { halfWidth, MODULE, ROOT, TIP } from "../src/gears.js";
 import clockwork from "../src/index.js";
 import type { Movement } from "../src/movement.js";
-import { BALANCE_RADIUS, ESCAPE_RADIUS, type Wheel } from "../src/train.js";
+import { plateBox } from "../src/plate.js";
+import { BALANCE_RADIUS, ESCAPE_RADIUS, SCREW, type Wheel } from "../src/train.js";
 
 const world = clockwork.world as World;
 const make = (board: Storyboard, size: "16:9" | "1:1" = "16:9") => {
@@ -143,6 +144,23 @@ test("every seed builds a movement of its own, and the same one every time", () 
   const shapes = [1, 2, 3, 4, 5].map(shape);
   expect(new Set(shapes).size).toBe(5);
   expect(shape(2)).toBe(shapes[1]);
+});
+
+test("no wheel or name of a folder lies under the screws in the corners of the plate", () => {
+  for (const [, size, board] of films) {
+    for (const seed of [3, 7, 11]) {
+      const { movement } = make({ ...board, seed }, size);
+      const { wheels, engravings, letters, escapement: { balance } } = movement.train;
+      const box = plateBox(movement);
+      for (const x of [box.x + SCREW, box.x + box.w - SCREW]) {
+        for (const y of [box.y + SCREW, box.y + box.h - SCREW]) {
+          for (const wheel of wheels.values()) expect(far(wheel, { x, y })).toBeGreaterThan(wheel.tip + 13);
+          expect(far(balance, { x, y })).toBeGreaterThan(BALANCE_RADIUS + 13);
+          for (const word of engravings) expect(Math.abs(word.x - x) > word.text.length * letters.folder * 0.3 || Math.abs(word.y - y) > letters.folder * 0.5).toBe(true);
+        }
+      }
+    }
+  }
 });
 
 test("a film without files still has a movement", () => {

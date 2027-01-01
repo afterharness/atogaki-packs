@@ -2,7 +2,7 @@ import { clamp, contrast, easeInOut, fade, mix, rounded, write, type Box, type B
 import { bevel, button, cast, disc, groove, jewel, ruby, screw, sheen, tones, wheelPath, type Look } from "./metal.js";
 import { MODULE } from "./gears.js";
 import type { Movement } from "./movement.js";
-import { BALANCE_RADIUS, ESCAPE, ESCAPE_RADIUS, MARGIN } from "./train.js";
+import { BALANCE_RADIUS, ESCAPE, ESCAPE_RADIUS, MARGIN, SCREW } from "./train.js";
 
 /** The plate that carries everything, and the parts on it that are no files: the barrel, the escapement, and the balance. */
 
@@ -52,6 +52,44 @@ export function caseback(g: Brush, scene: Scene, movement?: Movement): void {
   }
   g.fillStyle = light;
   g.fill(path, "evenodd");
+  if (movement && !scene.abstract) grain(g, scene, movement);
+}
+
+/** Overlapping rounds ground into the floor of the case, row by row, wherever the plate leaves it bare. */
+function grain(g: Brush, scene: Scene, movement: Movement): void {
+  const { frame: { width, height }, camera: { x, y, zoom }, scenery } = scene;
+  const box = plateBox(movement);
+  const hidden = core(box);
+  // In units of the plate, but as many of them in a film with few files as in one with many.
+  const step = Math.max(box.w, box.h) / 24;
+  const r = step * 0.66;
+  const [left, right] = [Math.floor((x - width / 2 / zoom) / step) - 1, Math.ceil((x + width / 2 / zoom) / step) + 1];
+  const [up, down] = [Math.floor((y - height / 2 / zoom) / step) - 1, Math.ceil((y + height / 2 / zoom) / step) + 1];
+  const rounds = new Path2D();
+  const edges = new Path2D();
+  for (let row = up; row <= down; row++) {
+    for (let column = left; column <= right; column++) {
+      const at = { x: (column + (row % 2 ? 0.5 : 0)) * step, y: row * step };
+      if (at.x - r > hidden.x && at.x + r < hidden.x + hidden.w && at.y - r > hidden.y && at.y + r < hidden.y + hidden.h) continue;
+      const [sx, sy] = [(at.x - x) * zoom + width / 2, (at.y - y) * zoom + height / 2];
+      rounds.moveTo(sx + r * zoom, sy);
+      rounds.arc(sx, sy, r * zoom, 0, Math.PI * 2);
+      // Each round is cut by the next ones, so that only its upper left edge is left.
+      edges.moveTo(sx + Math.cos(2.5) * r * zoom, sy + Math.sin(2.5) * r * zoom);
+      edges.arc(sx, sy, r * zoom, 2.5, 5.2);
+    }
+  }
+  g.fillStyle = fade(scenery.horizon, 0.035);
+  g.fill(rounds, "evenodd");
+  g.lineWidth = Math.max(1, 1.1 * zoom);
+  g.strokeStyle = fade(scenery.horizon, 0.09);
+  g.stroke(edges);
+}
+
+/** How clearly what is written on the plate shows, as code in a square frame lies over some of it. */
+export function inSight(scene: Scene, movement: Movement, y: number): number {
+  const { from, strength } = movement.covered(scene.t);
+  return 1 - strength * clamp((((y - scene.camera.y) * scene.camera.zoom + scene.frame.height / 2) - from) / 24 + 1);
 }
 
 /** The plate itself: striped, with a polished edge, and with a screw in every corner. */
@@ -107,7 +145,7 @@ export function plate(g: Brush, scene: Scene, movement: Movement): void {
     g.stroke();
   }
   for (const [index, [x, y]] of ([[0, 0], [1, 0], [1, 1], [0, 1]] as const).entries()) {
-    const at = { x: box.x + 42 + x * (box.w - 84), y: box.y + 42 + y * (box.h - 84) };
+    const at = { x: box.x + SCREW + x * (box.w - SCREW * 2), y: box.y + SCREW + y * (box.h - SCREW * 2) };
     disc(g, at, 13, mix(metal, BLACK, 0.5));
     screw(g, at, 10.5, blue, 0.5 + index * 1.9);
   }
@@ -162,15 +200,18 @@ export function pockets(g: Brush, scene: Scene, discs: (Point & { r: number; isO
  * plate the letters are filled with a light color, and on a bright one they
  * are dark, as in any engraving.
  */
-export function engravings(g: Brush, scene: Scene, { train }: Movement): void {
+export function engravings(g: Brush, scene: Scene, movement: Movement): void {
+  const { train } = movement;
   const { theme, scenery } = scene;
   const { plate: metal } = metals(scene);
   const bright = easeInOut(clamp((contrast(metal, BLACK) - 2.9) / 0.9));
   for (const { group, text, x, y } of train.engravings) {
     const own = theme.colors.files[group % theme.colors.files.length] as string;
     const there = Math.max(...scene.files.filter((file) => file.group === group).map((file) => file.born));
-    if (there <= 0) continue;
-    const style = { size: Math.min(train.letters.folder, 44 / scene.camera.zoom), weight: 800 as const, font: theme.fonts.display, align: "center" as const, scenery: true, alpha: there };
+    // What is said about a hidden file goes below its wheel, where the sign of its folder may be.
+    const aside = text.includes("█") ? 1 - Math.max(...scene.files.filter((file) => file.group === group).map((file) => file.heat)) : 1;
+    if (there * aside <= 0) continue;
+    const style = { size: Math.min(train.letters.folder, 44 / scene.camera.zoom), weight: 800 as const, font: theme.fonts.display, align: "center" as const, scenery: true, alpha: there * aside * inSight(scene, movement, y) };
     const [filled, dark] = [mix(own, WHITE, 0.35), mix(metal, BLACK, 0.78)];
     write(g, scene, text, x + 0.9, y + 1.1, { ...style, color: mix(dark, mix(metal, WHITE, 0.55), bright) });
     write(g, scene, text, x, y, { ...style, color: mix(filled, dark, bright) });
