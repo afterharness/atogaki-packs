@@ -14,6 +14,7 @@
       "prompt": ["headline", "redacted"],
       "read": ["select"],
       "search": ["tally"],
+      "edit": ["feed", "bracket", "typeset"],
       "run": ["signed", "recoil"],
       "web": ["roundtrip"],
       "commit": ["ruled"],
