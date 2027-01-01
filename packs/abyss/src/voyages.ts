@@ -235,7 +235,7 @@ export const homecoming = defineAnimation<"end">({
     for (let shoal = 0; shoal < groups; shoal++) {
       const way = shoal % 2 ? -1 : 1;
       const own = colors.files[(files[Math.floor((shoal * files.length) / groups)]?.group ?? shoal) % colors.files.length] as string;
-      const loop = { x: center.x + (shoal - (groups - 1) / 2) * frame.width * 0.2, y: center.y - 30 + shoal * 34, w: frame.width * (isWide ? 0.25 : 0.3), h: frame.height * (0.1 + 0.03 * shoal) };
+      const loop = { x: center.x + (shoal - (groups - 1) / 2) * frame.width * 0.2, y: center.y - 76 + shoal * 26, w: frame.width * (isWide ? 0.25 : 0.3), h: frame.height * (0.1 + 0.03 * shoal) };
       const path = (k: number): Point => {
         // A line from outside that runs into a ring.
         const turn = Math.PI * (way > 0 ? 1 : 0) + way * k * 1.5;

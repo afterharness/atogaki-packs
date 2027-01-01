@@ -1,5 +1,6 @@
 import { clamp, contrast, defineAnimation, easeInOut, easeOut, fade, glyph, measure, mix, part, rounded, wrap, write, type Brush, type Point, type Scene, type Shot, type Theme } from "@atogaki/stage";
 import { bubble, glowing, mote, noise } from "./kit.js";
+import { isReef } from "./reef.js";
 import { vessel } from "./vessel.js";
 
 /** Prompts: what reaches the submarine from above. */
@@ -67,7 +68,7 @@ function spell(g: Brush, scene: Scene, word: Word, size: number, first: boolean,
  * comes up out of the dark, and its lamp is all the light there is.
  */
 function arrival(g: Brush, { agent, scene, p }: Shot<"prompt">): void {
-  if (agent.presence >= 1) return;
+  if (agent.presence >= 1 || !isReef(scene)) return;
   g.save();
   g.translate(0, 190 * (1 - easeOut(p * 0.9 + 0.12)));
   vessel(g, { ...agent, presence: 1 }, scene, 1 - agent.presence);

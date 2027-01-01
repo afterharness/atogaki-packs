@@ -184,8 +184,8 @@ const step = (size: number): number => Math.round(size * 20) / 20;
 /** Size of names in world units. They are large enough in the widest view of a film, and grow less than the rest when the camera comes closer. */
 const nameSize = ({ overall }: Reef, { camera }: Scene): number => step(clamp(18 / overall, 15, 23) / Math.max(1, camera.zoom / overall) ** 0.5);
 
-/** How much a file is in use, as far as its name goes: that of a file that somebody is at comes forward. */
-const calledOut = (file: FileState): number => easeInOut(part(file.heat, 0.3, 0.85)) * knownOf(file);
+/** How much a file is in use, as far as its name goes: that of a file that somebody is at comes forward, also where there is nothing but bare rock yet. */
+const calledOut = (file: FileState): number => easeInOut(part(file.heat, 0.3, 0.85)) * Math.max(file.seen, file.born * Number(file.created));
 
 /** Shortens a name in the middle, as its beginning and its type say the most. */
 const shorten = (name: string, long: number): string => (name.length <= long ? name : `${name.slice(0, Math.ceil(long / 2) - 1)}…${name.slice(-Math.floor(long / 2))}`);

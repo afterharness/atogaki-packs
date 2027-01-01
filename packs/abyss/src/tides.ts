@@ -1,6 +1,7 @@
 import { clamp, defineAnimation, easeInOut, easeOut, fade, keepInside, mix, part, pulse, tag, type AgentState, type Brush, type FileState, type Point, type Scene } from "@atogaki/stage";
 import { band } from "./growth.js";
 import { bubble, burst, command, glowing, isCheck, known, mote, noise, offCode, pop, regrow, spread, tipsOf } from "./kit.js";
+import { isReef } from "./reef.js";
 import { blowAt, crack, hullOf, lampOf, vessel } from "./vessel.js";
 import { passage, passerAt } from "./water.js";
 
@@ -199,7 +200,7 @@ export const blackout = defineAnimation<"run">({
       // The lamp tries twice, slowly, as a filament does.
       const tries = 0.5 * pulse(part(p, 0.6, 0.74)) + 0.9 * easeInOut(part(p, 0.8, 1));
       const back = lampOf(scene) * (1 - night + night * tries);
-      if (night > 0) vessel(g, agent as AgentState, scene, back);
+      if (night > 0 && isReef(scene)) vessel(g, agent as AgentState, scene, back);
       burst(g, { x: agent.x, y: agent.y - hullOf(scene, agent) }, 9, 200, part(p, 0.44, 1), mix(scene.scenery.horizon, "#ffffff", 0.5), 0.7 * alpha, 11, 10);
     });
     command(g, shot);

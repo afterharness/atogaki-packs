@@ -1,4 +1,4 @@
-import { clamp, easeInOut, easeOut, part, stripRoom, type Box, type Course, type CoursePlan, type FileInfo, type Point } from "@atogaki/stage";
+import { clamp, easeInOut, easeOut, part, stripRoom, type Box, type Course, type CoursePlan, type FileInfo, type Point, type Scene } from "@atogaki/stage";
 import { FACE, terrace, type Ledge, type Spot, type Tier } from "./ledges.js";
 import { heightOf } from "./species.js";
 
@@ -29,6 +29,8 @@ interface Errand {
   start: number;
   end: number;
   kind: "read" | "edit" | "rest" | "rise";
+  /** Whether there is code to read next to it, which needs room. */
+  isCode?: boolean;
   spot?: Spot;
 }
 
@@ -42,6 +44,9 @@ interface Trouble {
 }
 
 type View = Point & { zoom: number };
+
+/** Whether a step shows code that can be read. In abstract mode its lines are hidden, and nothing takes up their room. */
+const hasCode = ({ step }: CoursePlan["steps"][number]): boolean => step.action === "edit" && step.data.lines.length > 0 && !step.data.lines.some(({ text }) => text.includes("█"));
 
 /** A value that follows another one like something heavy: it takes time to start, and to stop. */
 class Heavy {
@@ -81,7 +86,6 @@ export class Reef implements Course {
   private readonly ways = new Map<string, Pose[]>();
   private readonly view: View[] = [];
   private readonly troubles: Trouble[] = [];
-  private readonly hidden: boolean;
 
   constructor(private readonly plan: CoursePlan) {
     const { files, stops, frame, rng } = plan;
@@ -91,7 +95,6 @@ export class Reef implements Course {
     this.top = last.y - last.high;
     this.floor = FACE;
     this.overall = clamp(Math.min((frame.width * 0.94) / width, (frame.height - 300) / (this.floor - this.top)), 0.3, 1.6);
-    this.hidden = files.some(({ path }) => path.includes("█")) || plan.steps.some(({ step }) => step.action === "prompt" && step.data.text.includes("█"));
     this.center = [...spots.values()].reduce((sum, { x }) => sum + x, 0) / Math.max(1, spots.size);
     this.errands = this.list();
     this.judge();
@@ -115,7 +118,8 @@ export class Reef implements Course {
     const all: Errand[] = [];
     for (const { path, step, kind, start, end } of stops) {
       const spot = this.spots.get(path);
-      if (spot && (kind === "read" || kind === "edit")) all.push({ agent: known((steps[step] as CoursePlan["steps"][number]).step.agent), start, end, kind, spot });
+      const slot = steps[step] as CoursePlan["steps"][number];
+      if (spot && (kind === "read" || kind === "edit")) all.push({ agent: known(slot.step.agent), start, end, kind, isCode: hasCode(slot), spot });
     }
     for (const { step, start, end } of steps) {
       if (step.action === "end" && known(step.agent) === "main") all.push({ agent: "main", start, end, kind: "rise" });
@@ -207,7 +211,7 @@ export class Reef implements Course {
    * that its light falls on it. Of all such places it takes the one in which
    * it hides the least, and which is not far from where it comes from.
    */
-  private berth({ spot, kind }: Errand, from: Point, nth: number): Point {
+  private berth({ spot, kind, isCode = false }: Errand, from: Point, nth: number): Point {
     const { width, height } = this.plan.frame;
     const isWide = width > height;
     const edge = this.width / 2 + (kind === "edit" ? 130 : 20);
@@ -217,9 +221,8 @@ export class Reef implements Course {
       for (let x = -10; x <= 10; x++) for (let y = -6; y <= 5; y++) add({ x: from.x + x * 28, y: from.y + y * 24 }, Math.hypot(x * 28, y * 24) * 0.55);
     } else {
       // With code beside the growth it takes the other side. Without code there is more going on around the growth, so it keeps away.
-      const isCode = kind === "edit" && !this.hidden;
       const ways = isCode && isWide ? [-this.side(spot)] : [-1, 1];
-      const off = 128 + spot.high * 0.16 + nth * 26 + (kind === "edit" && this.hidden ? 84 : 0);
+      const off = 128 + spot.high * 0.16 + nth * 26 + (kind === "edit" && !isCode ? 84 : 0);
       const up = spot.high * 0.62 + 46 + nth * 18;
       // In a square frame the growth is close to the top while its code is below.
       const most = isCode && !isWide ? spot.high * 0.45 + 150 : 1e6;
@@ -419,7 +422,7 @@ export class Reef implements Course {
     const edits = active.filter(({ step }) => step.action === "edit");
     const close = edits.some(({ step }) => step.spotlight) ? 2 : edits.length > 0 ? 1.8 : 1.6;
     const zoom = Math.max(wide, Math.min(close, wide * (edits.length > 0 ? 1.55 : 1.22), (width * 0.7) / (right - left), ((height - inset) * 0.72) / (down - up)));
-    const edit = edits.length === 1 && !this.hidden && edits[0]?.step.action === "edit" && edits[0].step.data.lines.length > 0;
+    const edit = edits.length === 1 && edits[0] !== undefined && hasCode(edits[0]);
     const spot = spots[0] as Spot;
     if (edit) {
       // The code goes beside the growth, or below it in a square frame, so the growth makes room.
@@ -444,3 +447,6 @@ export class Reef implements Course {
     }
   }
 }
+
+/** Whether a film plays on the reef. Animations can join other worlds, in which there is no submarine to draw. */
+export const isReef = (scene: Scene): boolean => scene.course instanceof Reef;

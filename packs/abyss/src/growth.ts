@@ -1,5 +1,6 @@
 import { besideFile, clamp, codeBeside, defineAnimation, easeInOut, easeOut, fade, keepInside, middle, mix, panel, part, pulse, rounded, shortName, type Box, type Brush, type FileState, type Point, type PanelStyle, type Scene, type Shot } from "@atogaki/stage";
 import { glowing, label, mote, noise, offCode, pop, regrow, spread, summary, tipsOf } from "./kit.js";
+import { isReef } from "./reef.js";
 import { cone, hullOf, lampAt, poseOf, vessel } from "./vessel.js";
 import { nameAgain } from "./world.js";
 
@@ -269,7 +270,7 @@ export function spotlight(g: Brush, { scene, theme, frame, agent, p, out }: Shot
     g.globalAlpha *= Math.min(1, dark * 1.6);
     regrow(g, scene, file);
     nameAgain(g, scene, file);
-    vessel(g, agent, scene, 0);
+    if (isReef(scene)) vessel(g, agent, scene, 0);
     g.restore();
     // Drawn with its lamp off, as the strong light is there already, so the lamp itself needs its shine.
     mote(g, lampAt(scene, agent), 6 * strength, light, strength);

@@ -89,7 +89,8 @@ export const polyps = defineAnimation<"read">({
   draw(g, { visits, scene, theme, out }) {
     const { look, onPanel } = theme.colors;
     for (const { file, p } of visits) {
-      if (p <= 0.05 || p >= 2) continue;
+      // A file may be looked for before it is there.
+      if (p <= 0.05 || p >= 2 || file.born < 0.1) continue;
       const tips = spread(tipsOf(scene, file), 17);
       const size = clamp(file.view.h * 0.09, 9, 15);
       for (const [index, tip] of tips.entries()) {
