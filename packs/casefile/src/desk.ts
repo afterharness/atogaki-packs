@@ -240,6 +240,18 @@ function named(g: Brush, { data, p, out, scene, theme }: Shot<"commit">): Box {
   return box;
 }
 
+/**
+ * Takes what was made of a commit away to the archive: up and out of the
+ * frame. Papers that lie on each other cannot fade, as they would all shine
+ * through each other on their way out.
+ */
+function away(g: Brush, center: Point, h: number, out: number): void {
+  const go = out * out;
+  g.translate(center.x, center.y - (center.y + h) * go);
+  g.rotate(-0.09 * go);
+  g.translate(-center.x, -center.y);
+}
+
 /** Everything that was changed goes into a folder, which is shut and stamped. */
 export const dossier = defineAnimation<"commit">({
   id: "casefile/dossier",
@@ -248,7 +260,6 @@ export const dossier = defineAnimation<"commit">({
     const { p, out, scene, theme, frame } = shot;
     const { colors } = theme;
     const tones = tonesOf(scene);
-    const alpha = 1 - out;
     const size = Math.min(1, frame.width / 1500 + 0.1);
     const [w, h] = [470 * size, 320 * size];
     const come = easeOut(part(p, 0, 0.16));
@@ -256,7 +267,9 @@ export const dossier = defineAnimation<"commit">({
     const buff = mix(colors.files[0] as string, tones.paper, 0.45);
     const box = { x: center.x - w / 2, y: center.y - h / 2, w, h };
     g.save();
-    g.globalAlpha *= come * alpha;
+    away(g, center, h, out);
+    g.save();
+    g.globalAlpha *= come;
     // The back of the folder, with a tab that sticks out.
     rounded(g, { x: box.x + w * 0.06, y: box.y - 30 * size, w: w * 0.34, h: 50 * size }, 10 * size);
     g.fillStyle = mix(buff, tones.ink, 0.14);
@@ -266,12 +279,11 @@ export const dossier = defineAnimation<"commit">({
     const inside = Math.round(4 * part(p, 0.2, 0.52));
     for (let index = 0; index < inside; index++) sheet(g, scene, { x: box.x + 26 * size + index * 9, y: box.y + (20 - index * 7) * size, w: w - 76 * size, h: h - 40 * size }, { key: 730 + index, lift: 4, color: tones.leaf });
     g.restore();
-    collect(g, scene, changedFiles(scene), center, part(p, 0.08, 0.56), 1.05 * size, alpha);
+    collect(g, scene, changedFiles(scene), center, part(p, 0.08, 0.56), 1.05 * size, 1);
     // The front swings up from its lower edge.
     const shut = easeInOut(part(p, 0.5, 0.66));
     if (shut > 0) {
       g.save();
-      g.globalAlpha *= alpha;
       g.translate(box.x, box.y + h);
       g.transform(1, 0, 0.12 * (1 - shut), shut, 0, 0);
       outline(g, w, -h * 0.96, 721, 1.4);
@@ -309,6 +321,7 @@ export const dossier = defineAnimation<"commit">({
       }
       g.restore();
     }
+    g.restore();
     named(g, shot);
   },
   affect: ({ p }) => ({ shake: 2.5 * part(p, 0.69, 0.7) * (1 - part(p, 0.71, 0.82)) }),
@@ -322,16 +335,15 @@ export const bundle = defineAnimation<"commit">({
     const { p, out, scene, theme, frame } = shot;
     const { colors } = theme;
     const tones = tonesOf(scene);
-    const alpha = 1 - out;
     const size = Math.min(1, frame.width / 1500 + 0.1);
     const [w, h] = [300 * size, 350 * size];
     const files = changedFiles(scene);
     const center = { x: frame.width / 2, y: Math.max(frame.height * 0.42, scene.inset + h / 2 + 30) };
-    collect(g, scene, files, center, part(p, 0.02, 0.5), 1.5 * size, alpha);
+    collect(g, scene, files, center, part(p, 0.02, 0.5), 1.5 * size, 1);
     const count = Math.min(9, files.length);
     const there = Math.round(count * part(p, 0.24, 0.5));
     g.save();
-    g.globalAlpha *= alpha;
+    away(g, center, h, out);
     for (let index = 0; index < there; index++) {
       g.save();
       g.translate(center.x + (noise(index, 96) - 0.5) * 16, center.y + (noise(index, 97) - 0.5) * 14 - index * 1.5);

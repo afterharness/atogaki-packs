@@ -154,11 +154,6 @@ export function pin(g: Brush, at: Point, r: number, color: string, dark: string,
   }
 }
 
-/** The point at `k` of a string that hangs between two points, `sag` lower in its middle. */
-export function hanging(a: Point, b: Point, sag: number, k: number): Point {
-  return { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k + sag * 4 * k * (1 - k) };
-}
-
 /** How far a string of a length hangs down when it is left alone. */
 export const slack = (a: Point, b: Point): number => Math.min(46, 7 + 0.085 * Math.hypot(b.x - a.x, b.y - a.y));
 
