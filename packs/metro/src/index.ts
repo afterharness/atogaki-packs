@@ -2,6 +2,7 @@ import { definePack } from "@atogaki/stage";
 import * as editions from "./editions.js";
 import * as journeys from "./journeys.js";
 import * as notices from "./notices.js";
+import * as opens from "./opens.js";
 import * as patterns from "./patterns.js";
 import * as signals from "./signals.js";
 import * as works from "./works.js";
@@ -24,4 +25,5 @@ export default definePack({
     editions.depot,
     editions.roundTrip, editions.rushHour,
   ],
+  openings: [opens.headlights, opens.doors, opens.race],
 });
