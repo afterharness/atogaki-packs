@@ -8,7 +8,7 @@ import type { Reef } from "../src/reef.js";
 import { drawPlant, heightOf, KIND_COUNT, sprout, TALLEST, type Look } from "../src/species.js";
 
 const world = abyss.world as World;
-const sizes = ["16:9", "1:1"] as const;
+const sizes = ["16:9", "1:1", "9:16"] as const;
 const make = (board: Storyboard, size: (typeof sizes)[number] = "16:9") => {
   const film = new Film({ size, theme: dawn, board }, world);
   return { film, reef: film.at(0).course as Reef };

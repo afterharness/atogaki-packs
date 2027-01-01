@@ -1,4 +1,4 @@
-import { besideFile, keepInside, panel, part, shortName, terminal, type Box, type Brush, type Scene, type Shot } from "@atogaki/stage";
+import { besideFile, codeLane, keepInside, panel, part, safeArea, safeBottom, shortName, terminal, type Box, type Brush, type Scene, type Shot } from "@atogaki/stage";
 import { Reef } from "./reef.js";
 
 /** Seconds that code lingers after its step. */
@@ -16,12 +16,10 @@ interface Writing {
 /**
  * All code of a film that can be read, and its place. While several subagents
  * edit, the stage gives each a lane of its own, which an animation is only
- * told about itself. So that others know too, this shares the room in the
- * same way.
+ * told about itself. So that others know too, this works out all of them.
  */
 function writings(scene: Scene): Writing[] {
   if (scene.abstract) return [];
-  const { width, height } = scene.frame;
   const edits = scene.steps.flatMap(({ step, start, end }) => (step.action === "edit" && step.data.lines.length > 0 ? [{ data: step.data, start, end }] : []));
   // Edits that overlap, also by way of others, are one group.
   const groups: { edit: (typeof edits)[number]; lane: number }[][] = [];
@@ -38,14 +36,8 @@ function writings(scene: Scene): Writing[] {
   }
   return groups.flatMap((group) => {
     const count = Math.max(...group.map(({ lane }) => lane)) + 1;
-    const top = Math.max(36, scene.inset);
-    const wide = Math.min((width - 72 - 24 * (count - 1)) / count, width * 0.36);
-    const high = (height * 0.6 - 60 - 24 * (count - 1)) / count;
     return group.map(({ edit: { data, start, end }, lane }) => {
-      const board = width > height
-        ? { x: 36 + (lane * (width - 72 - wide)) / (count - 1), y: top + 10, w: wide, h: Math.min(height * 0.7, height - top - 150) }
-        : { x: 36, y: height * 0.4 + lane * (high + 24), w: width - 72, h: high };
-      const own = count > 1 ? { board } : {};
+      const own = count > 1 ? { board: codeLane(scene.frame, scene.inset, lane, count) } : {};
       const fit = panel({ ...scene, ...own }, data.lines, { title: `${shortName(data.path)}  +${data.added}${data.removed ? ` −${data.removed}` : ""}` });
       return { path: data.path, start, end, fit, ...own };
     });
@@ -83,12 +75,12 @@ export function offCode(g: Brush, scene: Scene, draw: () => void, least = 1): vo
   g.restore();
 }
 
-/** The height at which a typed line ends. In a square frame others may have code where it usually goes. Then it is above that code for as long as it is shown, so that it neither hides the code nor jumps. */
+/** The height at which a typed line ends. In a square or upright frame others may have code where it usually goes. Then it is above that code for as long as it is shown, so that it neither hides the code nor jumps. */
 function seat(scene: Scene, start: number, end: number): number {
   const { width, height } = scene.frame;
-  let bottom = height - 56;
+  let bottom = safeBottom(scene.frame, 56);
   if (width > height) return bottom;
-  const taken = writings(scene).filter((other) => other.start < end - 0.01 && start < other.end - 0.01).map(({ board, fit }) => ({ top: (board?.y ?? height - fit.h - 60) - 11, h: fit.h + 22 }));
+  const taken = writings(scene).filter((other) => other.start < end - 0.01 && start < other.end - 0.01).map(({ board, fit }) => ({ top: (board?.y ?? safeBottom(scene.frame, 60) - fit.h) - 11, h: fit.h + 22 }));
   for (const { top, h } of taken.sort((a, b) => b.top - a.top)) if (top < bottom && top + h > bottom - 68) bottom = top - 16;
   return bottom;
 }
@@ -101,7 +93,7 @@ function typedBoxes(scene: Scene): { box: Box; show: number }[] {
     const text = step.action === "run" ? step.data.command : step.action === "search" ? step.data.query : step.action === "commit" ? step.data.subject : "";
     const lines = step.action === "run" && isLater ? step.data.output : [];
     const count = step.action === "search" && isLater && step.data.hits !== null ? 1 : lines.length || Number(step.action === "run" && isLater && !step.data.ok);
-    const w = Math.min(scene.frame.width - 90, Math.max((text.length + 2) * 19.2, ...lines.map((line) => line.length * 15.6)) + 56);
+    const w = Math.min(scene.frame.width - 90, safeArea(scene.frame).w, Math.max((text.length + 2) * 19.2, ...lines.map((line) => line.length * 15.6)) + 56);
     const h = 68 + count * 40 + (count ? 10 : 0);
     return [{ box: { x: (scene.frame.width - w) / 2, y: seat(scene, start, end) - h, w, h }, show: Math.min(1, (scene.t - start) / 0.12, 1 - (3 * (scene.t - end)) / LINGER) }];
   }).filter(({ show }) => show > 0);
@@ -131,7 +123,7 @@ export const covers = (scene: Scene): { box: Box; show: number }[] => [...codeBo
 export function typed(g: Brush, { scene, age, seconds }: Pick<Shot, "scene" | "age" | "seconds">, text: string, k: number, options: NonNullable<Parameters<typeof terminal>[4]>): void {
   const start = scene.t - age;
   g.save();
-  g.translate(0, seat(scene, start, start + seconds) - scene.frame.height + 56);
+  g.translate(0, seat(scene, start, start + seconds) - safeBottom(scene.frame, 56));
   terminal(g, scene, text, k, options);
   g.restore();
 }

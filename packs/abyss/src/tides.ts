@@ -1,4 +1,4 @@
-import { clamp, defineAnimation, easeInOut, easeOut, fade, keepInside, mix, part, pulse, tag, type AgentState, type Brush, type FileState, type Point, type Scene } from "@atogaki/stage";
+import { clamp, defineAnimation, easeInOut, easeOut, fade, keepInside, mix, part, pulse, safeBottom, tag, type AgentState, type Brush, type FileState, type Point, type Scene } from "@atogaki/stage";
 import { band } from "./growth.js";
 import { bubble, burst, command, glowing, isCheck, known, mote, noise, pop, regrow, spread, tipsOf } from "./kit.js";
 import { isReef } from "./reef.js";
@@ -259,7 +259,7 @@ export const cable = defineAnimation<"web">({
     const alpha = (1 - out) * part(p, 0, 0.08);
     const way = freeSide(scene, agent, age);
     const r = hullOf(scene, agent);
-    const base = { x: frame.width / 2 + way * frame.width * 0.36, y: frame.height * 0.84 };
+    const base = { x: frame.width / 2 + way * frame.width * 0.36, y: safeBottom(frame, 0) - frame.safe.h * 0.16 };
     const plug = { x: agent.x + way * r * 0.2, y: agent.y + r * 1.1 };
     const reach = easeInOut(part(p, 0.02, 0.3));
     const low = Math.max(base.y, plug.y) + 46;
