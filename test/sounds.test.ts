@@ -9,7 +9,7 @@ const packs = readdirSync(root).filter((name) => existsSync(join(root, name, "pa
 const films = packs.flatMap((name) => (["full", "bare", "tiny"] as const).map((film) => [name, film] as const));
 
 describe("the sounds", () => {
-  test.each(["arcade", "blueprint", "casefile", "clockwork", "downpour", "front-page", "graph", "hacker", "plain-terminal", "terminal"])("of %s distinguish zero results from missing paths", async (name) => {
+  test.each(["abyss", "arcade", "blueprint", "casefile", "clockwork", "downpour", "front-page", "graph", "hacker", "metro", "mixdown", "plain-terminal", "terminal"])("of %s distinguish zero results from missing paths", async (name) => {
     const { sounds } = await resolvePack(join(root, name));
     if (!sounds) throw new Error(`missing sounds for ${name}`);
     const board = sampleBoards(name).full;
