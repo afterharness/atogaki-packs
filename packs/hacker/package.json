@@ -1,13 +1,13 @@
 {
   "name": "hacker",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "description": "A vault seen from above, for the look of a heist. Every file is a plate on one of its rings, the agent picks its way in between them, and a passing check lines up the way to the core",
   "author": "AfterHarness",
   "license": "MIT",
   "private": true,
   "type": "module",
   "atogaki": {
-    "api": 3,
+    "api": 4,
     "entry": "src/index.ts",
     "theme": "theme.json",
     "sounds": "sounds.json",
@@ -21,6 +21,11 @@
       "commit": ["package"],
       "spawn": ["crew"],
       "end": ["opened", "tally"]
+    },
+    "openings": {
+      "alarm": "The alarm is on, and a beam turns around the vault",
+      "breach": "The vault is blown open, and the picture flies apart",
+      "last-number": "A dial as large as the frame races towards the last number"
     }
   }
 }

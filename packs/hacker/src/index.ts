@@ -3,6 +3,7 @@ import * as alarms from "./alarms.js";
 import * as briefs from "./briefs.js";
 import * as cuts from "./cuts.js";
 import * as jobs from "./jobs.js";
+import { alarm, breach, lastNumber } from "./openings.js";
 import * as picks from "./picks.js";
 import { world } from "./world.js";
 
@@ -20,4 +21,5 @@ export default definePack({
     jobs.tap, jobs.pack, jobs.crew,
     jobs.opened, jobs.tally,
   ],
+  openings: [alarm, breach, lastNumber],
 });
