@@ -290,5 +290,28 @@
       { "voice": "unresolved", "when": { "ok": false }, "from": 0.5, "gain": 0.9 },
       { "voice": "wind-down", "when": { "ok": false }, "from": 0.22, "gain": 0.4 }
     ]
+  },
+  "openings": {
+    "needle": [
+      { "voice": "hiss", "from": 0, "gain": 1.4 },
+      { "voice": "scrub", "from": 0.3, "gain": 1.2 },
+      { "voice": "drop", "from": 0.34, "gain": 1.3 },
+      { "voice": "swell", "from": 0.36, "gain": 1 },
+      { "voice": ["pluck", "harp"], "follow": "pace", "pace": 0.12, "from": 0.4, "to": 0.95, "every": 0.08, "climb": [0, 4, 7, 11, 14], "gain": 1 }
+    ],
+    "speaker": [
+      { "voice": "kick", "from": 0.02, "gain": 1.1 },
+      { "voice": "kick", "from": 0.34, "gain": 1.5 },
+      { "voice": "kick", "from": 0.66, "gain": 2 },
+      { "voice": "bass", "from": 0.66, "gain": 1.3 },
+      { "voice": ["hat", "hat-open"], "follow": "pace", "pace": 0.16, "from": 0.18, "to": 0.62, "every": 0.16, "gain": 0.9 }
+    ],
+    "drop": [
+      { "voice": "rise", "from": 0, "gain": 1.5 },
+      { "voice": ["stick", "hat"], "follow": "pace", "pace": 0.1, "from": 0, "to": 0.48, "every": 0.05, "climb": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9], "gain": 1 },
+      { "voice": "drop", "from": 0.62, "gain": 1.6 },
+      { "voice": "kick", "from": 0.62, "gain": 1.8 },
+      { "voice": "bass", "from": 0.63, "gain": 1.3 }
+    ]
   }
 }

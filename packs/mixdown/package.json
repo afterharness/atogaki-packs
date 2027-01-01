@@ -1,13 +1,13 @@
 {
   "name": "mixdown",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "description": "A multitrack recorder. Files are tracks, edits are takes recorded as the tape runs, and the session is a song when it is done",
   "author": "AfterHarness",
   "license": "MIT",
   "private": true,
   "type": "module",
   "atogaki": {
-    "api": 3,
+    "api": 4,
     "entry": "src/index.ts",
     "theme": "theme.json",
     "sounds": "sounds.json",
@@ -21,6 +21,11 @@
       "commit": ["bounce", "cassette"],
       "spawn": ["arm", "patchbay"],
       "end": ["from-the-top", "pressing"]
+    },
+    "openings": {
+      "needle": "The needle comes down, and music runs out of the groove",
+      "speaker": "A loudspeaker as large as the frame, and three beats",
+      "drop": "The sound builds up, goes silent for a moment, and drops"
     }
   }
 }
