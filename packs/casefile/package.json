@@ -15,7 +15,11 @@
       "read": ["loupe", "hand", "annotate"],
       "search": ["torch", "leads"],
       "edit": ["strikes", "paste", "proof", "overlay", "tight", "halves", "grille", "developed"],
-      "run": ["stamped", "cleared", "punched", "lamp-out", "accused"]
+      "run": ["stamped", "cleared", "punched", "lamp-out", "accused"],
+      "web": ["phone", "letter"],
+      "commit": ["dossier", "bundle"],
+      "spawn": ["assigned", "unravel"],
+      "end": ["solved", "archived"]
     }
   }
 }
