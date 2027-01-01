@@ -1,4 +1,4 @@
-import { clamp, defineAnimation, easeInOut, easeOut, fade, mix, part, pulse, wrap, write, type Brush, type Point, type Scene } from "@atogaki/stage";
+import { clamp, defineAnimation, easeInOut, easeOut, fade, mix, part, pulse, safeBottom, wrap, write, type Brush, type Point, type Scene } from "@atogaki/stage";
 import { belowHeadline, ledger, onPage, pageView, slip, thumbnail, ticket } from "./kit.js";
 import { Page } from "./page.js";
 import { doubleRule, noise, shadow, stockOf } from "./paper.js";
@@ -116,13 +116,13 @@ export const assignments = defineAnimation<"spawn">({
     const { onPanel, files } = theme.colors;
     const count = data.agents.length;
     const isWide = frame.width > frame.height;
-    const columns = count <= (isWide ? 4 : 2) ? count : isWide ? Math.min(4, Math.ceil(count / 2)) : 3;
+    const columns = count <= (isWide ? 4 : 2) ? count : isWide ? Math.min(4, Math.ceil(count / 2)) : frame.width < frame.height ? 2 : 3;
     const rows = Math.ceil(count / columns);
     const gap = isWide ? 34 : 22;
-    const w = Math.min(isWide ? 380 : 430, (frame.width - 110 - gap * (columns - 1)) / columns);
+    const w = Math.min(isWide ? 380 : 430, (Math.min(frame.width - 110, frame.safe.w) - gap * (columns - 1)) / columns);
     const h = Math.min(170, (frame.height * 0.66 - gap * (rows - 1)) / rows);
     const size = clamp(w / 13, 22, 27);
-    const top = belowHeadline(scene) + Math.max(20, (frame.height - belowHeadline(scene) - rows * h - (rows - 1) * gap) / 2 - 40);
+    const top = belowHeadline(scene) + Math.max(20, (safeBottom(frame, 0) - belowHeadline(scene) - rows * h - (rows - 1) * gap) / 2 - 40);
     const each = Math.min(0.1, 0.5 / count);
     for (const [nth, { id, name }] of data.agents.entries()) {
       const k = easeOut(part(p, 0.03 + nth * each, 0.3 + nth * each));
@@ -180,9 +180,9 @@ function pageIn(g: Brush, scene: Scene, x: number, y: number, scale: number, fro
 
 /** The place of the finished paper, with room for the credit and the numbers below it. */
 function rack({ frame }: Scene, wide: number, high: number): { scale: number; x: number; y: number } {
-  const room = { w: frame.width * 0.88, h: frame.height - 300 };
+  const room = { w: frame.width * 0.88, h: frame.safe.h - 300 };
   const scale = Math.min(room.w / wide, room.h / high);
-  return { scale, x: (frame.width - wide * scale) / 2, y: 62 + (room.h - high * scale) / 2 };
+  return { scale, x: (frame.width - wide * scale) / 2, y: frame.safe.y + 62 + (room.h - high * scale) / 2 };
 }
 
 /**
@@ -244,7 +244,7 @@ export const fold = defineAnimation<"end">({
     shade.addColorStop(1, fade("#000000", 0.2 * crease));
     g.fillStyle = shade;
     g.fillRect(x, y + h - 34, w, 34);
-    ledger(g, shot, frame.height - 38, part(p, 0.44, 0.56));
+    ledger(g, shot, safeBottom(frame, 38), part(p, 0.44, 0.56));
   },
 });
 
@@ -307,6 +307,6 @@ export const dryingLine = defineAnimation<"end">({
     shadow(g, { x, y, w, h: view.h * scale }, 16 + 26 * k);
     pageIn(g, scene, x, y, scale, 0, 1);
     for (const share of [0.12, 0.88]) peg(x + w * share, part(p, 0.34, 0.42));
-    ledger(g, shot, frame.height - 38, part(p, 0.44, 0.56));
+    ledger(g, shot, safeBottom(frame, 38), part(p, 0.44, 0.56));
   },
 });

@@ -1,4 +1,4 @@
-import { clamp, defineAnimation, diff, easeInOut, easeOut, fade, middle, mix, panel, part, type Box, type FileState, type Point, type Shot } from "@atogaki/stage";
+import { clamp, defineAnimation, diff, easeInOut, easeOut, fade, middle, mix, panel, part, safeBottom, type Box, type FileState, type Point, type Shot } from "@atogaki/stage";
 import { galley, lineAt, setWork, slip, summary } from "./kit.js";
 import { caret, doubleRule, handRing, noise, penned, rule, shadow, stockOf, strike, traceHand, traceLines } from "./paper.js";
 import { traceStory, type Setting } from "./story.js";
@@ -36,7 +36,7 @@ export const composingStick = defineAnimation<"edit">({
       const high = clamp(set.pitch * 1.75, 15, 22);
       const away = easeInOut(part(p, 0.82, 0.96));
       const come = easeOut(part(p, 0, 0.14));
-      const tray = { x: spot.x - 6, y: Math.min(spot.y + spot.h, frame.height - 46) - count * high, w: spot.w + 12, h: count * high };
+      const tray = { x: spot.x - 6, y: Math.min(spot.y + spot.h, safeBottom(frame, 46)) - count * high, w: spot.w + 12, h: count * high };
       g.globalAlpha *= come * (1 - away);
       g.translate(0, (1 - come) * 40 + away * 14);
       const back = { x: tray.x - 16, y: tray.y - 12, w: tray.w + 34, h: tray.h + 28 };
@@ -310,11 +310,13 @@ export const stopPress = defineAnimation<"edit">({
     const { onPanel, agent } = theme.colors;
     const isWide = frame.width > frame.height;
     const title = summary({ ...data, path: file.path });
-    const options = { wide: frame.width * (isWide ? 0.72 : 0.84), high: (frame.height - scene.inset) * 0.56, most: isWide ? 54 : 40, least: 24, title };
-    const size = panel(scene, data.lines, options);
     const pad = { x: isWide ? 64 : 32, y: 66 };
-    const w = Math.max(size.w, frame.width * (isWide ? 0.56 : 0.8)) + pad.x * 2;
-    const full = { x: (frame.width - w) / 2, y: scene.inset + (frame.height - scene.inset - size.h) / 2 - pad.y, w, h: size.h + pad.y * 2 };
+    const most = frame.safe.w - pad.x * 2;
+    const room = safeBottom(frame, 0) - scene.inset;
+    const options = { wide: Math.min(most, frame.width * (isWide ? 0.72 : 0.84)), high: room * 0.56, most: isWide ? 54 : 40, least: 24, title };
+    const size = panel(scene, data.lines, options);
+    const w = Math.max(size.w, Math.min(most, frame.width * (isWide ? 0.56 : 0.8))) + pad.x * 2;
+    const full = { x: (frame.width - w) / 2, y: scene.inset + (room - size.h) / 2 - pad.y, w, h: size.h + pad.y * 2 };
     const come = easeInOut(part(p, 0, 0.15));
     const view = file.view;
     const k = come * (1 - easeInOut(out) * 0.5);

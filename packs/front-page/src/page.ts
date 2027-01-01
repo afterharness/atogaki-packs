@@ -1,4 +1,4 @@
-import { clamp, easeInOut, easeOut, panel, part, stripRoom, type Box, type Course, type CoursePlan, type FileInfo, type Point, type Scene } from "@atogaki/stage";
+import { clamp, easeInOut, easeOut, panel, part, safeBottom, stripRoom, type Box, type Course, type CoursePlan, type FileInfo, type Point, type Scene } from "@atogaki/stage";
 import { divide, makeUp, sheetOf, type Makeup, type Sheet, type Stack } from "./grid.js";
 
 /** Share of a prompt's time after which it has been read, and moves to its place at the head of the page. */
@@ -270,14 +270,19 @@ export class Page implements Course {
 
   /** What the camera should have in view at a moment: the whole page, or an article with the page around it. */
   private aim(t: number): View {
-    const { width, height } = this.plan.frame;
+    const { width, height, safe } = this.plan.frame;
     const { page } = this.sheet;
     const { steps, stops } = this.plan;
     const isWide = width > height;
     const count = this.team(t);
-    const inset = count > 0 ? stripRoom(this.plan.frame, count) : 0;
-    const wide = Math.min(1, (width - 40) / page.w, (height - inset - 16) / page.h);
-    const whole = { x: 0, y: -inset / 2 / wide, zoom: wide };
+    const isUpright = width < height;
+    const bottom = safeBottom(this.plan.frame, 0);
+    const inset = count > 0 ? stripRoom(this.plan.frame, count) : safe.y;
+    /** How far the middle of what is free is below that of the frame. */
+    const lower = (inset - (height - bottom)) / 2;
+    // The margins of the page may be outside of the safe part, as there is nothing on them.
+    const wide = Math.min(1, (width - 40) / page.w, (bottom - inset + (isUpright ? 104 : -16)) / page.h);
+    const whole = { x: 0, y: -lower / wide, zoom: wide };
     const active = steps.flatMap((slot, index) => (slot.start <= t && t < slot.end ? [{ ...slot, index }] : []));
     const visits = stops.filter((stop) => (stop.kind === "read" || stop.kind === "edit") && stop.end > t && active.some((slot) => slot.index === stop.step));
     // A glance is over before the camera would be there.
@@ -294,21 +299,26 @@ export class Page implements Course {
     // An article that is as wide as most of the page is best seen with all of the page.
     if (isWide && right - left > page.w * BROAD) return whole;
     const proof = code && isWide ? this.proofWidth(edits.map(({ step }) => step)) : 0;
-    const free = { w: width - (proof > 0 ? proof + PROOF_GAP + 90 : width * 0.2), h: height * (code && !isWide ? 0.46 : 0.94) };
+    const free = { w: width - (proof > 0 ? proof + PROOF_GAP + 90 : width * 0.2), h: safe.h * (code && !isWide ? 0.46 : 0.94) };
     const fits = Math.min(free.w / (right - left), free.h / (down - up + 60));
     const zoom = clamp(Math.max(near, edits.length > 0 ? 420 / (right - left) : 0), Math.min(1, fits), Math.max(1, Math.min(2.1, fits)));
     const middle = { x: (left + right) / 2, y: (up + down) / 2 };
-    // The code goes beside the article, or below it in a square frame, so the article makes room.
+    // The code goes beside the article, or below it in a square or upright frame, so the article makes room.
     const side = middle.x > this.center(t) ? 1 : -1;
     const room = (right - left) * zoom;
     // It is in the middle of what the code leaves free, but never closer to it than the gap.
     const aside = proof > 0 ? Math.max(proof + 48 + PROOF_GAP + room / 2, (width + proof + PROOF_GAP) / 2) - width / 2 : 0;
-    const above = code && !isWide ? height * 0.22 : 0;
+    const above = code && !isWide ? (isUpright ? height / 2 - inset - (bottom - inset) * 0.27 : height * 0.22) : 0;
     const half = { x: width / 2 / zoom, y: height / 2 / zoom };
     const reach = Math.max(0, page.w / 2 + RIM - half.x);
     // The view begins below the headline, so that its lines are never cut in half.
     const top = zoom < READING - 0.01 ? whole.y : this.sheet.folio.y - 12 + half.y;
     const low = Math.max(top, page.y + page.h + RIM - half.y);
+    if (isUpright) {
+      // There is room above the article for the headline too, so nothing has to be kept out of view.
+      const loose = Math.max(0, page.h / 2 + RIM - safe.h / 2 / zoom);
+      return { x: clamp(middle.x, -reach, reach), y: above ? middle.y + above / zoom : clamp(middle.y, -loose, loose) - lower / zoom, zoom };
+    }
     return {
       x: proof > 0 ? middle.x - (side * aside) / zoom : clamp(middle.x, -reach, reach),
       y: above ? Math.max(top, middle.y + above / zoom) : clamp(middle.y, top, low),

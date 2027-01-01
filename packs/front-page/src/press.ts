@@ -1,14 +1,17 @@
-import { clamp, defineAnimation, easeInOut, easeOut, fade, mix, part, pulse, type Box, type Brush, type Point, type Scene } from "@atogaki/stage";
+import { clamp, defineAnimation, easeInOut, easeOut, fade, mix, part, pulse, safeBottom, type Box, type Brush, type Frame, type Point, type Scene } from "@atogaki/stage";
 import { belowHeadline, command, notice, pageView, thumbnail } from "./kit.js";
 import { check, handRing, noise, penned, shadow, stockOf, traceHand } from "./paper.js";
 import { barrel } from "./tools.js";
 
 /** The press room: commands run the press, and a commit prints the page. */
 
+/** Height of a print of the page for its width. */
+const printOf = ({ width, height }: Frame): number => (width > height ? 0.62 : width < height ? 1.38 : 1);
+
 /** A thumbnail of the page on a sheet of its own, turned a little, with what is drawn on it. */
 function proof(g: Brush, scene: Scene, at: Point, w: number, turn: number, high: number, ink: number, on?: (box: Box) => void): void {
   const { frame } = scene;
-  const h = w * (frame.width > frame.height ? 0.62 : 1);
+  const h = w * printOf(frame);
   const box = { x: -w / 2, y: -h / 2, w, h };
   g.save();
   g.translate(at.x, at.y);
@@ -25,19 +28,19 @@ function proof(g: Brush, scene: Scene, at: Point, w: number, turn: number, high:
 /**
  * Where a proof is held up: over the articles, clear of the headline and of the
  * command. While a team is at work it is smaller and at the side, as others are
- * busy on the page then. A square frame is full of their code, so there it is
+ * busy on the page then. A square or upright frame is full of their code, so there it is
  * hardly larger than the command that it belongs to.
  */
 const stand = (scene: Scene): { at: Point; w: number } => {
   const { frame, crew } = scene;
   const isWide = frame.width > frame.height;
   const top = belowHeadline(scene);
-  const room = frame.height - 190 - top;
+  const room = safeBottom(frame, 0) - 190 - top;
   const aside = crew?.presence ?? 0;
-  const alone = Math.min(frame.width * 0.66, (room * 0.98) / (isWide ? 0.62 : 1));
+  const alone = Math.min(frame.width * 0.66, (room * 0.98) / printOf(frame));
   const w = alone + ((isWide ? alone * 0.56 : frame.width * 0.19) - alone) * aside;
   const center = top + 8 + room / 2;
-  const low = isWide ? center + room * 0.16 : frame.height - 36 - w / 2;
+  const low = isWide ? center + room * 0.16 : safeBottom(frame) - (w / 2) * printOf(frame);
   return { at: { x: frame.width / 2 + (frame.width * 0.47 - w / 2 - 20) * aside, y: center + (low - center) * aside }, w };
 };
 
@@ -116,12 +119,12 @@ interface Web {
 const webOf = (scene: Scene): Web => {
   const { frame } = scene;
   const isWide = frame.width > frame.height;
-  // It is narrower while a team is at work, and above the code of a square frame.
+  // It is narrower while a team is at work, and above the code of a square or upright frame.
   const aside = scene.crew?.presence ?? 0;
   const high = isWide ? 330 - 110 * aside : 270 - 150 * aside;
   const roller = isWide ? 92 : 70;
   const top = belowHeadline(scene);
-  const center = top + (frame.height - 190 - top) / 2;
+  const center = top + (safeBottom(frame, 0) - 190 - top) / 2;
   const y = isWide ? center : center + (top + 4 - center) * aside;
   return { y, high, page: high * (isWide ? 1.42 : 1), left: isWide ? 190 : 76, right: frame.width - (isWide ? 190 : 76), roller };
 };
@@ -362,7 +365,7 @@ export const bundle = defineAnimation<"commit">({
       g.rect(box.x, box.y, box.w, box.h);
       g.clip();
       // Folded once, so only the upper half of the page is on top.
-      thumbnail(g, scene, { ...box, h: h * (isWide ? 1.24 : 2) }, 1);
+      thumbnail(g, scene, { ...box, h: h * 2 * printOf(frame) }, 1);
       g.restore();
       g.fillStyle = fade(stock.ink, 0.35);
       g.fillRect(box.x, box.y + h - 1.5, w, 1.5);
