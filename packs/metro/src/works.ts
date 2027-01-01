@@ -1,4 +1,4 @@
-import { clamp, defineAnimation, easeInOut, easeOut, mix, panel, part, pulse, scrolled, streamLines, type Brush, type Point, type Scene, type Shot } from "@atogaki/stage";
+import { clamp, defineAnimation, easeInOut, easeOut, mix, panel, part, pulse, scrolled, streamLines, type Brush, type Point, type Scene } from "@atogaki/stage";
 import { extentOf } from "./extent.js";
 import { rounded, Track } from "./geometry.js";
 import { colorOf, display, displayOf, noise, onMap, pop, route, serviceOf, stationOf, stopOf } from "./kit.js";
@@ -304,7 +304,7 @@ export const relaid = defineAnimation<"edit">({
   handles: "edit",
   spotlight: true,
   draw(g, shot) {
-    const { visits, p, out, scene, theme, frame, agent } = shot;
+    const { visits, p, out, scene, frame, agent } = shot;
     const file = visits[0]?.file;
     const station = file && stationOf(scene, file);
     if (!file || !station) return void display(g, shot);
@@ -322,8 +322,6 @@ export const relaid = defineAnimation<"edit">({
     const show = part(p, 0, 0.12) * alpha;
     const [first, last] = line.closed ? [s - line.track.length / 2, s + line.track.length / 2] : extentOf(scene, line).there;
     onMap(g, scene, () => {
-      // Its name steps back with the others, so it gets a sign of its own.
-      drawSign(g, scene, station, file, show, inks, closed < 0.5 ? inks.bad : inks.ink);
       g.globalAlpha *= show;
       stroke(g, stretchOf(line, first, last), WIDTH + 12, inks.paper, { cap: "round" });
       stroke(g, stretchOf(line, first, last), WIDTH + 3, color, { cap: "round" });
@@ -348,6 +346,8 @@ export const relaid = defineAnimation<"edit">({
         g.strokeStyle = inks.good;
         g.stroke();
       }
+      // Its name steps back with the others, so it gets a sign of its own.
+      drawSign(g, scene, station, file, 1, inks, closed < 0.5 ? inks.bad : inks.ink);
       const grown = platforms(file.lines) * TRACKS;
       const r = RADIUS * (1.25 + 0.18 * pulse(part(p, 0.58, 0.74)));
       const body = level ? { x: station.x - r, y: station.y - r - grown, w: r * 2, h: r * 2 + grown } : { x: station.x - r - grown, y: station.y - r, w: r * 2 + grown, h: r * 2 };

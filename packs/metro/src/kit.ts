@@ -1,5 +1,6 @@
 import { besideFile, clamp, codeBeside, diff, easeBack, easeInOut, measure, middle, part, panel, shortName, terminal, typeOnly, write, type Box, type Brush, type FileState, type PanelStyle, type Point, type Scene, type Shot } from "@atogaki/stage";
 import type { Station } from "./map.js";
+import { NAME } from "./names.js";
 import { inksOf, lineColor, plate, stroke, textOn } from "./print.js";
 import { Service } from "./service.js";
 
@@ -40,9 +41,11 @@ export const stationOf = (scene: Scene, file: FileState): Station | undefined =>
 /** The color of the line that a file is on. */
 export const colorOf = (scene: Scene, file: FileState): string => lineColor(scene, serviceOf(scene)?.map.stations.get(file.path)?.line.group ?? file.group, inksOf(scene));
 
+/** `+64 −2`. */
+const change = ({ added, removed }: { added: number; removed: number }): string => `+${added.toLocaleString("en-US")}${removed ? ` −${removed.toLocaleString("en-US")}` : ""}`;
+
 /** `limiter.ts  +64 −2`. */
-export const summary = (path: string, { added, removed }: { added: number; removed: number }): string =>
-  `${shortName(path)}  +${added.toLocaleString("en-US")}${removed ? ` −${removed.toLocaleString("en-US")}` : ""}`;
+export const summary = (path: string, data: { added: number; removed: number }): string => `${shortName(path)}  ${change(data)}`;
 
 export interface SignStyle {
   size?: number;
@@ -71,9 +74,15 @@ export function sign(g: Brush, scene: Scene, words: string, at: Point, { size = 
   return box;
 }
 
-/** A line of text that is typed at the foot of the frame: a command, or what is searched for. */
+/**
+ * A line of text that is typed at the foot of the frame: a command, or what is
+ * searched for. Where the code of another agent is in the way, it is left out,
+ * as half a sign says nothing, and the overview of the team has the command.
+ */
 export function line(g: Brush, scene: Scene, text: string, typed: number, out: number, options: { lines?: { text: string; color: string }[]; mark?: string; from?: string } = {}): Box {
-  return terminal(g, scene, text, typed, { ...options, alpha: 1 - out });
+  const { width, height } = scene.frame;
+  const isTaken = codeBoxes(scene).some(({ x, y, w, h }) => y + h > height - 130 && x < width / 2 + 160 && x + w > width / 2 - 160);
+  return terminal(g, scene, text, typed, { ...options, alpha: isTaken ? 0 : 1 - out });
 }
 
 /** The command of a step, with what it said once it is done. */
@@ -135,7 +144,10 @@ export function display(g: Brush, shot: Shot<"edit">, strip = 0, draw?: (strip: 
   const show = easeInOut(part(p, 0, 0.12));
   if (!place) {
     const at = stopOf(scene, file);
-    if (!scene.abstract) sign(g, scene, summary(file.path, data), { x: at.x, y: at.y + 70 }, { alpha: part(p, 0.08, 0.2) * (1 - out) });
+    const station = stationOf(scene, file);
+    const { zoom } = scene.camera;
+    // The station has its name on a sign already, so only the numbers go below that.
+    if (!scene.abstract) sign(g, scene, station ? change(data) : summary(file.path, data), station?.level ? { x: at.x, y: at.y + 27 * zoom + 46 } : { x: at.x + (station ? NAME - 4 : 0) * zoom, y: at.y + 16 * zoom + 24 }, { size: 24, anchor: station?.level ? "center" : "left", alpha: part(p, 0.08, 0.2) * (1 - out) });
     return undefined;
   }
   const { box, strip: room, color, style } = place;
@@ -171,23 +183,62 @@ export function corner(scene: Scene, file: FileState): Box {
 }
 
 /**
+ * The part of the frame that an edit has its code in while others go on.
+ * The film only tells the edit itself, so for everyone else this works it
+ * out in the same way: edits that overlap get a lane each.
+ */
+function laneOf({ steps, frame, inset }: Scene, index: number): Box | undefined {
+  let group: { index: number; lane: number }[] = [];
+  let ends: number[] = [];
+  for (const [at, { step, start, end }] of steps.entries()) {
+    if (step.action !== "edit" || step.data.lines.length === 0) continue;
+    if (ends.every((other) => other <= start + 0.01)) {
+      if (group.some((own) => own.index === index)) break;
+      [group, ends] = [[], []];
+    }
+    const free = ends.findIndex((other) => other <= start + 0.01);
+    const lane = free < 0 ? ends.length : free;
+    ends[lane] = end;
+    group.push({ index: at, lane });
+  }
+  const own = group.find((each) => each.index === index);
+  const of = ends.length;
+  if (!own || of < 2) return undefined;
+  const { width, height } = frame;
+  if (width > height) {
+    const w = Math.min((width - 72 - 24 * (of - 1)) / of, width * 0.36);
+    const top = Math.max(36, inset);
+    return { x: 36 + (own.lane * (width - 72 - w)) / (of - 1), y: top + 10, w, h: Math.min(height * 0.7, height - top - 150) };
+  }
+  const h = (height * 0.6 - 60 - 24 * (of - 1)) / of;
+  return { x: 36, y: height * 0.4 + own.lane * (h + 24), w: width - 72, h };
+}
+
+/** Where the code of all edits is that go on at a moment, or the pictures of hidden ones. */
+function codeBoxes(scene: Scene): Box[] {
+  const { steps, t } = scene;
+  return steps.flatMap(({ step, start, end }, index) => {
+    const file = step.action === "edit" && start <= t && t < end ? scene.file(step.data.path) : undefined;
+    if (!file || step.action !== "edit") return [];
+    if (scene.abstract) return isShared(scene) ? [corner(scene, file)] : [];
+    const board = laneOf(scene, index);
+    const place = displayOf({ visits: [{ file, p: 0 }], data: step.data, scene: board ? { ...scene, board } : scene });
+    return place ? [place.box] : [];
+  });
+}
+
+/**
  * Keeps an animation off the code of edits that go on at the same time, when
  * several agents are at work. Everything it draws after this is cut out there.
  */
 export function besideCode(g: Brush, scene: Scene): void {
-  const { frame, steps, t } = scene;
-  const boxes = steps.flatMap(({ step, start, end }) => {
-    const file = step.action === "edit" && start <= t && t < end ? scene.file(step.data.path) : undefined;
-    if (!file || step.action !== "edit") return [];
-    if (scene.abstract) return isShared(scene) ? [corner(scene, file)] : [];
-    const place = displayOf({ visits: [{ file, p: 0 }], data: step.data, scene });
-    return place ? [place.box] : [];
-  });
-  if (boxes.length === 0) return;
-  g.beginPath();
-  g.rect(0, 0, frame.width, frame.height);
-  for (const { x, y, w, h } of boxes) g.rect(x - 6, y - BAND - 6, w + 12, h + BAND + 12);
-  g.clip("evenodd");
+  // One after another, as two that overlap would leave a hole where both are.
+  for (const { x, y, w, h } of codeBoxes(scene)) {
+    g.beginPath();
+    g.rect(0, 0, scene.frame.width, scene.frame.height);
+    g.rect(x - 6, y - BAND - 6, w + 12, h + BAND + 12);
+    g.clip("evenodd");
+  }
 }
 
 /** Lets the map step back behind something that is shown in front of it. */

@@ -26,14 +26,16 @@ function openDoors(g: Brush, { visits, out, scene, theme, seconds }: Shot<"read"
   const each = seconds / Math.max(1, visits.length);
   for (const { file, p } of visits) {
     // A short visit leaves its doors open a little longer, or nobody would see them.
-    const over = p <= 1 ? 0 : part((p - 1) * each, 0, 0.3);
+    const over = p <= 1 ? 0 : part((p - 1) * each, 0, 0.2);
     if (p <= 0 || over >= 1) continue;
     const at = stopOf(scene, file);
     const size = scene.frame.width > scene.frame.height ? 1 : 0.9;
     const [w, h] = [196 * size, 124 * size];
     const isLevel = stationOf(scene, file)?.level ?? false;
     const low = isLevel ? at.y - 42 : at.y - 32 * Math.max(1, scene.camera.zoom * 0.8);
-    const box = { x: clamp(isLevel ? at.x - w / 2 : at.x + 26, 24, scene.frame.width - w - 24), y: Math.max(scene.inset + 16, low - h), w, h };
+    const box = { x: clamp(isLevel ? at.x - w / 2 : at.x + 26, 24, scene.frame.width - w - 24), y: low - h, w, h };
+    // At the top of the frame there is only room below the name.
+    if (box.y < scene.inset + 16) box.y = at.y * 2 - low;
     // A plate with the name of a line is hidden as a whole, or not at all.
     for (const line of serviceOf(scene)?.map.lines ?? []) {
       for (const own of line.plates) {
@@ -346,12 +348,16 @@ function globe(g: Brush, { x, y }: Point, r: number, color: string, width: numbe
 export const farTerminal = defineAnimation<"web">({
   id: "metro/far-terminal",
   handles: "web",
+  // The line to it is only there for a while, so no station or name disappears behind it.
+  under: true,
   draw(g, { data, p, out, scene, theme, agent, frame }) {
     const { colors } = theme;
     const inks = inksOf(scene);
     const isWide = frame.width > frame.height;
     const side = agent.x > frame.width / 2 ? -1 : 1;
-    const end = { x: frame.width / 2 + side * frame.width * (isWide ? 0.36 : 0.3), y: Math.max(scene.inset + 84, frame.height * 0.14) };
+    // The foot of the frame is free of names, unless it is needed for what other agents do.
+    const isLow = !isShared(scene);
+    const end = isLow ? { x: frame.width / 2 + side * frame.width * (isWide ? 0.1 : 0.03), y: frame.height - 92 } : { x: frame.width / 2 + side * frame.width * (isWide ? 0.36 : 0.3), y: Math.max(scene.inset + 84, frame.height * 0.14) };
     const rise = Math.abs(agent.y - end.y);
     const turn = { x: agent.x + side * rise, y: end.y };
     // Diagonally to the height of the terminal and then straight on, or the other way around where there is no room for that.
@@ -363,14 +369,14 @@ export const farTerminal = defineAnimation<"web">({
     besideCode(g, scene);
     g.globalAlpha = 1 - out;
     // It begins in front of the agent's train, and the train that runs on it stops in front of the terminal.
-    const [from, to] = [Math.min(34, track.length / 4), track.length - 78];
-    if (track.length * laid > from) route(g, scene, track.slice(from, track.length * laid), 1, inks.look, width);
+    const [from, to] = [Math.min(84, track.length / 4), track.length - 78];
+    if (track.length * laid > from) route(g, scene, track.slice(Math.min(34, from), track.length * laid), 1, inks.look, width);
     const k = pop(part(p, 0.2, 0.4));
     const r = 40 * k;
     disc(g, end, r + 6, inks.paper);
     disc(g, end, r, colors.panel);
     if (k > 0.2) globe(g, end, r * 0.62, data.status !== null && data.status >= 400 ? colors.bad : colors.onPanel, 3.4);
-    sign(g, scene, data.host, { x: end.x, y: end.y + 72 }, { size: 30, alpha: part(p, 0.16, 0.3) });
+    sign(g, scene, data.host, isLow ? { x: end.x + side * 62, y: end.y } : { x: end.x, y: end.y + 72 }, { size: 32, alpha: part(p, 0.16, 0.3), anchor: !isLow ? "center" : side > 0 ? "left" : "right" });
     const way = p < 0.56 ? easeInOut(part(p, 0.2, 0.5)) : 1 - easeInOut(part(p, 0.6, 0.94));
     if (p > 0.18 && p < 0.96) {
       const s = from + (to - from) * way;

@@ -1,4 +1,4 @@
-import { clamp, defineAnimation, easeInOut, easeOut, glyph, mix, part, pulse, type Box, type Brush, type FileState, type Point, type Scene, type Shot } from "@atogaki/stage";
+import { clamp, defineAnimation, easeInOut, easeOut, glyph, mix, part, pulse, type Box, type Brush, type FileState, type Point, type Shot } from "@atogaki/stage";
 import { rounded, Track } from "./geometry.js";
 import { colorOf, corner, isShared, noise, pop, sign, stopOf, summary, veil } from "./kit.js";
 import { capsule, disc, inksOf, lineColor, plate, stroke, textOn } from "./print.js";
@@ -45,7 +45,7 @@ export const loops = defineAnimation<"edit">({
   handles: "edit",
   abstract: true,
   draw(g, shot) {
-    const { visits, data, p, out, scene, frame } = shot;
+    const { visits, data, p, scene, frame } = shot;
     const file = visits[0]?.file;
     if (!file) return;
     const inks = inksOf(scene);
@@ -93,7 +93,7 @@ export const mosaic = defineAnimation<"edit">({
   handles: "edit",
   abstract: true,
   draw(g, shot) {
-    const { visits, data, p, out, scene, theme, frame } = shot;
+    const { visits, data, p, scene, theme, frame } = shot;
     const file = visits[0]?.file;
     if (!file) return;
     const inks = inksOf(scene);
@@ -151,7 +151,7 @@ export const interlacing = defineAnimation<"edit">({
   handles: "edit",
   abstract: true,
   draw(g, shot) {
-    const { visits, data, p, out, scene, frame } = shot;
+    const { visits, data, p, scene, frame } = shot;
     const file = visits[0]?.file;
     if (!file) return;
     const inks = inksOf(scene);

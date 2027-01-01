@@ -187,7 +187,7 @@ export class Service implements Course {
 
   /** How much of the map has been drawn in the opening, from 0 to 1. */
   laid(t: number): number {
-    return easeInOut(part(t, this.asked ? this.opening * ASKED : 0, this.opening + 0.1));
+    return easeInOut(part(t, this.asked ? this.opening * (ASKED + 0.07) : 0, this.opening + 0.1));
   }
 
   camera(t: number): View {
@@ -230,9 +230,10 @@ export class Service implements Course {
     const all = room(frame);
     const does = (action: string) => active.some(({ step }) => step.action === action);
     const top = Math.max(all.y, inset + 24);
-    // Commands, tickets, and the numbers at the end are at the foot of the frame. Output needs more of it.
+    // Commands, tickets, and the numbers at the end are at the foot of the frame. Output needs more of it, and so does a goods train.
     const said = Math.max(0, ...active.map(({ step }) => (step.action === "run" ? Math.min(2, step.data.output.length) : 0)));
-    const foot = does("end") ? 172 : 78 + said * 22;
+    const isDone = active.some(({ step }) => step.action === "run" && step.data.ok);
+    const foot = does("end") ? 172 : 78 + said * 22 + (isDone ? 30 : 0);
     const space = { ...all, y: top, h: all.y + all.h - top - foot };
     const wide = Math.min(this.map.fit, space.w / bounds.w, space.h / bounds.h);
     /** Puts a point of the map at a point of the frame, but never shows more than a little of what is beyond the map. */

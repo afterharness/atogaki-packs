@@ -1,10 +1,11 @@
 import { clamp, defineAnimation, easeInOut, easeOut, measure, mix, part, pulse, write, type AgentState, type Brush, type FileState, type Point, type Scene } from "@atogaki/stage";
-import { besideCode, colorOf, command, isCheck, onMap, pop, serviceOf, sign, stationOf, stopOf, veil } from "./kit.js";
+import { besideCode, colorOf, command, isCheck, onMap, pop, serviceOf, stationOf, stopOf, veil } from "./kit.js";
 import { linesOf, rangeOf } from "./extent.js";
 import { cross, disc, inksOf, lineColor, plate, stroke, textOn, tick } from "./print.js";
 import { placeOf, stretchOf } from "./rails.js";
 import { WIDTH } from "./shapes.js";
 import { liveryOf, looseTrain } from "./trains.js";
+import { drawSign } from "./world.js";
 
 /** Commands: signals along the lines show whether traffic can go on. */
 
@@ -127,7 +128,7 @@ export const goodsTrain = defineAnimation<"run">({
     const inks = inksOf(scene);
     besideCode(g, scene);
     const box = command(g, shot);
-    const rail = box.y - 11;
+    const rail = box.y - 34;
     const [left, right] = [Math.min(box.x, scene.frame.width / 2 - 330), Math.max(box.x + box.w, scene.frame.width / 2 + 330)];
     const show = part(p, 0, 0.1) * clamp(1 - 3 * out);
     const done = part(p, 0.42, 0.5);
@@ -248,13 +249,13 @@ export const barriers = defineAnimation<"run">({
       // The stretch in question, in its own color over the veil.
       const half = 52 * size;
       g.fillStyle = mix(inks.paper, inks.bad, 0.16);
-      g.fillRect(-30 * size, -half, 60 * size, half * 2);
+      g.fillRect(-30 * size, -half, 44 * size, half * 2);
       plate(g, { x: -6 * size, y: -half, w: 12 * size, h: half * 2 }, mix(colorOf(scene, file), inks.paper, 0.55 * part(p, 0.42, 0.5)), 0);
       for (const side of [-1, 1] as const) {
         g.save();
         g.translate(-38 * size, side * half);
-        g.rotate(-side * (1 - down) * 1.15);
-        const long = 84 * size;
+        g.rotate(side * (1 - down) * 1.4);
+        const long = 62 * size;
         plate(g, { x: -5, y: -9.5 * size, w: long + 9, h: 19 * size }, inks.paper, 5);
         plate(g, { x: 0, y: -6 * size, w: long, h: 12 * size }, mix(inks.paper, "#ffffff", 0.7), 3);
         for (let band = 0; band < 4; band++) {
@@ -266,15 +267,17 @@ export const barriers = defineAnimation<"run">({
         disc(g, { x: -38 * size, y: side * half }, 8 * size, inks.ink);
       }
       g.restore();
+      const station = stationOf(scene, file);
+      const name = part(p, 0.48, 0.58) * alpha;
+      // It lies exactly on the one that the map has for the station in use.
+      if (name > 0 && station) onMap(g, scene, () => drawSign(g, scene, station, file, name, inks, inks.bad));
       const shut = pop(part(p, 0.46, 0.6)) * alpha;
       if (shut > 0) {
-        const r = 30 * size * shut;
+        const r = 24 * size * shut;
         disc(g, at, r + 5, inks.paper);
         disc(g, at, r, inks.bad);
         cross(g, at, r * 0.4, r * 0.26, mix(inks.paper, "#ffffff", 0.7));
       }
-      const name = part(p, 0.48, 0.58) * alpha;
-      if (name > 0 && !scene.abstract) sign(g, scene, file.name, level ? { x: at.x, y: at.y + 74 * size } : { x: at.x + 56 * size, y: at.y }, { size: 27, anchor: level ? "center" : "left", color: inks.bad, alpha: name });
     }
     command(g, shot);
   },

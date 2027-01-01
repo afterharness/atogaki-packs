@@ -206,7 +206,8 @@ export const depot = defineAnimation<"spawn">({
     const middle = scene.inset + (frame.height - scene.inset) / 2;
     const show = easeOut(part(p, 0, 0.14));
     const left = Math.max(186, frame.width * 0.14);
-    g.globalAlpha = 1 - out;
+    // It is gone by the time that the agents begin with their work.
+    g.globalAlpha = 1 - Math.max(out, part(p, 0.9, 1));
     veil(g, scene, 0.9 * show);
     const size = Math.min(34, row * 0.42);
     const names = crewNames(data.agents.map(({ name }) => name), isWide ? 34 : 26);
@@ -368,8 +369,7 @@ export const rushHour = defineAnimation<"end">({
         const swell = pulse(part(p, 0.04 + index * 0.02, 0.44 + index * 0.02));
         for (const { way, far } of rangeOf(scene, own, from)) {
           if (far < 2) continue;
-          const points = Array.from({ length: 41 }, (_, at) => placeOf(own, from + way * far * k * (at / 40)));
-          stroke(g, points, 11.5 + 5 * swell, mix(color, data.ok ? inks.good : inks.bad, 0.35 * swell), { cap: "round" });
+          stroke(g, stretchOf(own, from, from + way * far * k), 11.5 + 5 * swell, data.ok ? color : mix(color, inks.bad, 0.35 * swell), { cap: "round" });
         }
         const count = clamp(Math.round(track.length / 330), 1, 4);
         const livery = { body: mix(color, "#ffffff", 0.82), outline: colors.panel, stripe: color, glass: colors.panel, cars: 2 };
