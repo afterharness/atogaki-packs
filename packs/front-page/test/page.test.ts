@@ -51,6 +51,23 @@ test.each(cases)("%i articles in %i sections fill the page, and none lies on ano
   }
 });
 
+test.each(cases)("each section of %i articles in %i has one label, right above its first article", (count, folders) => {
+  for (const isWide of [true, false]) {
+    const { body } = sheetOf(isWide ? { width: 1920, height: 1080 } : { width: 1080, height: 1080 });
+    const makeup = makeUp(repo(count, folders), body, isWide);
+    const all = places(makeup, () => 1);
+    const named = makeup.sections.filter(({ name }) => name !== "");
+    expect(named.map(({ group }) => group).sort((a, b) => a - b)).toEqual(Array.from({ length: folders }, (_, index) => index));
+    for (const { box, above, files } of makeup.sections) {
+      const first = all.get((files[0] as FileInfo).path) as Box;
+      const stack = makeup.stacks.find((item) => item.files.some(({ path }) => path === above));
+      const label = above && stack ? { ...box, y: first.y - stack.label, h: stack.label } : box;
+      if (above) expect(box.x).toBeCloseTo(first.x, 3);
+      for (const article of all.values()) expect(overlap(label, article)).toBe(false);
+    }
+  }
+});
+
 test("a column makes room for a new article without a jump", () => {
   const { body } = sheetOf({ width: 1920, height: 1080 });
   const files = repo(40, 6);

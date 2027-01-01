@@ -99,13 +99,13 @@ export type Work = (file: FileInfo) => number;
  * The one that the session worked on most is its lead story, and files that it
  * never touches get half, as they are only there.
  */
-export const weightOf = (file: FileInfo, work: Work): number =>
+const weightOf = (file: FileInfo, work: Work): number =>
   (4 + Math.sqrt(Math.min(1200, Math.max(file.before, file.after)))) * (file.idle ? 0.5 : 1 + 2.6 * work(file) ** 2);
 
 const sum = <T>(items: T[], of: (item: T) => number): number => items.reduce((total, item) => total + of(item), 0);
 
 /** More articles get more and narrower columns, as on a real page. */
-export function columnsFor(count: number, isWide: boolean): number {
+function columnsFor(count: number, isWide: boolean): number {
   const steps = isWide ? [[2, 4], [6, 5], [22, 6], [40, 7]] : [[6, 3], [26, 4]];
   return (steps.find(([most]) => count <= (most as number))?.[1] as number | undefined) ?? (isWide ? 8 : 5);
 }
@@ -140,7 +140,7 @@ function strain(band: Unit[], columns: number, height: number, column: number, l
     const tight = Math.max(0, needs / height - 1) * 6;
     // An article reads best a little taller than wide, so neither a flat strip nor a thin ribbon will do.
     const wide = Math.max(1, span / unit.files.length) * column;
-    const high = ((height - LABEL) * Math.min(1, span / unit.files.length));
+    const high = (height - LABEL) * Math.min(1, span / unit.files.length);
     return { uneven, shape: Math.abs(Math.log(Math.max(0.05, high / wide) / 1.1)), tight, share: unit.weight / total };
   });
   return sum(each, (item) => item.share * item.uneven + (0.4 * item.shape) / band.length + item.tight / band.length);
@@ -158,27 +158,73 @@ function cuts(length: number, most: number): number[][] {
   return all;
 }
 
-/** A stack of files in a box. */
-const stackIn = (box: Box, span: number, files: FileInfo[], gap: number, openers: Set<string>): Stack => ({
-  ...box, span, files, gap, openers, label: Math.min(LABEL, (0.36 * box.h) / files.length),
+/** A stack of files in a box. The label of the section that it begins with is above the box, so only later ones need room in it. */
+const stackIn = (box: Box, span: number, files: FileInfo[], gap: number, openers = new Set<string>()): Stack => ({
+  ...box, span, files, gap, openers: new Set(files.slice(1).flatMap(({ path }) => (openers.has(path) ? [path] : []))), label: Math.min(LABEL, (0.36 * box.h) / files.length),
 });
+
+/**
+ * Lays out small sections that share a unit. They run on from column to column
+ * in their order, as text does, so that each keeps its files together below its label.
+ */
+function pour({ sections, files }: Unit, box: Box, span: number, column: number, gap: number, weigh: (file: FileInfo) => number): Stack[] {
+  const openers = new Set(sections.map((members) => (members[0] as FileInfo).path));
+  const count = Math.min(span, files.length);
+  const total = sum(files, weigh);
+  const loads: FileInfo[][] = [[]];
+  let done = 0;
+  for (const [index, file] of files.entries()) {
+    const load = loads.at(-1) as FileInfo[];
+    const isFull = done + weigh(file) / 2 > (total * loads.length) / count || files.length - index <= count - loads.length;
+    if (load.length > 0 && loads.length < count && isFull) loads.push([file]);
+    else load.push(file);
+    done += weigh(file);
+  }
+  const spans = share(loads.map((load) => sum(load, weigh)), span, loads.map(() => span));
+  let from = 0;
+  return loads.map((load, index) => {
+    const own = spans[index] as number;
+    from += own;
+    return stackIn({ x: box.x + (from - own) * (column + GUTTER), y: box.y, w: own * column + (own - 1) * GUTTER, h: box.h }, own, load, gap, openers);
+  });
+}
+
+/**
+ * The labels of the sections in a unit. One that begins at the head of a column
+ * has its line over all columns that it goes on to, and one that begins further
+ * down has it there. `box` is the line at the head of the whole unit.
+ */
+function labels({ sections }: Unit, stacks: Stack[], box: Box): Section[] {
+  const describe = (members: FileInfo[], over: Box): Omit<Section, "above"> => ({ name: (members[0] as FileInfo).dir, group: (members[0] as FileInfo).group, box: over, files: members });
+  if (sections.length === 1) return sections.map((members) => describe(members, box));
+  return sections.flatMap((members): Section[] => {
+    const first = members[0] as FileInfo;
+    const begins = stacks.find(({ files }) => files.includes(first)) as Stack;
+    const heads = stacks.filter(({ files }) => members.includes(files[0] as FileInfo));
+    const last = heads.at(-1);
+    const line = (from: Stack, to: Stack): Box => ({ x: from.x, y: box.y, w: to.x + to.w - from.x, h: box.h });
+    if (begins.files[0] === first) return [describe(members, line(begins, last ?? begins))];
+    // The columns that it goes on to have its color at their head, but not its name again.
+    return [{ ...describe(members, line(begins, begins)), above: first.path }, ...(heads[0] && last ? [{ ...describe(members, line(heads[0], last)), name: "" }] : [])];
+  });
+}
 
 /**
  * Lays out one unit. An article that stands out runs across the top of its
  * section, as a lead story does, and the others share the columns below it.
  */
-function fill(files: FileInfo[], box: Box, span: number, column: number, gap: number, openers: Set<string>, weigh: (file: FileInfo) => number): Stack[] {
+function fill(files: FileInfo[], box: Box, span: number, column: number, gap: number, weigh: (file: FileInfo) => number): Stack[] {
   const sorted = [...files].sort((a, b) => weigh(b) - weigh(a));
   const at = (index: number) => box.x + index * (column + GUTTER);
   const wide = (count: number) => count * column + (count - 1) * GUTTER;
-  if (span === 1 || files.length === 1) return [stackIn(box, span, openers.size > 0 ? files : sorted, gap, openers)];
+  if (span === 1 || files.length === 1) return [stackIn(box, span, sorted, gap)];
   if (files.length <= span) {
     const spans = share(sorted.map(weigh), span, sorted.map(() => span));
     let from = 0;
     return sorted.map((file, index): Stack => {
       const own = spans[index] as number;
       from += own;
-      return stackIn({ x: at(from - own), y: box.y, w: wide(own), h: box.h }, own, [file], gap, openers);
+      return stackIn({ x: at(from - own), y: box.y, w: wide(own), h: box.h }, own, [file], gap);
     });
   }
   const [lead, ...rest] = sorted as [FileInfo, ...FileInfo[]];
@@ -186,7 +232,7 @@ function fill(files: FileInfo[], box: Box, span: number, column: number, gap: nu
   if (rest.length >= span && span <= 3 && !lead.idle && box.h * part > LEAST * 2) {
     const h = Math.min(box.h * 0.56, Math.max(box.h * part, LEAST * 2.4));
     const below = { ...box, y: box.y + h + gap, h: box.h - h - gap };
-    return [stackIn({ ...box, h }, span, [lead], gap, openers), ...fill(rest, below, span, column, gap, openers, weigh)];
+    return [stackIn({ ...box, h }, span, [lead], gap), ...fill(rest, below, span, column, gap, weigh)];
   }
   const loads = Array.from({ length: span }, () => ({ files: [] as FileInfo[], weight: 0 }));
   for (const file of sorted) {
@@ -194,7 +240,7 @@ function fill(files: FileInfo[], box: Box, span: number, column: number, gap: nu
     load.files.push(file);
     load.weight += weigh(file) + 4;
   }
-  return loads.map((load, index) => stackIn({ x: at(index), y: box.y, w: column, h: box.h }, 1, load.files, gap, openers));
+  return loads.map((load, index) => stackIn({ x: at(index), y: box.y, w: column, h: box.h }, 1, load.files, gap));
 }
 
 /**
@@ -233,11 +279,11 @@ export function makeUp(files: FileInfo[], body: Box, isWide: boolean, work: Work
     const bands = split(ends);
     if (bands.some((band) => band.length > columns)) return Infinity;
     const high = heights(bands);
-    // The lead story is what the page is about, so it is never as narrow as the others.
-    const first = bands[0]?.[0] as Unit;
-    const wide = share([...first.files].map(weigh).sort((a, b) => b - a), Math.max(first.files.length, spansOf(bands[0] as Unit[], columns)[0] as number), first.files.map(() => columns))[0];
-    const lead = wide === 1 ? 0.5 : 0;
-    return sum(bands, (band) => strain(band, columns, high[bands.indexOf(band)] as number, column, Math.min(90, each * 0.9))) / bands.length + bands.length * 0.03 + lead;
+    const own = sum(bands, (band) => strain(band, columns, high[bands.indexOf(band)] as number, column, Math.min(90, each * 0.9))) / bands.length;
+    // The lead story is what the page is about, so it should not be as narrow as the others.
+    const first = bands[0] as Unit[];
+    const isNarrow = (spansOf(first, columns)[0] as number) <= (first[0] as Unit).files.length;
+    return own + bands.length * 0.03 + (isNarrow ? 0.5 : 0);
   };
   const ways = cuts(units.length, units.length > 14 ? 3 : 4).map((ends) => ({ ends, cost: rate(ends) }));
   const even = Array.from({ length: Math.ceil(units.length / columns) }, (_, index) => Math.min(units.length, (index + 1) * columns));
@@ -256,12 +302,10 @@ export function makeUp(files: FileInfo[], body: Box, isWide: boolean, work: Work
       const x = body.x + from * (column + GUTTER);
       const w = span * column + (span - 1) * GUTTER;
       from += span;
-      const openers = new Set(unit.sections.slice(1).map((members) => (members[0] as FileInfo).path));
-      made.stacks.push(...fill(unit.files, { x, y: y + LABEL, w, h: h - LABEL }, span, column, gap, openers, weigh));
-      for (const [at, members] of unit.sections.entries()) {
-        const first = members[0] as FileInfo;
-        made.sections.push({ name: first.dir, group: first.group, box: { x, y, w, h: LABEL }, files: members, ...(at > 0 ? { above: first.path } : {}) });
-      }
+      const box = { x, y: y + LABEL, w, h: h - LABEL };
+      const stacks = unit.sections.length > 1 ? pour(unit, box, span, column, gap, weigh) : fill(unit.files, box, span, column, gap, weigh);
+      made.stacks.push(...stacks);
+      made.sections.push(...labels(unit, stacks, { x, y, w, h: LABEL }));
     }
     y += h + BAND;
   }

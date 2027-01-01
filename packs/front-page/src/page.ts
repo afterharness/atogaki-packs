@@ -29,7 +29,7 @@ export const BROAD = 0.55;
 export const PROOF_GAP = 64;
 
 /** How far down an article its text begins, in world units. */
-export const HEAD = 30;
+const HEAD = 30;
 
 /** Something that sends an agent somewhere, with its time in the film. */
 interface Errand {

@@ -6,13 +6,22 @@ import { crownPiece, doubleRule, rule, shadow, stockOf, type Stock } from "./pap
 import { printed, story } from "./story.js";
 import { editor } from "./tools.js";
 
-/** The composing table, in front of a lamp that is brighter the further the work is. */
+/** The composing table. Most of it is under the page, so a plain color has to do, which is also quick to draw. */
 function backdrop(g: Brush, scene: Scene): void {
   const { width, height } = scene.frame;
   const { table, tableLit } = stockOf(scene);
+  g.fillStyle = mix(table, tableLit, 0.45);
+  g.fillRect(0, 0, width, height);
+}
+
+/** The bare table, with the light of the lamp on it, for when the page is taken off it at the end. `k` is how much of the light is there. */
+export function clearTable(g: Brush, scene: Scene, k: number): void {
+  const { width, height } = scene.frame;
+  const { table, tableLit } = stockOf(scene);
+  backdrop(g, scene);
   const light = g.createLinearGradient(0, 0, width * 0.4, height);
-  light.addColorStop(0, tableLit);
-  light.addColorStop(1, table);
+  light.addColorStop(0, fade(tableLit, k));
+  light.addColorStop(1, fade(table, k));
   g.fillStyle = light;
   g.fillRect(0, 0, width, height);
 }
@@ -44,21 +53,23 @@ function label(g: Brush, scene: Scene, page: Page, { name, group, box, above, fi
   // A section that shares a column with others moves along with its first article.
   const high = above && first ? page.labelAbove(first) : LABEL;
   const y = above && first ? page.place(first, t).y - high : box.y;
+  const thin = Math.min(1, high / LABEL);
   const here = Math.max(...files.map((file) => page.opened(file, t))) * page.laid(t);
   const reach = easeOut(here);
   const known = Math.max(0, ...files.map((file) => scene.file(file.path)?.seen ?? 0));
   const own = theme.colors.files[group % theme.colors.files.length] as string;
   const shade = mix(stock.pencil, stock.ink, Math.max(known, printed(scene) * 0.7));
-  rule(g, { x, y: y + 4 }, { x: x + w * reach, y: y + 4 }, 1.3, shade);
-  const parts = name.split("/").filter((item, index, all) => item !== "src" || all.length === 1);
+  rule(g, { x, y: y + 4 * thin }, { x: x + w * reach, y: y + 4 * thin }, 1.3, shade);
+  const parts = name.split("/").filter((item, _, all) => item !== "src" || all.length === 1);
   while (parts.length > 2) parts.shift();
   const text = parts.join("/");
   const style = { size: 15, weight: 800, color: shade, scenery: true } as const;
   const wide = text ? Math.min(w, measure(g, scene, text, style)) : 24;
   // The block grows out of the line as the section comes into use.
   g.fillStyle = mix(stock.pencil, own, 0.25 + 0.75 * known);
-  g.fillRect(x, y + 3.4, wide * reach, 2 + 2.6 * known);
-  if (text) write(g, scene, text, x, y + Math.min(18, high * 0.68), { ...style, size: Math.min(15, high * 0.62, (15 * w) / Math.max(w, measure(g, scene, text, style))), alpha: here });
+  g.fillRect(x, y + 3.4 * thin, wide * reach, (2 + 2.6 * known) * thin);
+  // Without room for its name, a section has only its color.
+  if (text && high > 13) write(g, scene, text, x, y + Math.min(18, high * 0.68), { ...style, size: Math.min(15, high * 0.62, (15 * w) / Math.max(w, measure(g, scene, text, style))), alpha: here });
 }
 
 /** The page without its articles: paper, ornaments, headline, and the rules between sections. */

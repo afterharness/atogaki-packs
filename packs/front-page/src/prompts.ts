@@ -185,7 +185,7 @@ export const roller = defineAnimation<"prompt">({
     const high = box.h + 44;
     const body = { x: x - thick / 2, y: box.y - 22, w: thick, h: high };
     shadow(g, body, 20);
-    barrel(g, scene, body, true, mix(stock.ink, "#3a3f44", 0.35));
+    barrel(g, scene, body, true, mix(stock.ink, stock.steel[0], 0.3));
     // The fork that holds it, and its handle.
     const [dark, plain] = stock.steel;
     g.fillStyle = plain;

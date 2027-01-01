@@ -3,7 +3,7 @@ import { belowHeadline, ledger, onPage, pageView, slip, thumbnail, ticket } from
 import { Page } from "./page.js";
 import { doubleRule, noise, shadow, stockOf } from "./paper.js";
 import { barrel, pencil } from "./tools.js";
-import { world } from "./world.js";
+import { clearTable, world } from "./world.js";
 
 /** What goes on around the page: news from outside, work that is handed out, and the finished paper. */
 
@@ -60,7 +60,7 @@ export const wire = defineAnimation<"web">({
     g.save();
     g.globalAlpha *= 1 - out;
     shadow(g, box2, 18);
-    barrel(g, scene, box2, true, mix(stockOf(scene).ink, "#4a4f55", 0.4));
+    barrel(g, scene, box2, true, mix(stockOf(scene).ink, stockOf(scene).steel[0], 0.4));
     barrel(g, scene, { x: box2.x - 16, y: y - 48 - 2 * pulse((p * 14) % 1) * (k < 1 ? 1 : 0), w: 30, h: 96 }, true);
     g.restore();
   },
@@ -144,7 +144,8 @@ export const assignments = defineAnimation<"spawn">({
       g.fillStyle = color;
       g.fillRect(box.x, box.y, box.w, 7);
       doubleRule(g, box.x + 16, box.y + 24, box.w - 32, onPanel, 2.4);
-      const lines = wrap(name, Math.floor((w - 40) / (size * 0.602))).slice(0, 2);
+      const all = wrap(name, Math.floor((w - 40) / (size * 0.602)));
+      const lines = all.slice(0, 2).map((text, index) => (index === 1 && all.length > 2 ? `${text.slice(0, Math.floor((w - 40) / (size * 0.602)) - 1)}…` : text));
       for (const [index, text] of lines.entries()) write(g, scene, text, box.x + 20, box.y + 52 + index * size * 1.3, { size, weight: 800, color: onPanel, line: nth * 3 + index });
       const fill = part(p, 0.34 + nth * each, 0.62 + nth * each);
       // Notes below it, in pencil.
@@ -198,7 +199,7 @@ export const fold = defineAnimation<"end">({
     const lift = easeInOut(part(p, 0.02, 0.2));
     const turn = part(p, 0.14, 0.38);
     const drop = easeInOut(part(p, 0.36, 0.54));
-    world.backdrop(g, scene);
+    clearTable(g, scene, part(p, 0, 0.16));
     const half = 0.5;
     const end = rack(scene, view.w, view.h * half);
     const scale = 1 - 0.1 * lift + (end.scale - 0.9) * drop;
@@ -256,7 +257,7 @@ export const dryingLine = defineAnimation<"end">({
     const view = pageView(scene);
     const stock = stockOf(scene);
     const isWide = frame.width > frame.height;
-    world.backdrop(g, scene);
+    clearTable(g, scene, part(p, 0, 0.16));
     const k = easeInOut(part(p, 0.03, 0.38));
     const end = rack(scene, view.w, view.h);
     const line = end.y - 8;

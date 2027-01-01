@@ -33,7 +33,7 @@ export function stockOf({ theme, scenery }: Scene): Stock {
   const light = isLight(finish.ground);
   const paper = isLight(start.ground) === light ? scenery.ground : mix(finish.ground, scenery.ground, 0.28);
   const ink = mix(contrast(colors.onPanel, finish.ground) > contrast(colors.panel, finish.ground) ? colors.onPanel : colors.panel, paper, 0.03);
-  const metal = mix(scenery.line, light ? "#ffffff" : "#8f97a0", light ? 0.42 : 0.3);
+  const metal = mix(scenery.line, "#ffffff", light ? 0.42 : 0.18);
   return {
     paper, ink,
     fresh: mix(paper, "#ffffff", light ? 0.62 : 0.1),

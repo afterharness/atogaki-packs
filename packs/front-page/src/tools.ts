@@ -143,7 +143,7 @@ export function knife(g: Brush, scene: Scene, at: Point, size: number, lean: num
   g.lineWidth = 1.2;
   g.strokeStyle = dark;
   g.stroke();
-  barrel(g, scene, { x: size * 1.8, y: -size * 0.4, w: size * 4.2, h: size * 0.72 }, false, mix(stockOf(scene).ink, "#4a4f55", 0.4));
+  barrel(g, scene, { x: size * 1.8, y: -size * 0.4, w: size * 4.2, h: size * 0.72 }, false, mix(stockOf(scene).ink, stockOf(scene).steel[0], 0.4));
   g.fillStyle = dark;
   for (const ring of [2.1, 2.4, 2.7]) g.fillRect(size * ring, -size * 0.4, size * 0.1, size * 0.72);
   g.restore();

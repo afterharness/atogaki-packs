@@ -45,7 +45,8 @@ export function setting(g: Brush, scene: Scene, page: Page, file: FileState): Se
   const full = shortName(file.path);
   const wide = measure(g, scene, full, { size: 100, weight: 800, color: "#000000", font: scene.theme.fonts.display, scenery: true });
   const most = Math.min(makeup.title * (1 + 0.5 * (span - 1)), 64);
-  const size = Math.max(Math.min(most, SMALL), Math.min(most, (box.w / wide) * 100));
+  // On a page that is crowded beyond reason, the height of the article is the limit, so that no name runs into the next.
+  const size = Math.min(Math.max(Math.min(most, SMALL), Math.min(most, (box.w / wide) * 100)), Math.max(1, box.h * 0.8));
   // A name that is too long even in the smallest type loses its beginning.
   const name = tail(full, Math.max(6, Math.floor((full.length * box.w * 100) / (wide * size))));
   const pitch = clamp(makeup.column / 34, 6.4, 9.5);

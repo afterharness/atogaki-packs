@@ -185,7 +185,7 @@ export const inking = defineAnimation<"edit">({
       g.fillRect(spot.x - 4, from, spot.w + 8, wet);
       g.restore();
       g.globalAlpha *= come * (1 - gone);
-      brayer(g, scene, { x: spot.x + spot.w / 2, y: y - (1 - come) * 40 }, spot.w + 14, thick, -1, mix(stock.ink, "#30363b", 0.4));
+      brayer(g, scene, { x: spot.x + spot.w / 2, y: y - (1 - come) * 40 }, spot.w + 14, thick, -1, mix(stock.ink, stock.steel[0], 0.3));
     });
   },
 });
@@ -197,7 +197,7 @@ export const proofMarks = defineAnimation<"edit">({
   needs: ["lines"],
   abstract: false,
   draw(g, shot) {
-    const { p, data, scene, theme, out } = shot;
+    const { p, data, theme, out } = shot;
     const color = theme.colors.agent;
     let ring: Box | undefined;
     const box = setWork(g, shot, (set, file) => {

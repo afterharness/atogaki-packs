@@ -42,7 +42,7 @@ const stand = (scene: Scene): { at: Point; w: number } => {
 };
 
 /** A proof rises out of the press through a pair of rollers at the foot of the sheet, as far as `k`. */
-function pull(g: Brush, scene: Scene, k: number, draw: (at: Point, w: number, high: number) => void): void {
+function pull(scene: Scene, k: number, draw: (at: Point, w: number, high: number) => void): void {
   const { at, w } = stand(scene);
   const { frame } = scene;
   const rise = (1 - easeOut(k)) * (frame.height - at.y + w * 0.3);
@@ -59,7 +59,7 @@ export const cleanProof = defineAnimation<"run">({
     const away = easeInOut(part(p, 0.88, 1)) * 0.5 + out * 0.5;
     g.save();
     g.globalAlpha *= (1 - out) * part(p, 0, 0.06);
-    pull(g, scene, part(p, 0.02, 0.4), (at, w, high) => {
+    pull(scene, part(p, 0.02, 0.4), (at, w, high) => {
       proof(g, scene, { x: at.x, y: at.y - away * 20 }, w, -0.018, high, 0.35 + 0.65 * part(p, 0.1, 0.4), (box) => {
         const size = w * 0.17;
         check(g, { x: box.x + box.w - size * 0.8, y: box.y + box.h - size * 0.75 }, size, easeOut(part(p, 0.44, 0.6)), w * 0.013, theme.colors.good);
@@ -83,7 +83,7 @@ export const spoiledProof = defineAnimation<"run">({
     const slip = easeOut(part(p, 0.42, 0.54));
     g.save();
     g.globalAlpha *= (1 - out) * part(p, 0, 0.06);
-    pull(g, scene, k, (at, w, high) => {
+    pull(scene, k, (at, w, high) => {
       proof(g, scene, { x: at.x, y: at.y + 10 * slip }, w, -0.018 + 0.066 * slip, high, 0.35 + 0.45 * part(p, 0.1, 0.4), (box) => {
         const width = w * 0.011;
         for (const [nth, [from, to]] of ([[{ x: 0.12, y: 0.86 }, { x: 0.9, y: 0.16 }], [{ x: 0.14, y: 0.2 }, { x: 0.88, y: 0.84 }]] as const).entries()) {
