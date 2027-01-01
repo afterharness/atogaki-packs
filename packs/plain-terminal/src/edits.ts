@@ -28,12 +28,12 @@ export const feed = defineAnimation<"edit">({
   id: "plain-terminal/feed",
   handles: "edit",
   draw(g, shot) {
-    const { p, out, scene, agent, theme } = shot;
+    const { p, out, agent, theme } = shot;
     const code = codeOf(g, shot);
     if (!code) return;
     const { box, script, block } = code;
     const k = part(p, ...TIMES.body);
-    const color = fade(theme.colors.agent, 0.9 * part(p, 0.06, 0.12) * (1 - Math.max(out, part(p, 0.9, 1))));
+    const color = fade(agent.color ?? theme.colors.agent, 0.9 * part(p, 0.06, 0.12) * (1 - Math.max(out, part(p, 0.9, 1))));
     if (!script || !block) {
       rule(g, box.x, box.x + box.w * k, box.y + box.h + 6, 3, color);
       return;

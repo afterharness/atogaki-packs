@@ -9,11 +9,12 @@ import { TIMES } from "./transcript.js";
 export const select = defineAnimation<"read">({
   id: "plain-terminal/select",
   handles: "read",
-  draw(g, { visits, scene }) {
+  draw(g, { visits, scene, step }) {
     const { text: color } = shades(scene);
     for (const { file, p } of visits) {
-      if (p <= 0 || p >= 1.15) continue;
-      const { text, x, y, w, size } = nameOf(g, scene, file);
+      const name = p > 0 && p < 1.15 ? nameOf(g, scene, file, step) : undefined;
+      if (!name) continue;
+      const { text, x, y, w, size } = name;
       const pad = size * 0.16;
       const wide = w + pad * 2;
       inverse(g, scene, text, { x, y }, size, { from: x - pad + wide * easeInOut(part(p, 0.65, 1.15)), to: x - pad + wide * easeOut(part(p, 0, 0.4)), color });
@@ -71,27 +72,27 @@ export const tally = defineAnimation<"search">({
   },
 });
 
-/** A request goes out along the line and leaves the frame, and comes back with the answer. */
+/** A request runs out along the line and leaves the frame. With the answer, another one comes back to where it began. */
 export const roundtrip = defineAnimation<"web">({
   id: "plain-terminal/roundtrip",
   handles: "web",
   draw(g, shot) {
-    const { data, p, out, scene, theme, frame } = shot;
+    const { data, p, out, theme, frame } = shot;
     const status = data.status === null ? "" : String(data.status);
     const { end, right, y, size } = lineOf(g, shot, `${data.method} ${data.host}`, TIMES.typed.web[1], ">", p > TIMES.answer.web && status ? { lines: [{ text: status, color: theme.colors.look }] } : {});
-    const start = end + size * CHAR;
-    const away = frame.width + size * 7;
-    const going = easeInOut(part(p, TIMES.typed.web[1], 0.44));
-    const coming = easeOut(part(p, 0.42, TIMES.answer.web + 0.04));
+    const [near, far] = [end + size * CHAR, right - status.length * size * CHAR - size * CHAR];
     const gap = size * 0.95;
+    const train = gap * 7;
+    const going = part(p, 0.2, TIMES.answer.web);
+    const coming = part(p, TIMES.answer.web, 0.94);
     for (let index = 0; index < 7; index++) {
       const long = size * (0.7 - index * 0.08);
-      const head = coming > 0 ? away + (right - size * 7 - away) * coming + index * gap : start + (away - start) * going - index * gap;
-      const alpha = (1 - index * 0.11) * (coming > 0 ? 1 - part(p, 0.66, 0.86) : part(going, 0, 0.04)) * (1 - out);
-      const from = coming > 0 ? head : head - long;
-      // On the way back they end where the answer begins to stand.
-      if (alpha <= 0 || from < (coming > 0 ? Math.min(right, frame.width) + size * 0.3 : start)) continue;
-      g.fillStyle = fade(theme.colors.agent, alpha);
+      const back = coming > 0;
+      const head = back ? far - (far + train - near) * coming + index * gap : near + (frame.width + train - near) * going - index * gap;
+      const from = back ? head : head - long;
+      // On the way back they come out of the answer, and go into the address.
+      if (from < near || (back && from + long > far)) continue;
+      g.fillStyle = fade(theme.colors.agent, (1 - index * 0.11) * (1 - out));
       g.fillRect(from, y - size * 0.08, long, size * 0.16);
     }
   },

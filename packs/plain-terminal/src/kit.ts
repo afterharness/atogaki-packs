@@ -84,17 +84,22 @@ export function inverse(g: Brush, scene: Scene, text: string, at: Point, size: n
   g.restore();
 }
 
-/** The name of a file as it stands on screen: on its line of the transcript, or below the file in another world. */
-export function nameOf(g: Brush, scene: Scene, file: FileState): Point & { text: string; w: number; size: number } {
+/**
+ * The name of a file that a step is at, as it stands on screen: on a line of
+ * the transcript, or below the file in another world. Nothing if its line says
+ * something else by now.
+ */
+export function nameOf(g: Brush, scene: Scene, file: FileState, step: Shot["step"]): (Point & { text: string; w: number; size: number }) | undefined {
   const script = scriptOf(scene);
-  const latest = script?.latest(file.path, scene.t);
-  if (script && latest?.entry) {
-    const { entry } = latest;
+  const entry = script?.blockOf(step)?.entries.find(({ path }) => path === file.path);
+  if (script && entry) {
     const { size } = script.grid;
     return { text: entry.text, ...onScreen(scene, { x: entry.x, y: entry.y + entry.h / 2 }), w: entry.text.length * size * CHAR, size };
   }
-  if (script && latest?.job && latest.act) {
-    const { job, act } = latest;
+  if (script) {
+    const job = script.jobs.get(step.agent);
+    const act = job && script.act(job, scene.t);
+    if (!job || act?.text !== file.path || act.action !== step.action) return undefined;
     const { size, row } = job.team;
     const text = script.said(job.team, act);
     return { text, ...onScreen(scene, { x: script.columns(job.team).from, y: script.jobY(job, scene.t) + row / 2 }), w: text.length * size * CHAR, size };
