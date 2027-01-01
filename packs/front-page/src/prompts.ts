@@ -37,8 +37,8 @@ function setUp(g: Brush, shot: Shot<"prompt">): Setup {
     ? { x: view.x + view.w * 0.08, y: view.y + view.h * 0.17, w: view.w * 0.84, h: view.h * 0.62 }
     : { x: frame.width * 0.16, y: Math.max(60, scene.inset + 20), w: frame.width * 0.68, h: 190 };
   const away = first ? easeInOut(part(p, ASKED, LANDED)) : target ? 1 : 0;
-  // What is printed on the page from here on is drawn by the world.
-  const alpha = scene.course instanceof Page ? (p < LANDED ? 1 : 0) : first ? 1 - away : 1 - out;
+  // What is printed on the page from here on is drawn by the world. So is the headline before, which has to be gone first.
+  const alpha = scene.course instanceof Page ? (p < LANDED ? (first ? 1 : part(age, 0.14, 0.3)) : 0) : first ? 1 - away : 1 - out;
   const own = setHeadline(g, scene, data.text, large, { most: first ? (isWide ? 158 : 116) : 76, least: 22 });
   // Words leave one after another, from the first to the last, so that none runs into one that is still on its way.
   const leaves = (index: number) => (first ? ASKED + (LANDED - ASKED) * 0.5 * (index / Math.max(1, own.length - 1)) : 0);

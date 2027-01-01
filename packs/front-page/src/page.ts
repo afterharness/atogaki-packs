@@ -176,7 +176,7 @@ export class Page implements Course {
     if (!now || now.step.action !== "prompt") return undefined;
     const lands = now.start + (now.end - now.start) * LANDED;
     const before = prompts[at - 1]?.step;
-    if (t < lands && before?.action === "prompt") return { ...before.data, ink: 1 - part(t, now.start, now.start + 0.25) };
+    if (t < lands && before?.action === "prompt") return { ...before.data, ink: 1 - part(t, now.start, now.start + 0.18) };
     return { ...now.step.data, ink: t < lands ? 0 : 1 };
   }
 
