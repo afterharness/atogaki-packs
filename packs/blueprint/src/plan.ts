@@ -185,12 +185,19 @@ function schedule(g: Brush, scene: Scene, crew: Crew): void {
   });
 }
 
+/** The building's outline in each shape of the frame. */
+const SHEETS: Record<Scene["frame"]["size"], Box> = {
+  "16:9": { x: -860, y: -450, w: 1720, h: 900 },
+  "1:1": { x: -480, y: -470, w: 960, h: 940 },
+  "9:16": { x: -480, y: -600, w: 960, h: 1200 },
+};
+
 /**
  * The blueprint's world: the repo as the floor plan of one building. Rooms
  * keep their place, and what changes is how much is drawn in them.
  */
 export const plan: World = {
-  layout: (files, { frame }) => layout(files, frame.size === "16:9" ? { x: -860, y: -450, w: 1720, h: 900 } : { x: -480, y: -470, w: 960, h: 940 }),
+  layout: (files, { frame }) => layout(files, SHEETS[frame.size]),
   box: (place) => place,
   zoom: { near: 2.3, far: 0.5 },
   travel: "fly",
