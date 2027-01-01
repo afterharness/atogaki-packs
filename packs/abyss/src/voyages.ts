@@ -2,7 +2,7 @@ import { clamp, defineAnimation, easeInOut, easeOut, fade, mix, part, pulse, tag
 import { band } from "./growth.js";
 import { bubble, burst, changed, flower, mote, noise, pop, spread, tipsOf, totals, traceFish } from "./kit.js";
 import { Reef } from "./reef.js";
-import { offCode, typed } from "./room.js";
+import { leaving, offCode, typed } from "./room.js";
 import { hullOf, vessel } from "./vessel.js";
 import { surfaceAt } from "./water.js";
 
@@ -134,7 +134,7 @@ export const launch = defineAnimation<"spawn">({
       const post = reef?.posts.get(item.id);
       const at = post ? { x: (post.x - camera.x) * camera.zoom + frame.width / 2, y: (post.y - camera.y) * camera.zoom + frame.height / 2 } : (fallback[index] as Point);
       const here: Point = drone && reef ? drone : at;
-      const from = 0.04 + (index / data.agents.length) * 0.24;
+      const from = leaving(index, data.agents.length);
       const k = easeInOut(part(p, from, from + 0.2));
       if (k > 0) {
         const slack = 46 + 20 * Math.sin(scene.t * 1.4 + index);

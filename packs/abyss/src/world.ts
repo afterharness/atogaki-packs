@@ -235,7 +235,8 @@ function names(g: Brush, scene: Scene, reef: Reef, { dir, x, y, w, tier }: Ledge
   const parts = dir.split("/").filter((name) => name !== "src");
   const folder = parts.slice(-2).join("/");
   const seen = Math.max(0, ...own.map(({ file }) => knownOf(file)));
-  if (folder) write(g, scene, folder, x + w / 2, y + FACE - 15, { size: step(size * 0.88), weight: 800, align: "center", color: mix(rock, mix(colors.onPanel, colors.files[(own[0]?.file.group ?? 0) % colors.files.length] as string, 0.6), 0.3 + 0.5 * seen), scenery: true });
+  const clear = clearOf(over, onScreen(scene, { x: x + w / 2 - folder.length * size * 0.27, y: y + FACE - 15 - size * 0.34, w: folder.length * size * 0.54, h: size * 0.68 }));
+  if (folder) write(g, scene, folder, x + w / 2, y + FACE - 15, { size: step(size * 0.88), weight: 800, align: "center", alpha: clear, color: mix(rock, mix(colors.onPanel, colors.files[(own[0]?.file.group ?? 0) % colors.files.length] as string, 0.6), 0.3 + 0.5 * seen), scenery: true });
 }
 
 /** The name of a file in use, large enough to read at a glance, on a dark glass. It grows out of the small one, and stays in view as long as its growth does. */

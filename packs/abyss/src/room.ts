@@ -1,4 +1,5 @@
-import { besideFile, keepInside, panel, shortName, terminal, type Box, type Brush, type Scene, type Shot } from "@atogaki/stage";
+import { besideFile, keepInside, panel, part, shortName, terminal, type Box, type Brush, type Scene, type Shot } from "@atogaki/stage";
+import { Reef } from "./reef.js";
 
 /** Seconds that code lingers after its step. */
 const LINGER = 0.35;
@@ -106,8 +107,25 @@ function typedBoxes(scene: Scene): { box: Box; show: number }[] {
   }).filter(({ show }) => show > 0);
 }
 
+/** When the name of a new drone comes up, as a share of the step that sends them out. They leave one after another. */
+export const leaving = (index: number, count: number): number => 0.04 + (index / count) * 0.24;
+
+/** Where the names of new drones are on screen right now. */
+function tagBoxes(scene: Scene): { box: Box; show: number }[] {
+  const { course: reef, camera, frame } = scene;
+  if (!(reef instanceof Reef)) return [];
+  return scene.steps.flatMap(({ step, start, end }) => (step.action !== "spawn" || scene.t < start || scene.t > end + LINGER ? [] : step.data.agents.flatMap(({ id, name }, index) => {
+    const post = reef.posts.get(id);
+    if (!post || !name) return [];
+    const from = leaving(index, step.data.agents.length);
+    const w = name.length * 14.4 + 26;
+    const box = { x: (post.x - camera.x) * camera.zoom + (frame.width - w) / 2, y: (post.y - camera.y) * camera.zoom + frame.height / 2 + 30, w, h: 41 };
+    return [{ box, show: Math.min(part((scene.t - start) / (end - start), from + 0.1, from + 0.24), 1 - (scene.t - end) / LINGER) }];
+  })));
+}
+
 /** Everything that lies over the reef right now and has something to read on it. */
-export const covers = (scene: Scene): { box: Box; show: number }[] => [...codeBoxes(scene), ...typedBoxes(scene)];
+export const covers = (scene: Scene): { box: Box; show: number }[] => [...codeBoxes(scene), ...typedBoxes(scene), ...tagBoxes(scene)];
 
 /** A line that somebody types, at the bottom of the frame or above the code of others. */
 export function typed(g: Brush, { scene, age, seconds }: Pick<Shot, "scene" | "age" | "seconds">, text: string, k: number, options: NonNullable<Parameters<typeof terminal>[4]>): void {
