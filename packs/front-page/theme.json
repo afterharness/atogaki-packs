@@ -1,0 +1,22 @@
+{
+  "id": "front-page",
+  "start": { "sky": "#1f2224", "horizon": "#2a2e30", "ground": "#cbcac4", "line": "#64645f" },
+  "finish": { "sky": "#2b3436", "horizon": "#3b4749", "ground": "#f6f0e2", "line": "#2a2622" },
+  "colors": {
+    "panel": "#fffdf8",
+    "onPanel": "#16130f",
+    "mutedOnPanel": "#625b50",
+    "agent": "#1c5fd0",
+    "look": "#8a5800",
+    "good": "#116a3a",
+    "bad": "#c8141e",
+    "files": ["#22456e", "#8a5a14", "#1e5b4a", "#6e2338", "#4c5661", "#5d3d72", "#7c4a26", "#2a2521"]
+  },
+  "fonts": { "display": "Playfair Display", "code": "JetBrains Mono" },
+  "files": [
+    { "family": "Playfair Display", "weight": 500, "file": "@fontsource/playfair-display/files/playfair-display-latin-500-normal.woff2" },
+    { "family": "Playfair Display", "weight": 800, "file": "@fontsource/playfair-display/files/playfair-display-latin-800-normal.woff2" },
+    { "family": "JetBrains Mono", "weight": 500, "file": "@fontsource/jetbrains-mono/files/jetbrains-mono-latin-500-normal.woff2" },
+    { "family": "JetBrains Mono", "weight": 800, "file": "@fontsource/jetbrains-mono/files/jetbrains-mono-latin-800-normal.woff2" }
+  ]
+}

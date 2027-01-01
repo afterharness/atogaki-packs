@@ -1,0 +1,15 @@
+{
+  "name": "front-page",
+  "version": "1.0.0",
+  "description": "A newspaper being made. The prompt is the headline, every file is an article on one broadsheet page, edits are set in metal type, and a commit rolls the press",
+  "author": "AfterHarness",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "atogaki": {
+    "api": 2,
+    "entry": "src/index.ts",
+    "theme": "theme.json",
+    "animations": {}
+  }
+}
