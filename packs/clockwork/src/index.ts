@@ -5,6 +5,7 @@ import * as finale from "./finale.js";
 import * as inspection from "./inspection.js";
 import { underTray } from "./kit.js";
 import * as opening from "./opening.js";
+import * as opens from "./opens.js";
 import * as trials from "./trials.js";
 import { world } from "./world.js";
 
@@ -24,4 +25,5 @@ export default definePack({
     dispatch.hands,
     finale.dial, finale.casing,
   ].map(underTray),
+  openings: [opens.descent, opens.midnight, opens.firstTick],
 });
