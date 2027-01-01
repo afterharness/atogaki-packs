@@ -150,7 +150,7 @@ function reflection(g: Brush, scene: Scene, file: FileState, scale: number): voi
   g.save();
   g.translate(x + w / 2, foot + 25 * scale);
   g.rotate(Math.PI / 2);
-  write(g, scene, shorten(typeOnly(shortName(file.path)), 14), 0, 0, { size: PRINT * scale, weight: 800, color: mix(mix(color, lettering(scene), 0.72), colors.bad, file.bad * 0.6), alpha: known * 0.95 * here, scenery: true });
+  write(g, scene, shorten(typeOnly(shortName(file.path)), 18), 0, 0, { size: PRINT * scale, weight: 800, color: mix(mix(color, lettering(scene), 0.72), colors.bad, file.bad * 0.6), alpha: known * 0.95 * here, scenery: true });
   g.restore();
 }
 
