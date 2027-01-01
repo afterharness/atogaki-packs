@@ -289,7 +289,7 @@ export class Movement implements Course {
     const [up, down] = [Math.min(...wheels.map(({ y, tip }) => y - tip)), Math.max(...wheels.map(({ y, tip }) => y + tip))];
     const box = { x: (left + right) / 2, y: (up + down) / 2, w: right - left, h: down - up };
     const edits = active.filter(({ step }) => step.action === "edit");
-    const close = edits.some(({ step }) => step.spotlight) ? 2.3 : edits.length > 0 ? 1.75 : 1.45;
+    const close = edits.some(({ step }) => step.spotlight) ? 2.3 : edits.length > 0 ? 1.85 : 1.8;
     const edit = edits.length === 1 && !this.hidden && edits[0]?.step.action === "edit" && edits[0].step.data.lines.length > 0;
     const room = edit ? (isWide ? { w: 0.44, h: 0.62 } : { w: 0.66, h: 0.44 }) : { w: 0.66, h: 0.66 };
     const zoom = Math.max(wide, Math.min(close, (width * room.w) / box.w, ((height - inset) * room.h) / box.h));

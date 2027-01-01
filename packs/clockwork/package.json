@@ -11,7 +11,9 @@
     "entry": "src/index.ts",
     "theme": "theme.json",
     "animations": {
-      "prompt": ["caseback", "graver", "rosette"]
+      "prompt": ["caseback", "graver", "rosette"],
+      "read": ["loupe", "oil", "gauge"],
+      "search": ["regulator", "raking"]
     }
   }
 }

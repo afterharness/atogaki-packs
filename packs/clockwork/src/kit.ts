@@ -19,14 +19,19 @@ export interface Shown {
   r: number;
   unit: number;
   look: Look;
+  /** Middle of the plate with its name, if there is one on it. */
+  name?: Point;
 }
+
+/** A point of the movement on screen. */
+export const onScreen = ({ camera, frame }: Scene, { x, y }: Point): Point => ({ x: (x - camera.x) * camera.zoom + frame.width / 2, y: (y - camera.y) * camera.zoom + frame.height / 2 });
 
 /** The wheel of a file as it is on screen right now. In the worlds of other packs, the file gets a wheel for the moment. */
 export function wheelOn(scene: Scene, file: FileState): Shown {
   const movement = movementOf(scene);
   const wheel = movement?.train.wheels.get(file.path);
   const at = middle(file.view);
-  if (movement && wheel) return { at, r: wheel.r * scene.camera.zoom, unit: MODULE * scene.camera.zoom, look: lookOf(scene, movement, file, wheel) };
+  if (movement && wheel) return { at, r: wheel.r * scene.camera.zoom, unit: MODULE * scene.camera.zoom, look: lookOf(scene, movement, file, wheel), name: onScreen(scene, wheel.name) };
   const teeth = teethFor(Math.max(file.before, file.after));
   const r = clamp(Math.min(file.view.w, file.view.h) / 2, 30, 110);
   return { at, r, unit: (2 * r) / teeth, look: { teeth, phase: scene.t * 0.3, metal: paint(scene, file), piercing: piercingFor(file.index, teeth), pivot: { steel: scene.scenery.line } } };
@@ -81,9 +86,9 @@ export function fitLines(g: Brush, scene: Scene, text: string, wide: number, sty
 export const summary = (path: string, { added, removed }: { added: number; removed: number }): string =>
   `${shortName(path)}  +${Math.ceil(added).toLocaleString("en-US")}${removed ? ` −${Math.ceil(removed).toLocaleString("en-US")}` : ""}`;
 
-/** Names a file below its wheel, for what goes on with it. */
-export function label(g: Brush, scene: Scene, text: string, { at, r, unit }: Shown, alpha: number, size = 22): void {
-  if (alpha > 0) tag(g, scene, text, { x: at.x, y: at.y + r + unit + 12 }, { size, anchor: "top", alpha });
+/** Names a file, for what goes on with it: over the small plate on its wheel, or below a wheel that has none. */
+export function label(g: Brush, scene: Scene, text: string, { at, r, unit, name }: Shown, alpha: number, size = 24): void {
+  if (alpha > 0) tag(g, scene, text, name ?? { x: at.x, y: at.y + r + unit + 12 }, { size, anchor: name ? "center" : "top", alpha });
 }
 
 /** The command of a step, with what it said once it is done. */
