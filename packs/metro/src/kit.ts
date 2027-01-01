@@ -125,7 +125,7 @@ export function displayOf(shot: Pick<Shot<"edit">, "visits" | "data" | "scene">,
   const side = service?.aside(file.path) ?? 1;
   // Small ones are in the middle of their half of the frame, and large ones reach to its edge.
   const x = !isWide ? (frame.width - w) / 2 : side > 0 ? Math.min(frame.width - 56 - w, frame.width * 0.72 - w / 2) : Math.max(56, frame.width * 0.28 - w / 2);
-  const at = board || !service ? besideFile(scene, file, { w, h }) : { x, y: isWide ? (frame.height - h + shown) / 2 : frame.height - h - 56 };
+  const at = board || !service ? besideFile(scene, file, { w, h }) : { x, y: isWide ? (frame.height - h + shown) / 2 : Math.min(frame.height - h - 56, frame.height * 0.75 - h / 2) };
   const box = { x: clamp(at.x, 36, Math.max(36, frame.width - 36 - w)), y: clamp(at.y, Math.min(top, frame.height - 36 - h), frame.height - 36 - h), w, h };
   return { box, strip: { x: box.x, y: box.y - BAND - shown, w, h: shown }, color: colorOf(scene, file), style };
 }

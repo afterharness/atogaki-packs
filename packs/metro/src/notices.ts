@@ -177,8 +177,9 @@ export const allStops = defineAnimation<"prompt">({
       const rail = y + size * 0.74;
       const last = words.at(-1) as Word;
       const end = left + last.x + last.w + size * 0.5;
-      const from = 0.02 + (index / rows.length) * 0.2;
-      const head = -140 + (end + 140) * easeInOut(part(p, from, from + 0.3));
+      const from = (index / rows.length) * 0.2;
+      // They come in at full speed and brake at the end of their row.
+      const head = -60 + (end + 60) * easeOut(part(p, from, from + 0.32));
       const color = lineColor(scene, index, inks);
       const start = -160 + (frame.width + 400) * away;
       const front = head + (frame.width + 400) * easeInOut(part(p, ASKED - 0.03, ASKED + 0.15)) * (first ? 1 : 0);

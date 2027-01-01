@@ -30,7 +30,9 @@ function room(g: Brush, { visits, data, p, out, scene, frame }: Shot<"edit">, fi
   }
   const box = corner(scene, file);
   const inks = inksOf(scene);
-  sign(g, scene, words, { x: box.x + box.w / 2, y: box.y + box.h + 30 }, { size: 24, alpha });
+  // On the side away from the station, which has a sign of its own.
+  const isAbove = box.y < stopOf(scene, file).y;
+  sign(g, scene, words, { x: box.x + box.w / 2, y: isAbove ? box.y - 32 : box.y + box.h + 30 }, { size: 24, alpha });
   plate(g, { x: box.x - 9, y: box.y - 9, w: box.w + 18, h: box.h + 18 }, colorOf(scene, file), 18);
   plate(g, { x: box.x - 4, y: box.y - 4, w: box.w + 8, h: box.h + 8 }, inks.paper, 13);
   g.beginPath();

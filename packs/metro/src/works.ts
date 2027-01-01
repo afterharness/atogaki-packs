@@ -83,7 +83,7 @@ export const newStops = defineAnimation<"edit">({
 /** Strip of a display in which the ground is seen from the side. */
 const STRIP = 124;
 
-/** A tunnel is bored above the code: the machine advances as fast as the code is written, and leaves a lined tube behind. */
+/** A tunnel is bored above the code: the machine advances as fast as the code is written, and leaves a lined tunnel behind. */
 export const tunnel = defineAnimation<"edit">({
   id: "metro/tunnel",
   handles: "edit",
@@ -104,7 +104,7 @@ export const tunnel = defineAnimation<"edit">({
         plate(g, { x, y, w: size * 1.5, h: size }, mix(earth, stone % 3 ? colors.panel : colors.mutedOnPanel, 0.3), size * 0.3);
       }
       const head = strip.x + 70 + (strip.w - 84) * easeInOut(part(p, 0.06, 0.82));
-      // The tube with a ring of lining for every few pixels, and a track on its floor.
+      // The tunnel with a ring of lining for every few pixels, and a track on its floor.
       g.fillStyle = mix(colors.panel, "#000000", 0.25);
       g.fillRect(strip.x, middle - half, head - strip.x - 44, half * 2);
       for (const y of [middle - half - 7, middle + half]) {
