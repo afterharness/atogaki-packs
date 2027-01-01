@@ -5,6 +5,7 @@ import * as desk from "./desk.js";
 import * as drafts from "./drafts.js";
 import * as leads from "./leads.js";
 import * as notes from "./notes.js";
+import * as opens from "./opens.js";
 import { world } from "./world.js";
 
 /** Casefile: a session as a case that is solved on a corkboard, under a lamp, with red string. */
@@ -24,4 +25,5 @@ export default definePack({
     desk.assigned, desk.unravel,
     desk.solved, desk.archived,
   ],
+  openings: [opens.redString, opens.match, opens.shadow],
 });
