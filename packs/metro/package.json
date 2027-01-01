@@ -1,0 +1,14 @@
+{
+  "name": "metro",
+  "version": "1.0.0",
+  "description": "A transit map. Folders are lines and files are stations, which open as the agent calls at them in its train",
+  "author": "AfterHarness",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "atogaki": {
+    "api": 2,
+    "entry": "src/index.ts",
+    "theme": "theme.json"
+  }
+}
