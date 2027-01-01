@@ -46,6 +46,12 @@ export function wheelName(path: string): string {
 /** Size of the names on the wheels, in world units. They are made to be read from afar, and do not get larger than that up close. */
 export const nameSize = ({ train }: Movement, zoom: number): number => Math.min(train.letters.file, 29 / zoom);
 
+type Step = CoursePlan["steps"][number]["step"];
+
+/** Whether the code of a step is going to be on a panel. In abstract films every letter of it is a block, and none is. */
+const showsCode = (step: Step): step is Extract<Step, { action: "edit" }> =>
+  step.action === "edit" && step.data.lines.some(({ text }) => /[^█\s]/.test(text));
+
 /** The small plate with the name of a wheel's file, in world units. */
 export function nameBox({ path, name }: Wheel, size: number): Box {
   const w = wheelName(path).length * size * 0.6 + size;
@@ -308,7 +314,7 @@ export class Movement implements Course {
   private isShared(index: number): boolean {
     const { steps } = this.plan;
     const own = steps[index] as CoursePlan["steps"][number];
-    return steps.some(({ step, start, end }, at) => at !== index && step.action === "edit" && step.data.lines.length > 0 && start < own.end - 0.01 && own.start < end - 0.01);
+    return steps.some(({ step, start, end }, at) => at !== index && showsCode(step) && start < own.end - 0.01 && own.start < end - 0.01);
   }
 
   /**
@@ -317,9 +323,8 @@ export class Movement implements Course {
    * put on the wheel, and those that leave the wheel in sight name it themselves.
    */
   titled({ path }: Wheel, t: number): number {
-    if (path.includes("█")) return 0;
     return Math.max(0, ...this.plan.steps.map(({ step, start, end }) =>
-      step.action === "edit" && step.data.path === path && step.data.lines.length > 0 ? clamp((t - start) / 0.15) * (1 - clamp((t - end) / 0.25)) : 0));
+      showsCode(step) && step.data.path === path ? clamp((t - start) / 0.15) * (1 - clamp((t - end) / 0.25)) : 0));
   }
 
   /**
@@ -332,7 +337,7 @@ export class Movement implements Course {
     let [from, strength] = [frame.height, 0];
     if (frame.width > frame.height) return { from, strength };
     for (const [index, { step, start, end }] of steps.entries()) {
-      if (step.action !== "edit" || step.data.lines.length === 0 || t < start || t > end + 0.3) continue;
+      if (!showsCode(step) || t < start || t > end + 0.3) continue;
       // About as high as the stage makes a panel for this many lines, along the bottom of the frame.
       const high = Math.min(frame.height * 0.44, (step.data.lines.length + 1.15) * 42 + 26);
       from = Math.min(from, this.isShared(index) ? frame.height * 0.42 : frame.height - 66 - high);
@@ -367,7 +372,7 @@ export class Movement implements Course {
       return { x: 0, y: (low - inset / 2) / wide, zoom: wide };
     }
     const edits = active.filter(({ step }) => step.action === "edit");
-    const edit = edits.length === 1 && edits[0]?.step.action === "edit" && edits[0].step.data.lines.length > 0 && !edits[0].step.data.path.includes("█");
+    const edit = edits.length === 1 && edits[0] && showsCode(edits[0].step);
     // Above the code in a square frame, there is only room for the wheel that it belongs to.
     const near = edit && !isWide ? visits.filter((stop) => stop.step === edits[0]?.index) : [];
     const wheels = [...new Set((near.length > 0 ? near : visits).slice(0, active.length > 1 ? 4 : 3).map((stop) => stop.path))].map((path) => this.train.wheels.get(path) as Wheel);

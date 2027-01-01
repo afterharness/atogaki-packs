@@ -52,7 +52,7 @@ export function caseback(g: Brush, scene: Scene, movement?: Movement): void {
   }
   g.fillStyle = light;
   g.fill(path, "evenodd");
-  if (movement && !scene.abstract) grain(g, scene, movement);
+  if (movement) grain(g, scene, movement);
 }
 
 /** Overlapping rounds ground into the floor of the case, row by row, wherever the plate leaves it bare. */
