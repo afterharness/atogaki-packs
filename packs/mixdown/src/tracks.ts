@@ -263,7 +263,7 @@ export function names(g: Brush, scene: Scene, song: Song): void {
       const name = shortName(file.path);
       const room = wide - 50 - 22;
       // As large as the track allows, as long as all of the name fits.
-      const size = clamp(Math.min(h * 0.44 + 3, room / (name.length * 0.602)), Math.min(h * 0.62, 20), 26);
+      const size = clamp(Math.min(h * 0.44 + 3, room / (name.length * 0.602)), Math.min(h * 0.62, 20), 26 + 10 * part(h, 110, 180));
       const known = Math.max(file.seen, file.created ? 1 : 0);
       write(g, scene, tail(name, Math.floor(room / (size * 0.602) + 0.01)), 50, middle + 1, { size, weight: file.heat > 0.3 ? 800 : 500, color: mix(mix(metal, colors.mutedOnPanel, 0.45), mix(colors.onPanel, colors.bad, file.bad * 0.6), known), scenery: size < 20, alpha: part(h, 15, 20) });
     }

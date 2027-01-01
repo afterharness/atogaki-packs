@@ -174,7 +174,7 @@ export const playback = defineAnimation<"run">({
       g.restore();
       // The loop on the ruler: a bar with a foot at both ends.
       const y = tape.y - 44;
-      for (const [a, b] of [[from + 6, x]] as const) if (b > a) plate(g, { x: a, y, w: b - a, h: 7 }, 3.5, fade(good, fading));
+      if (x > from + 6) plate(g, { x: from + 6, y, w: x - from - 6, h: 7 }, 3.5, fade(good, fading));
       plate(g, { x: from + 6, y, w: 5, h: 26 }, 2.5, fade(good, fading));
       if (swept > 0.05) plate(g, { x: x - 5, y, w: 5, h: 26 }, 2.5, fade(good, fading));
     }
@@ -191,7 +191,8 @@ export const playback = defineAnimation<"run">({
       const far = head.x + (scene.frame.width - head.x) * on;
       const wave = g.createLinearGradient(head.x, 0, Math.max(head.x + 1, far), 0);
       wave.addColorStop(0, fade(good, 0));
-      wave.addColorStop(1, fade(good, 0.24 * (1 - on) * left(out)));
+      wave.addColorStop(0.7, fade(good, 0.2 * (1 - on) * left(out)));
+      wave.addColorStop(1, fade(good, 0));
       g.fillStyle = wave;
       g.fillRect(head.x, tape.y - 8, far - head.x, tape.h + 8);
     }
