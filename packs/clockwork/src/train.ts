@@ -83,8 +83,6 @@ const SPARE = 0.64;
 /** Room between the outermost wheel and the edge of the plate. */
 export const MARGIN = 34;
 
-const far = (a: Point, b: Point) => Math.hypot(b.x - a.x, b.y - a.y);
-
 /** The last parts of a folder's path, which tell it from others. */
 export function folderName(dir: string): string {
   const parts = dir.split("/").filter((name) => name !== "src");
@@ -305,8 +303,14 @@ export function assemble(files: FileInfo[], seen: Map<string, number>, letters: 
   return train;
 }
 
-/** Meshes between a wheel and all others, over the whole train. A jam and a restart run along these. */
-export function hops(train: Train, from: Wheel): Map<Wheel, number> {
+/** How a wheel is reached from another one: over how many meshes, and by which neighbor. */
+export interface Reach {
+  steps: number;
+  from?: Wheel;
+}
+
+/** The way from one wheel to all others, over the whole train. A jam and a restart run along it. */
+export function hops(train: Train, start: Wheel): Map<Wheel, Reach> {
   const all = [train.barrel, train.escapement.wheel, ...train.wheels.values()];
   const near = new Map<Wheel, Wheel[]>(all.map((wheel) => [wheel, []]));
   for (const wheel of all) {
@@ -314,12 +318,9 @@ export function hops(train: Train, from: Wheel): Map<Wheel, number> {
     near.get(wheel)?.push(wheel.driver);
     near.get(wheel.driver)?.push(wheel);
   }
-  const found = new Map([[from, 0]]);
-  for (const wheel of found.keys()) for (const next of near.get(wheel) ?? []) if (!found.has(next)) found.set(next, (found.get(wheel) as number) + 1);
-  const most = Math.max(...found.values());
-  for (const wheel of all) if (!found.has(wheel)) found.set(wheel, most + 1);
+  const found = new Map<Wheel, Reach>([[start, { steps: 0 }]]);
+  for (const [wheel, { steps }] of found) for (const next of near.get(wheel) ?? []) if (!found.has(next)) found.set(next, { steps: steps + 1, from: wheel });
+  const most = Math.max(...[...found.values()].map(({ steps }) => steps));
+  for (const wheel of all) if (!found.has(wheel)) found.set(wheel, { steps: most + 1 });
   return found;
 }
-
-/** Distance between the centers of two wheels, and the direction from the first to the second. */
-export const between = (a: Point, b: Point): { far: number; angle: number } => ({ far: far(a, b), angle: Math.atan2(b.y - a.y, b.x - a.x) });

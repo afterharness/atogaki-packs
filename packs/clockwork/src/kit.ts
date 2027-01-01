@@ -1,7 +1,7 @@
 import { clamp, easeBack, fade, measure, middle, mix, part, ring, rounded, shortName, tag, terminal, write, type Box, type Brush, type FileState, type Point, type Scene, type Shot, type TextStyle } from "@atogaki/stage";
 import { MODULE, piercingFor, teethFor } from "./gears.js";
-import { button, disc, paintWheel, tones, type Look } from "./metal.js";
-import { movementOf } from "./movement.js";
+import { bevel, button, cast, disc, paintWheel, tones, type Look } from "./metal.js";
+import { movementOf, nameBox } from "./movement.js";
 import { barrel, metals } from "./plate.js";
 import { lookOf, paint } from "./world.js";
 
@@ -78,6 +78,24 @@ export function takeOut(g: Brush, scene: Scene, file: FileState, { at, r, unit }
   g.restore();
 }
 
+/** Keeps what is drawn next off the small plates with names, so that light on a wheel never makes its name hard to read. */
+export function clearOfNames(g: Brush, scene: Scene): void {
+  const movement = movementOf(scene);
+  if (!movement) return;
+  const { width, height } = scene.frame;
+  const size = movement.train.letters.file;
+  const path = new Path2D();
+  path.rect(0, 0, width, height);
+  for (const file of scene.files) {
+    const wheel = movement.train.wheels.get(file.path);
+    if (!wheel || file.seen < 0.5) continue;
+    const box = nameBox(wheel, size);
+    const { x, y } = onScreen(scene, box);
+    path.roundRect(x, y, box.w * scene.camera.zoom, box.h * scene.camera.zoom, (box.h * scene.camera.zoom) / 2);
+  }
+  g.clip(path, "evenodd");
+}
+
 /** Where on the rim an edit is at work, as an angle around the wheel. */
 export function workAngle({ scene, age }: Shot<"edit">, file: FileState, { look }: Shown): number {
   const tooth = movementOf(scene)?.working(file.path, scene.t - age, scene.t) ?? 0;
@@ -86,6 +104,31 @@ export function workAngle({ scene, age }: Shot<"edit">, file: FileState, { look 
 
 /** A point at a distance from another one. */
 export const around = (at: Point, far: number, angle: number): Point => ({ x: at.x + Math.cos(angle) * far, y: at.y + Math.sin(angle) * far });
+
+/** A hand of a watch, with its axis at a point. */
+export function hand(g: Brush, at: Point, angle: number, long: number, metal: string, height = 9): void {
+  const wide = clamp(long * 0.022, 5, 9);
+  const path = new Path2D();
+  const put = (along: number, across: number): [number, number] => [at.x + Math.cos(angle) * along - Math.sin(angle) * across, at.y + Math.sin(angle) * along + Math.cos(angle) * across];
+  const eye = long * 0.76;
+  const open = wide * 2.1;
+  path.moveTo(...put(-long * 0.16, -wide * 0.9));
+  path.lineTo(...put(eye - open, -wide * 0.5));
+  path.lineTo(...put(eye - open, wide * 0.5));
+  path.lineTo(...put(-long * 0.16, wide * 0.9));
+  path.closePath();
+  const [x, y] = put(eye, 0);
+  path.moveTo(x + open * 1.12, y);
+  path.arc(x, y, open * 1.12, 0, Math.PI * 2);
+  path.moveTo(x + open * 0.62, y);
+  path.arc(x, y, open * 0.62, 0, Math.PI * 2, true);
+  path.moveTo(...put(eye + open * 0.9, -wide * 0.75));
+  path.lineTo(...put(long, 0));
+  path.lineTo(...put(eye + open * 0.9, wide * 0.75));
+  path.closePath();
+  cast(g, path, height, 0.4);
+  bevel(g, path, metal, 1.3);
+}
 
 /** Strokes a line between two points. */
 export function line(g: Brush, a: Point, b: Point, width: number, color: string): void {

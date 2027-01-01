@@ -1,7 +1,7 @@
 import { clamp, crewStrip, easeOut, fade, mix, part, rounded, stripRoom, write, type Box, type Brush, type Crew, type FileState, type Scene, type World } from "@atogaki/stage";
 import { MODULE, traceWindows } from "./gears.js";
 import { cast, disc, paintWheel, ruby, screw, wheelPath, type Look } from "./metal.js";
-import { Movement, movementOf, wheelName } from "./movement.js";
+import { Movement, movementOf, nameBox, wheelName } from "./movement.js";
 import { barrel, caseback, engravings, escapement, fittings, metals, plate, pockets } from "./plate.js";
 import { tool } from "./tools.js";
 import type { Wheel } from "./train.js";
@@ -70,16 +70,13 @@ function wheels(g: Brush, scene: Scene, movement: Movement): void {
   for (const { file, wheel } of shown) {
     const alpha = part(file.seen, 0.5, 1) * part(file.born, 0.6, 1);
     if (alpha <= 0) continue;
-    const text = wheelName(file.path);
-    const wide = text.length * size * 0.6 + size;
-    const box = { x: wheel.name.x - wide / 2, y: wheel.name.y - size * 0.85, w: wide, h: size * 1.7 };
-    rounded(g, box, size * 0.85);
+    rounded(g, nameBox(wheel, size), size * 0.85);
     g.fillStyle = fade(colors.panel, 0.86 * alpha);
     g.fill();
     g.lineWidth = 0.9;
     g.strokeStyle = fade(mix(paint(scene, file), colors.bad, file.bad), 0.7 * alpha);
     g.stroke();
-    write(g, scene, text, wheel.name.x, wheel.name.y + 0.6, { size, align: "center", color: mix(colors.mutedOnPanel, colors.onPanel, 0.4 + 0.6 * file.heat), alpha, scenery: true });
+    write(g, scene, wheelName(file.path), wheel.name.x, wheel.name.y + 0.6, { size, align: "center", color: mix(colors.mutedOnPanel, colors.onPanel, 0.4 + 0.6 * file.heat), alpha, scenery: true });
   }
 }
 

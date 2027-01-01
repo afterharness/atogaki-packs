@@ -1,7 +1,7 @@
-import { clamp, codeBeside, defineAnimation, easeInOut, easeOut, fade, glyph, mix, part, pulse, ring, type Brush, type FileState, type Point, type Scene, type Shot } from "@atogaki/stage";
-import { around, chips, label, line, noise, pop, summary, takeOut, wheelOn, workAngle, type Shown } from "./kit.js";
+import { besideFile, clamp, codeBeside, defineAnimation, diff, easeInOut, easeOut, fade, glyph, mix, panel, part, pulse, ring, type Brush, type FileState, type Point, type Scene, type Shot } from "@atogaki/stage";
+import { around, chips, clearOfNames, label, line, noise, pop, summary, takeOut, wheelOn, workAngle, type Shown } from "./kit.js";
 import { bevel, button, cast, disc, groove, jewel, paintWheel, ruby, screw, sheen, tones, wheelPath, type Look } from "./metal.js";
-import { movementOf } from "./movement.js";
+import { movementOf, type Movement } from "./movement.js";
 import { metals, spring } from "./plate.js";
 
 /** Edits: what an agent writes is cut, pressed, or wound into a wheel. */
@@ -11,7 +11,20 @@ const BLACK = "#000000";
 
 /** The code beside the wheel, or its name if there is no code to read. */
 function finish(g: Brush, shot: Shot<"edit">, file: FileState, shown: Shown): void {
-  if (!codeBeside(g, shot)) label(g, shot.scene, summary(file.path, shot.data), shown, part(shot.p, 0.05, 0.2) * (1 - shot.out));
+  if (!codeBeside(g, shot)) name(g, shot, file, shown);
+}
+
+function name(g: Brush, shot: Shot<"edit">, file: FileState, shown: Shown): void {
+  label(g, shot.scene, summary(file.path, shot.data), shown, part(shot.p, 0.05, 0.2) * (1 - shot.out));
+}
+
+/** The same with more room between the code and the wheel, for the work of a hammer. */
+function finishApart(g: Brush, shot: Shot<"edit">, file: FileState, shown: Shown): void {
+  const { scene, data, p, out } = shot;
+  if (scene.abstract || data.lines.length === 0) return name(g, shot, file, shown);
+  const title = summary(file.path, data);
+  const at = besideFile(scene, file, panel(scene, data.lines, { title }), shown.unit * 12);
+  diff(g, scene, data.lines, at, (p - 0.1) / 0.7, { title, alpha: part(p, 0, 0.12) * (1 - out) });
 }
 
 /** The teeth are cut one after another with a mill, which backs off after each, and the chips fly. */
@@ -381,30 +394,31 @@ export const trued = defineAnimation<"edit">({
     }
     if (cool > 0) {
       ring(g, spot, unit * (2 + 9 * easeOut(cool)), 5 * (1 - cool), fade(mix(good, WHITE, 0.4), alpha));
-      if (movement) wave(g, scene, file, part(p, TRUE + 0.06, 1) + out * 0.3, alpha);
+      if (movement) wave(g, scene, movement, file, part(p, TRUE + 0.06, 1) + out * 0.3, alpha);
     }
-    finish(g, shot, file, shown);
+    finishApart(g, shot, file, shown);
   },
   affect: ({ p }) => ({ dark: 0.3 * part(p, 0, 0.14) * (1 - part(p, TRUE, 0.8)), shake: Math.max(...STRIKES.map((hit) => 3 * part(p, hit, hit + 0.01) * (1 - part(p, hit + 0.02, hit + 0.08)))) }),
 });
 
 /** Light that runs along the edges of all wheels, outwards from one, in the order in which they drive each other. */
-function wave(g: Brush, scene: Scene, from: FileState, k: number, alpha: number): void {
+function wave(g: Brush, scene: Scene, movement: Movement, from: FileState, k: number, alpha: number): void {
   const { good } = scene.theme.colors;
-  const steps = movementOf(scene)?.stepsFrom(from.path);
-  if (!steps) return;
-  const far = Math.max(1, ...steps.values());
-  for (const file of scene.files) {
-    const step = steps.get(file.path);
-    if (step === undefined || file.seen < 0.5) continue;
-    const own = part(k, (step / far) * 0.6, (step / far) * 0.6 + 0.4);
-    if (own <= 0 || own >= 1) continue;
+  const ways = movement.reach(from.path);
+  const far = Math.max(1, ...[...ways.values()].map(({ steps }) => steps));
+  g.save();
+  clearOfNames(g, scene);
+  for (const [{ path }, { steps }] of ways) {
+    const file = scene.file(path);
+    const own = part(k, (steps / far) * 0.6, (steps / far) * 0.6 + 0.4);
+    if (!file || file.seen < 0.5 || own <= 0 || own >= 1) continue;
     const { at, r, look } = wheelOn(scene, file);
     g.lineWidth = 1 + 3.2 * (1 - own);
     g.lineJoin = "round";
     g.strokeStyle = fade(mix(good, WHITE, 0.45), pulse(Math.min(1, own * 1.2)) * alpha);
     g.stroke(wheelPath(at, r, { ...look, bent: undefined }));
   }
+  g.restore();
 }
 
 /** In abstract mode: signs are punched into a ring around the wheel, one after another, and old ones drop out of it. */

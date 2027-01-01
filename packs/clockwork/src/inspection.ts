@@ -1,5 +1,5 @@
 import { clamp, defineAnimation, easeInOut, easeOut, fade, mix, part, pulse, ring, shortName, write, type Brush, type FileState, type Point, type Scene } from "@atogaki/stage";
-import { around, asked, inMovement, label, line, onScreen, pop, wheelOn, type Shown } from "./kit.js";
+import { around, asked, clearOfNames, hand, inMovement, label, line, onScreen, pop, wheelOn, type Shown } from "./kit.js";
 import { bevel, cast, disc, jewel, paintWheel, ruby, sheen, tones, wheelPath } from "./metal.js";
 import { movementOf } from "./movement.js";
 import { metals } from "./plate.js";
@@ -89,6 +89,7 @@ export const oil = defineAnimation<"read">({
       if (spread > 1) {
         // The film covers the metal and not the gaps in it.
         g.save();
+        clearOfNames(g, scene);
         g.clip(wheelPath(at, r, wheel), "evenodd");
         const thin = 1 - 0.55 * part(p, 0.7, 1.25);
         disc(g, at, spread, fade(look, 0.45 * alpha * thin));
@@ -209,31 +210,6 @@ function found(g: Brush, scene: Scene, file: FileState, k: number, alpha: number
   label(g, scene, shortName(file.path), shown, k * alpha);
 }
 
-/** A hand of blue steel, with its axis at a point. */
-export function hand(g: Brush, at: Point, angle: number, long: number, metal: string, height = 9): void {
-  const wide = clamp(long * 0.022, 5, 9);
-  const path = new Path2D();
-  const put = (along: number, across: number): [number, number] => [at.x + Math.cos(angle) * along - Math.sin(angle) * across, at.y + Math.sin(angle) * along + Math.cos(angle) * across];
-  const eye = long * 0.76;
-  const open = wide * 2.1;
-  path.moveTo(...put(-long * 0.16, -wide * 0.9));
-  path.lineTo(...put(eye - open, -wide * 0.5));
-  path.lineTo(...put(eye - open, wide * 0.5));
-  path.lineTo(...put(-long * 0.16, wide * 0.9));
-  path.closePath();
-  const [x, y] = put(eye, 0);
-  path.moveTo(x + open * 1.12, y);
-  path.arc(x, y, open * 1.12, 0, Math.PI * 2);
-  path.moveTo(x + open * 0.62, y);
-  path.arc(x, y, open * 0.62, 0, Math.PI * 2, true);
-  path.moveTo(...put(eye + open * 0.9, -wide * 0.75));
-  path.lineTo(...put(long, 0));
-  path.lineTo(...put(eye + open * 0.9, wide * 0.75));
-  path.closePath();
-  cast(g, path, height, 0.4);
-  bevel(g, path, metal, 1.3);
-}
-
 /** A hand on the barrel sweeps once around the whole movement, and then goes from match to match. Without any, it comes to rest where it began. */
 export const regulator = defineAnimation<"search">({
   id: "clockwork/regulator",
@@ -282,11 +258,14 @@ export const regulator = defineAnimation<"search">({
 });
 
 /** Draws the outline of a wheel, as light that catches on all of its edges. */
-function glint(g: Brush, { at, r, look }: Shown, width: number, color: string): void {
+function glint(g: Brush, scene: Scene, { at, r, look }: Shown, width: number, color: string): void {
+  g.save();
+  clearOfNames(g, scene);
   g.lineWidth = width;
   g.lineJoin = "round";
   g.strokeStyle = color;
   g.stroke(wheelPath(at, r, look));
+  g.restore();
 }
 
 /** A low light is drawn across the plate. Every edge that it passes catches it for a moment, and matches keep it. */
@@ -316,13 +295,13 @@ export const raking = defineAnimation<"search">({
       if (file.born < 0.5) continue;
       const shown = wheelOn(scene, file);
       const near = 1 - part(off(shown.at), 0.2, 1.1);
-      if (near > 0) glint(g, shown, 1.2 + 1.3 * near, fade(mix(look, WHITE, 0.5 * near), 0.9 * near * alpha));
+      if (near > 0) glint(g, scene, shown, 1.2 + 1.3 * near, fade(mix(look, WHITE, 0.5 * near), 0.9 * near * alpha));
     }
     for (const { file, p: own } of visits) {
       const k = part(own, 0, 0.35);
       if (k <= 0) continue;
       const shown = wheelOn(scene, file);
-      glint(g, shown, 2.6, fade(mix(look, WHITE, 0.3), k * alpha));
+      glint(g, scene, shown, 2.6, fade(mix(look, WHITE, 0.3), k * alpha));
       // A star of light on the edge that faces it.
       const spot = around(shown.at, shown.r + shown.unit * 0.4, -2.3);
       const size = 46 * pulse(part(own, 0, 1.5)) + 12 * k;

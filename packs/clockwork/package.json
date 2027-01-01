@@ -14,7 +14,12 @@
       "prompt": ["caseback", "graver", "rosette"],
       "read": ["loupe", "oil", "gauge"],
       "search": ["regulator", "raking"],
-      "edit": ["mill", "overhaul", "chapter", "exploded", "trued", "punch", "coil"]
+      "edit": ["mill", "overhaul", "chapter", "exploded", "trued", "punch", "coil"],
+      "run": ["jam", "crack", "swing", "wind"],
+      "web": ["stem", "gong"],
+      "commit": ["bridge", "rubies"],
+      "spawn": ["hands"],
+      "end": ["dial", "casing"]
     }
   }
 }

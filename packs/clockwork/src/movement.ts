@@ -1,6 +1,6 @@
 import { clamp, easeInOut, easeOut, part, shortName, stripRoom, typeOnly, type Box, type Course, type CoursePlan, type FileInfo, type Point, type Scene } from "@atogaki/stage";
 import { Clock, MENDED, since, VERDICT, type Jam } from "./clock.js";
-import { assemble, BALANCE_RADIUS, hops, MARGIN, type Train, type Wheel } from "./train.js";
+import { assemble, BALANCE_RADIUS, hops, MARGIN, type Reach, type Train, type Wheel } from "./train.js";
 
 /** How often the camera's path is worked out, per second. */
 const RATE = 60;
@@ -32,7 +32,7 @@ interface Strike {
   /** The wheel that blocks the others. */
   source: Wheel;
   /** Meshes between that and every other wheel. */
-  hops: Map<Wheel, number>;
+  hops: Map<Wheel, Reach>;
   /** Seconds that the jam, and the restart, take from one wheel to the next. */
   pace: number;
 }
@@ -41,6 +41,12 @@ interface Strike {
 export function wheelName(path: string): string {
   const name = typeOnly(shortName(path));
   return name.length <= LONGEST ? name : `${name.slice(0, LONGEST - 11)}…${name.slice(-10)}`;
+}
+
+/** The small plate with the name of a wheel's file, in world units. */
+export function nameBox({ path, name }: Wheel, size: number): Box {
+  const w = wheelName(path).length * size * 0.6 + size;
+  return { x: name.x - w / 2, y: name.y - size * 0.85, w, h: size * 1.7 };
 }
 
 /**
@@ -89,7 +95,7 @@ export class Movement implements Course {
     const last = this.plan.stops.findLast((stop) => stop.kind === "edit" && stop.start < jam.start);
     const source = (jam.isCheck && last && this.train.wheels.get(last.path)) || this.train.barrel;
     const found = hops(this.train, source);
-    return { jam, source, hops: found, pace: Math.min(0.09, 0.75 / Math.max(1, ...found.values())) };
+    return { jam, source, hops: found, pace: Math.min(0.09, 0.75 / Math.max(1, ...[...found.values()].map(({ steps }) => steps))) };
   }
 
   /** The changes of every file at the times at which the stage plays them, since the tool follows the tooth that is being cut. */
@@ -171,7 +177,7 @@ export class Movement implements Course {
     const strike = this.strikes.findLast(({ jam }) => jam.start <= t);
     if (!strike || !strike.jam.isCheck) return 0;
     const { jam, hops: steps, pace } = strike;
-    const late = (steps.get(wheel) ?? 0) * pace;
+    const late = (steps.get(wheel)?.steps ?? 0) * pace;
     const taken = easeOut(since(t, jam.start + late * 0.7, 0.3));
     const creeping = 0.55 * easeInOut(since(t, jam.creep + late, 0.35));
     return taken * (1 - Math.max(creeping, easeInOut(since(t, jam.end + late, 0.35))));
@@ -181,15 +187,15 @@ export class Movement implements Course {
   waking(wheel: Wheel, t: number): number {
     return this.strikes.reduce((most, { jam, hops: steps, pace }) => {
       if (!jam.isCheck) return most;
-      const late = (steps.get(wheel) ?? 0) * pace;
+      const late = (steps.get(wheel)?.steps ?? 0) * pace;
       const flash = (from: number) => since(t, from + late, 0.12) * (1 - easeInOut(since(t, from + late + 0.12, 0.7)));
       return Math.max(most, flash(jam.end), flash(jam.creep) * 0.8);
     }, 0);
   }
 
-  /** Meshes between one file's wheel and those of all others, for animations that run through the train. */
-  stepsFrom(path: string): Map<string, number> {
-    return new Map([...hops(this.train, this.train.wheels.get(path) ?? this.train.barrel)].filter(([wheel]) => wheel.path !== "").map(([wheel, steps]) => [wheel.path, steps]));
+  /** The way from one file's wheel to all others, or from the barrel, for animations that run through the train. */
+  reach(path = ""): Map<Wheel, Reach> {
+    return hops(this.train, this.train.wheels.get(path) ?? this.train.barrel);
   }
 
   /** Files that were committed until a moment have a ruby for a bearing. Returns how far it is set, from 0 to 1. */
