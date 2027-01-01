@@ -1,6 +1,6 @@
-import { clamp, defineAnimation, easeInOut, easeOut, glyph, mix, part, pulse, type Brush, type Point, type Scene, type Shot } from "@atogaki/stage";
+import { clamp, defineAnimation, easeInOut, easeOut, glyph, mix, part, pulse, type Box, type Brush, type FileState, type Point, type Scene, type Shot } from "@atogaki/stage";
 import { rounded, Track } from "./geometry.js";
-import { colorOf, noise, pop, sign, stopOf, summary, veil } from "./kit.js";
+import { colorOf, corner, isShared, noise, pop, sign, stopOf, summary, veil } from "./kit.js";
 import { capsule, disc, inksOf, lineColor, plate, stroke, textOn } from "./print.js";
 import { liveryOf, train } from "./trains.js";
 
@@ -9,10 +9,34 @@ import { liveryOf, train } from "./trains.js";
 /** A whole number that grows slowly with a count: twice as many lines are one more. */
 const steps = (lines: number, least: number, most: number): number => clamp(Math.round(Math.log2(1 + lines)), lines > 0 ? least : 0, most);
 
-/** The type of the file and the size of the change, on a sign at the foot of the frame. */
-function numbers(g: Brush, { visits, data, p, out, scene, frame }: Shot<"edit">): void {
-  const file = visits[0]?.file;
-  if (file) sign(g, scene, summary(file.path, data), { x: frame.width / 2, y: frame.height - 84 }, { size: 34, alpha: part(p, 0.06, 0.18) * (1 - out) });
+/** Where a pattern goes, and how strongly the map steps back behind it. */
+interface Place extends Box {
+  isSmall: boolean;
+}
+
+/**
+ * Makes room for a pattern: the whole frame, or a plate next to the station
+ * while others are at work too. The size of the change is on a sign below.
+ */
+function room(g: Brush, { visits, data, p, out, scene, frame }: Shot<"edit">, file: FileState, depth: number): Place {
+  const isSmall = isShared(scene);
+  const alpha = part(p, 0.04, 0.16);
+  const words = visits.length > 0 ? summary(file.path, data) : "";
+  g.globalAlpha = 1 - out;
+  if (!isSmall) {
+    veil(g, scene, depth * part(p, 0, 0.14));
+    sign(g, scene, words, { x: frame.width / 2, y: frame.height - 84 }, { size: 34, alpha });
+    return { x: 0, y: scene.inset, w: frame.width, h: frame.height - 130 - scene.inset, isSmall };
+  }
+  const box = corner(scene, file);
+  const inks = inksOf(scene);
+  sign(g, scene, words, { x: box.x + box.w / 2, y: box.y + box.h + 30 }, { size: 24, alpha });
+  plate(g, { x: box.x - 9, y: box.y - 9, w: box.w + 18, h: box.h + 18 }, colorOf(scene, file), 18);
+  plate(g, { x: box.x - 4, y: box.y - 4, w: box.w + 8, h: box.h + 8 }, inks.paper, 13);
+  g.beginPath();
+  g.rect(box.x, box.y, box.w, box.h);
+  g.clip();
+  return { ...box, isSmall };
 }
 
 /** Loop after loop is laid around the station, one for every doubling of the lines. Those of removed lines come loose, and trains run on the others. */
@@ -27,13 +51,12 @@ export const loops = defineAnimation<"edit">({
     const inks = inksOf(scene);
     const own = stopOf(scene, file);
     const [more, less] = [steps(data.added, 2, 7), steps(data.removed, 1, 3)];
-    const gap = Math.min(frame.width, frame.height) * 0.052;
+    const box = room(g, shot, file, 0.8);
+    const gap = box.isSmall ? box.h / 2 / (more + 1.2) : Math.min(frame.width, frame.height) * 0.052;
     const width = gap * 0.6;
     const far = (more + less + 1.3) * gap;
     // Around the station, but all of it in the frame.
-    const at = { x: clamp(own.x, far + 30, frame.width - far - 30), y: clamp(own.y, Math.max(far + 30, scene.inset + far), frame.height - far - 150) };
-    g.globalAlpha = 1 - out;
-    veil(g, scene, 0.8 * part(p, 0, 0.14));
+    const at = box.isSmall ? { x: box.x + box.w / 2, y: box.y + box.h / 2 } : { x: clamp(own.x, far + 30, frame.width - far - 30), y: clamp(own.y, scene.inset + Math.min(far, box.h / 2), box.y + box.h - Math.min(far, box.h / 2)) };
     const base = colorOf(scene, file);
     for (let ring = more + less; ring >= 1; ring--) {
       const isOld = ring > more;
@@ -61,7 +84,6 @@ export const loops = defineAnimation<"edit">({
     const r = gap * (0.72 + 0.12 * pulse(part(p, 0.76, 0.92)));
     capsule(g, { x: at.x - r, y: at.y - r, w: r * 2, h: r * 2 }, mix(inks.paper, "#ffffff", 0.6), inks.ink, gap * 0.2);
     disc(g, at, r * 0.34 * pop(part(p, 0.7, 0.84)), inks.good);
-    numbers(g, shot);
   },
 });
 
@@ -76,16 +98,15 @@ export const mosaic = defineAnimation<"edit">({
     if (!file) return;
     const inks = inksOf(scene);
     const isWide = frame.width > frame.height;
-    const [columns, rows] = isWide ? [21, 9] : [13, 9];
-    const tile = Math.min((frame.width * 0.72) / columns, (frame.height * 0.56) / rows);
+    const space = room(g, shot, file, 0.8);
+    const [columns, rows] = isWide && !space.isSmall ? [21, 9] : [13, 9];
+    const tile = space.isSmall ? space.w / columns : Math.min((frame.width * 0.72) / columns, (frame.height * 0.56) / rows);
     const [w, h] = [columns * tile, rows * tile];
-    const box = { x: (frame.width - w) / 2, y: (frame.height - h - 110 + scene.inset) / 2, w, h };
+    const box = { x: space.x + (space.w - w) / 2, y: space.y + (space.h - h) / 2 + (space.isSmall ? 0 : 10), w, h };
     const own = colorOf(scene, file);
-    g.globalAlpha = 1 - out;
-    veil(g, scene, 0.8 * part(p, 0, 0.14));
     plate(g, { x: box.x - 16, y: box.y - 16, w: w + 32, h: h + 32 }, inks.paper, 16);
     plate(g, { x: box.x - 9, y: box.y - 9, w: w + 18, h: h + 18 }, mix(inks.paper, inks.ink, 0.22), 10);
-    const signs = isWide ? 3 : 1;
+    const signs = columns > 13 ? 3 : 1;
     const share = clamp(data.removed / Math.max(1, data.added + data.removed), data.removed ? 0.08 : 0, 0.5);
     g.save();
     g.beginPath();
@@ -121,7 +142,6 @@ export const mosaic = defineAnimation<"edit">({
       }
     }
     g.restore();
-    numbers(g, shot);
   },
 });
 
@@ -138,13 +158,13 @@ export const interlacing = defineAnimation<"edit">({
     const isWide = frame.width > frame.height;
     const [more, less] = [clamp(steps(data.added, 3, 8), 3, 8), steps(data.removed, 1, 3)];
     const count = more + less;
-    const lane = Math.min(62, (frame.height * 0.5) / count);
+    const box = room(g, shot, file, 0.88);
+    const lane = Math.min(62, (box.h * (box.isSmall ? 0.86 : 0.56)) / count);
     const width = lane * 0.58;
-    const turns = isWide ? 7 : 4;
-    const gap = (frame.width - 120) / turns;
-    const middle = (frame.height - 110 + scene.inset) / 2;
-    g.globalAlpha = 1 - out;
-    veil(g, scene, 0.88 * part(p, 0, 0.14));
+    const turns = isWide && !box.isSmall ? 7 : 4;
+    const edge = box.isSmall ? 20 : 60;
+    const gap = (box.w - edge * 2) / turns;
+    const middle = box.y + box.h / 2;
     // The order of the lines after every turn. Neighbors change places, and which of them do so depends on the numbers.
     const orders: number[][] = [Array.from({ length: count }, (_, index) => index)];
     for (let turn = 1; turn <= turns; turn++) {
@@ -159,11 +179,11 @@ export const interlacing = defineAnimation<"edit">({
       const isOld = index >= more;
       const corners = orders.flatMap((order, turn) => {
         const [here, next] = [order.indexOf(index), (orders[turn + 1] ?? order).indexOf(index)];
-        const x = 60 + turn * gap;
+        const x = box.x + edge + turn * gap;
         const slope = Math.abs(next - here) * lane;
-        return [{ x: turn === 0 ? -40 : x - gap * 0.18, y: y(here), r: 0 }, ...(slope ? [{ x: x + gap * 0.5 - slope / 2, y: y(here), r: lane * 0.8 }, { x: x + gap * 0.5 + slope / 2, y: y(next), r: lane * 0.8 }] : [])];
+        return [{ x: turn === 0 ? box.x - 40 : x - gap * 0.18, y: y(here), r: 0 }, ...(slope ? [{ x: x + gap * 0.5 - slope / 2, y: y(here), r: lane * 0.8 }, { x: x + gap * 0.5 + slope / 2, y: y(next), r: lane * 0.8 }] : [])];
       });
-      corners.push({ x: frame.width + 40, y: y((orders.at(-1) as number[]).indexOf(index)), r: 0 });
+      corners.push({ x: box.x + box.w + 40, y: y((orders.at(-1) as number[]).indexOf(index)), r: 0 });
       const track = new Track(rounded(corners));
       const from = 0.04 + (index / count) * 0.16;
       const k = easeInOut(part(p, from, from + 0.56));
@@ -181,7 +201,7 @@ export const interlacing = defineAnimation<"edit">({
     const live = (orders[turns - 1] as number[]).flatMap((index, place) => (index < more ? [place] : []));
     const [top, low] = [y(Math.min(...live)), y(Math.max(...live))];
     const high = low - top + width * 2.3;
-    const x = 60 + (turns - 1) * gap;
+    const x = box.x + edge + (turns - 1) * gap;
     if (done > 0) {
       capsule(g, { x: x - width * 1.15, y: (top + low - high * done) / 2, w: width * 2.3, h: high * done }, mix(inks.paper, "#ffffff", 0.6), inks.ink, width * 0.3);
       for (let place = 0; place < count; place++) {
@@ -189,6 +209,5 @@ export const interlacing = defineAnimation<"edit">({
         if (index < more) disc(g, { x, y: y(place) }, width * 0.34 * part(p, 0.76, 0.86), lineColor(scene, file.group + index, inks));
       }
     }
-    numbers(g, shot);
   },
 });

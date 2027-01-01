@@ -1,6 +1,7 @@
-import { clamp, defineAnimation, easeInOut, easeOut, measure, mix, part, pulse, shortName, typeOnly, write, type Brush, type FileState, type Point, type Scene, type Shot } from "@atogaki/stage";
+import { clamp, defineAnimation, easeInOut, easeOut, measure, mix, part, pulse, shortName, write, type Brush, type FileState, type Point, type Scene, type Shot } from "@atogaki/stage";
+import { linesOf, rangeOf } from "./extent.js";
 import { rounded, Track } from "./geometry.js";
-import { colorOf, line, onMap, pop, route, serviceOf, sign, stationOf, stopOf } from "./kit.js";
+import { besideCode, colorOf, isShared, line, onMap, onScreen, pop, route, serviceOf, sign, stationOf, stopOf } from "./kit.js";
 import type { Line } from "./map.js";
 import { capsule, disc, inksOf, plate, stroke } from "./print.js";
 import { legsOf, placeOf, routeOf, SPARE, stretchOf } from "./rails.js";
@@ -13,61 +14,75 @@ type Visit = Shot<"read">["visits"][number];
 
 /** A name without its folder, cut to a width. */
 function cropped(g: Brush, scene: Scene, text: string, width: number, style: { size: number; weight: 800; font: string; color: string }): string {
-  let shown = typeOnly(text);
+  let shown = text;
   while (shown.length > 2 && measure(g, scene, shown, style) > width) shown = `${shown.replace(/…$/, "").slice(0, -1)}…`;
   return shown;
 }
 
-/** The doors of a car open at each station, and behind them is what the file is: as many lines as it has, and how long it is. */
+/** Opens the doors of a car at every station that is visited. Behind them is a page with more lines the longer the file is. */
+function openDoors(g: Brush, { visits, out, scene, theme, seconds }: Shot<"read">): void {
+  const { colors } = theme;
+  const inks = inksOf(scene);
+  const each = seconds / Math.max(1, visits.length);
+  for (const { file, p } of visits) {
+    // A short visit leaves its doors open a little longer, or nobody would see them.
+    const over = p <= 1 ? 0 : part((p - 1) * each, 0, 0.3);
+    if (p <= 0 || over >= 1) continue;
+    const at = stopOf(scene, file);
+    const size = scene.frame.width > scene.frame.height ? 1 : 0.9;
+    const [w, h] = [196 * size, 124 * size];
+    const isLevel = stationOf(scene, file)?.level ?? false;
+    const low = isLevel ? at.y - 42 : at.y - 32 * Math.max(1, scene.camera.zoom * 0.8);
+    const box = { x: clamp(isLevel ? at.x - w / 2 : at.x + 26, 24, scene.frame.width - w - 24), y: Math.max(scene.inset + 16, low - h), w, h };
+    // A plate with the name of a line is hidden as a whole, or not at all.
+    for (const line of serviceOf(scene)?.map.lines ?? []) {
+      for (const own of line.plates) {
+        const corner = onScreen(scene, own);
+        const wide = own.w * scene.camera.zoom;
+        if (corner.y < box.y + h && corner.y + own.h * scene.camera.zoom > box.y && corner.x < box.x && corner.x + wide > box.x - 8) box.x = Math.max(24, corner.x - 10);
+      }
+    }
+    const show = easeOut(part(p * each, 0, 0.1)) * (1 - over) * (1 - out);
+    const open = easeInOut(part(p * each, 0.05, Math.min(0.34, each * 0.7 + 0.08)));
+    const own = colorOf(scene, file);
+    g.save();
+    g.globalAlpha *= show;
+    g.translate(0, (1 - show) * 14);
+    plate(g, { x: box.x - 5, y: box.y - 5, w: w + 10, h: h + 10 }, inks.paper, 16);
+    plate(g, box, colors.panel, 12);
+    g.save();
+    g.beginPath();
+    g.roundRect(box.x, box.y, w, h, 12);
+    g.clip();
+    // The file as a page of lines. Long ones have more of them.
+    const rows = clamp(Math.round(2 + Math.log2(1 + file.lines / 20) * 1.1), 3, 7);
+    const pitch = (h - 34) / rows;
+    for (let row = 0; row < rows; row++) {
+      const wide = (0.34 + 0.52 * (((file.index * 7 + row * 5) % 11) / 11)) * (w - 52);
+      const indent = ((file.index + row * 3) % 3) * 13;
+      plate(g, { x: box.x + 22 + indent, y: box.y + 17 + (row + 0.28) * pitch, w: wide * part(open, 0.2 + row * 0.08, 0.5 + row * 0.08), h: Math.max(4, pitch * 0.4) }, row % 4 === 1 ? colors.look : mix(colors.panel, colors.onPanel, 0.62), 3);
+    }
+    for (const side of [-1, 1] as const) {
+      const leaf = { x: side < 0 ? box.x - (w / 2 - 16) * open : box.x + w / 2 + (w / 2 - 16) * open, y: box.y, w: w / 2, h };
+      g.fillStyle = own;
+      g.fillRect(leaf.x, leaf.y, leaf.w, leaf.h);
+      plate(g, { x: leaf.x + 17, y: leaf.y + 17, w: leaf.w - 34, h: h * 0.46 }, colors.panel, 9);
+      plate(g, { x: leaf.x + 22, y: leaf.y + 22, w: leaf.w - 44, h: h * 0.46 - 10 }, mix(own, "#ffffff", 0.72), 6);
+      g.fillStyle = colors.panel;
+      g.fillRect(side < 0 ? leaf.x + leaf.w - 4 : leaf.x, leaf.y, 4, leaf.h);
+    }
+    g.restore();
+    g.restore();
+  }
+}
+
+/** The doors of a car open at each station, and behind them is what the file is like. */
 export const doors = defineAnimation<"read">({
   id: "metro/doors",
   handles: "read",
-  draw(g, { visits, out, scene, theme, seconds }) {
-    const { colors } = theme;
-    const inks = inksOf(scene);
-    const each = seconds / Math.max(1, visits.length);
-    for (const { file, p } of visits) {
-      // A short visit leaves its doors open a little longer, or nobody would see them.
-      const over = p <= 1 ? 0 : part((p - 1) * each, 0, 0.3);
-      if (p <= 0 || over >= 1) continue;
-      const at = stopOf(scene, file);
-      const size = scene.frame.width > scene.frame.height ? 1 : 0.9;
-      const [w, h] = [196 * size, 124 * size];
-      const isLevel = stationOf(scene, file)?.level ?? false;
-      const low = isLevel ? at.y - 42 : at.y - 32 * Math.max(1, scene.camera.zoom * 0.8);
-      const box = { x: clamp(isLevel ? at.x - w / 2 : at.x + 26, 24, scene.frame.width - w - 24), y: Math.max(scene.inset + 16, low - h), w, h };
-      const show = easeOut(part(p * each, 0, 0.1)) * (1 - over) * (1 - out);
-      const open = easeInOut(part(p * each, 0.05, Math.min(0.34, each * 0.7 + 0.08)));
-      const own = colorOf(scene, file);
-      g.save();
-      g.globalAlpha *= show;
-      g.translate(0, (1 - show) * 14);
-      plate(g, { x: box.x - 5, y: box.y - 5, w: w + 10, h: h + 10 }, inks.paper, 16);
-      plate(g, box, colors.panel, 12);
-      g.save();
-      g.beginPath();
-      g.roundRect(box.x, box.y, w, h, 12);
-      g.clip();
-      // The file as a page of lines. Long ones have more of them.
-      const rows = clamp(Math.round(2 + Math.log2(1 + file.lines / 20) * 1.1), 3, 7);
-      const pitch = (h - 34) / rows;
-      for (let row = 0; row < rows; row++) {
-        const wide = (0.34 + 0.52 * (((file.index * 7 + row * 5) % 11) / 11)) * (w - 52);
-        const indent = ((file.index + row * 3) % 3) * 13;
-        plate(g, { x: box.x + 22 + indent, y: box.y + 17 + (row + 0.28) * pitch, w: wide * part(open, 0.2 + row * 0.08, 0.5 + row * 0.08), h: Math.max(4, pitch * 0.4) }, row % 4 === 1 ? colors.look : mix(colors.panel, colors.onPanel, 0.62), 3);
-      }
-      for (const side of [-1, 1] as const) {
-        const leaf = { x: side < 0 ? box.x - (w / 2 - 16) * open : box.x + w / 2 + (w / 2 - 16) * open, y: box.y, w: w / 2, h };
-        g.fillStyle = own;
-        g.fillRect(leaf.x, leaf.y, leaf.w, leaf.h);
-        plate(g, { x: leaf.x + 17, y: leaf.y + 17, w: leaf.w - 34, h: h * 0.46 }, colors.panel, 9);
-        plate(g, { x: leaf.x + 22, y: leaf.y + 22, w: leaf.w - 44, h: h * 0.46 - 10 }, mix(own, "#ffffff", 0.72), 6);
-        g.fillStyle = colors.panel;
-        g.fillRect(side < 0 ? leaf.x + leaf.w - 4 : leaf.x, leaf.y, 4, leaf.h);
-      }
-      g.restore();
-      g.restore();
-    }
+  draw(g, shot) {
+    besideCode(g, shot.scene);
+    openDoors(g, shot);
   },
 });
 
@@ -78,9 +93,12 @@ const movedOn = (visits: Visit[], room: number): number => visits.slice(room).re
 export const stripMap = defineAnimation<"read">({
   id: "metro/strip-map",
   handles: "read",
-  draw(g, { visits, p, out, scene, theme, frame }) {
+  draw(g, shot) {
+    const { visits, p, out, scene, theme, frame } = shot;
     const { colors, fonts } = theme;
     if (visits.length === 0) return;
+    // The foot of the frame belongs to all agents, so each one is shown at its station.
+    if (isShared(scene)) return void openDoors(g, shot);
     const isWide = frame.width > frame.height;
     const show = easeOut(part(p, 0, 0.1)) * (1 - out);
     const room = Math.min(visits.length, isWide ? 6 : 4);
@@ -118,7 +136,10 @@ export const stripMap = defineAnimation<"read">({
 export const punch = defineAnimation<"read">({
   id: "metro/punch",
   handles: "read",
-  draw(g, { visits, out, scene, theme, frame }) {
+  draw(g, shot) {
+    const { visits, out, scene, theme, frame } = shot;
+    // The foot of the frame belongs to all agents, so each one is shown at its station.
+    if (isShared(scene)) return void openDoors(g, shot);
     const { colors, fonts } = theme;
     const inks = inksOf(scene);
     const isWide = frame.width > frame.height;
@@ -215,6 +236,7 @@ export const journeyPlanner = defineAnimation<"search">({
     const service = serviceOf(scene);
     const { look } = inksOf(scene);
     const alpha = 1 - out;
+    besideCode(g, scene);
     if (service) {
       const trip = service.tripAt(step.agent, scene.t);
       const trunk = service.map.lines[0] as Line;
@@ -237,12 +259,10 @@ export const journeyPlanner = defineAnimation<"search">({
         }
         if (visits.length > 0) return;
         // Without any places to go to, it follows lines to both of their ends: all of them if there are matches, and its own if there are none.
-        for (const [index, own] of (data.hits === 0 ? [here.line] : service.map.lines).entries()) {
-          if (own.index > 0 && !own.stations.some(({ path }) => (scene.file(path)?.born ?? 0) > 0.5)) continue;
+        for (const [index, own] of (data.hits === 0 ? [here.line] : linesOf(scene, service.map.lines)).entries()) {
           const from = own === here.line ? here.s : service.middleOf(own);
           const k = easeInOut(part(p, 0.08 + index * 0.02, 0.5 + index * 0.02));
-          for (const way of [-1, 1] as const) {
-            const far = own.closed ? own.track.length / 2 - 12 : Math.max(0, way < 0 ? from : own.track.length - from);
+          for (const { way, far } of rangeOf(scene, own, from)) {
             const near = own === here.line ? clear : 0;
             if (far * k > near) stripe(g, scene, stretchOf(own, from + way * near, from + way * far * k), look, alpha * (data.hits === 0 ? 1 : 1 - part(p, 0.72, 0.95)));
             if (data.hits === 0 && !own.closed && far > 30) bufferStop(g, scene, { track: own.track, s: from + way * far, way }, pop(part(p, 0.48, 0.62)) * alpha);
@@ -269,15 +289,15 @@ export const inspectors = defineAnimation<"search">({
     const service = serviceOf(scene);
     const inks = inksOf(scene);
     const alpha = 1 - out;
+    besideCode(g, scene);
     const found = new Map(visits.map(({ file }) => [file.path, file]));
     if (service) onMap(g, scene, () => {
       const k = easeInOut(part(p, 0.06, 0.7));
-      for (const own of service.map.lines) {
+      for (const own of linesOf(scene, service.map.lines)) {
         const { track, closed, stations } = own;
-        if (own.index > 0 && !stations.some(({ path }) => (scene.file(path)?.born ?? 0) > 0.5)) continue;
         const from = service.middleOf(own);
-        for (const way of [-1, 1] as const) {
-          const far = closed ? track.length / 2 : way < 0 ? from : track.length - from;
+        const ranges = rangeOf(scene, own, from);
+        for (const { way, far } of ranges) {
           if (far < 20) continue;
           const s = from + way * far * k;
           const gone = part(p, 0.7, 0.8);
@@ -291,7 +311,7 @@ export const inspectors = defineAnimation<"search">({
         for (const station of stations) {
           const file = found.get(station.path);
           const round = closed ? Math.min(Math.abs(station.s - from), track.length - Math.abs(station.s - from)) : Math.abs(station.s - from);
-          const total = closed ? track.length / 2 : station.s < from ? from : track.length - from;
+          const total = ranges[station.s < from ? 0 : 1]?.far ?? 1;
           const hit = part(k, round / total - 0.01, round / total + 0.14);
           if (!file || hit <= 0) continue;
           // The one that stays stands on the platform for the rest of the search.
@@ -340,6 +360,7 @@ export const farTerminal = defineAnimation<"web">({
     const track = new Track(rounded([{ x: agent.x, y: agent.y, r: 0 }, { ...bend, r: 90 }, { ...end, r: 0 }]));
     const laid = easeInOut(part(p, 0.02, 0.32));
     const width = 13;
+    besideCode(g, scene);
     g.globalAlpha = 1 - out;
     // It begins in front of the agent's train, and the train that runs on it stops in front of the terminal.
     const [from, to] = [Math.min(34, track.length / 4), track.length - 78];

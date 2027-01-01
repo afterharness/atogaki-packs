@@ -1,5 +1,6 @@
 import { clamp, crewStrip, easeOut, measure, mix, part, rounded, stripRoom, write, type Box, type Brush, type Crew, type FileState, type Scene, type World } from "@atogaki/stage";
-import type { Branch, Hub, Line, Station } from "./map.js";
+import { extentOf, filesAt, isThere, reachOf } from "./extent.js";
+import type { Hub, Line, Station } from "./map.js";
 import { LEADING, NAME, PLATE, TYPE } from "./names.js";
 import { capsule, cross, disc, hatch, inksOf, lineColor, octagon, plate, stroke, textOn, type Inks } from "./print.js";
 import { placeOf, stretchOf } from "./rails.js";
@@ -18,47 +19,6 @@ interface State {
   /** From 0 to 1, how far the corridor part of it has been opened. */
   open: number;
 }
-
-const files = (scene: Scene, stations: Station[]): { station: Station; file: FileState }[] => stations.flatMap((station) => {
-  const file = scene.file(station.path);
-  return file ? [{ station, file }] : [];
-});
-
-/** How far along a branch there are stations right now, and how far they are open, measured from a point on the line. */
-function reachOf(scene: Scene, { stations }: Branch, from: number): { there: number; open: number } {
-  let [there, open] = [0, 0];
-  for (const { station, file } of files(scene, stations)) {
-    const far = Math.abs(station.s - from);
-    there = Math.max(there, far * file.born);
-    open = Math.max(open, far * Math.min(file.born, Math.max(file.seen, file.created ? 1 : 0)));
-  }
-  return { there, open };
-}
-
-/**
- * The parts of a line that exist and that are open, as distances along it.
- * The trunk is open all along its corridor from the beginning. Any other line
- * opens from its interchange outwards, as that is where trains come from.
- */
-function extentOf(scene: Scene, { branches, track, index, closed }: Line): { there: [number, number]; open: [number, number]; center: number } {
-  const all: [number, number] = [0, track.length + (closed ? 6 : 0)];
-  if (branches.length === 0) return { there: all, open: all, center: track.length / 2 };
-  const first = branches.find(({ root, tip }) => tip < root);
-  const last = branches.find(({ root, tip }) => tip > root);
-  const [from, to] = [first?.root ?? 0, last?.root ?? track.length];
-  const center = index === 0 || (first && last) ? (from + to) / 2 : first ? to : from;
-  const ends = (kind: "there" | "open"): [number, number] => {
-    const isWhole = index === 0 || kind === "there";
-    return [
-      first ? Math.min(isWhole ? from : center, (index === 0 ? from : center) - reachOf(scene, first, index === 0 ? from : center)[kind]) : isWhole ? 0 : center,
-      last ? Math.max(isWhole ? to : center, (index === 0 ? to : center) + reachOf(scene, last, index === 0 ? to : center)[kind]) : isWhole ? track.length : center,
-    ];
-  };
-  return { there: ends("there"), open: ends("open"), center };
-}
-
-/** Whether anything of a line exists at a moment, from 0 to 1. Nothing does if it only leads to files that are not there yet. */
-const isThere = (scene: Scene, line: Line): number => (line.index === 0 ? 1 : Math.min(1, Math.max(0, ...files(scene, line.stations).map(({ file }) => file.born))));
 
 /** One line. What is only planned is pale and dashed, and it gets solid as trains open its stations. */
 function drawLine(g: Brush, scene: Scene, { line, color, pale }: State, inks: Inks, laid: number): void {
@@ -80,7 +40,7 @@ function drawPlates(g: Brush, scene: Scene, { line, color, open }: State, laid: 
   if (!line.name) return;
   for (const [index, box] of line.plates.entries()) {
     const branch = line.branches[index];
-    const known = branch ? files(scene, branch.stations).some(({ file }) => file.born > 0) : true;
+    const known = branch ? filesAt(scene, branch.stations).some(({ file }) => file.born > 0) : true;
     if (!known || laid < 0.7) continue;
     const reach = branch ? reachOf(scene, branch, branch.root).there : 0;
     const end = branch ? placeOf(line, branch.root + Math.sign(branch.tip - branch.root) * reach) : undefined;
@@ -97,7 +57,7 @@ function drawPlates(g: Brush, scene: Scene, { line, color, open }: State, laid: 
 
 /** An interchange over all lines that are there, with a signal for each, which shows how the last check went. */
 export function drawHub(g: Brush, scene: Scene, { x, calls }: Hub, states: Map<Line, Pick<State, "color" | "open">>, inks: Inks, laid: number): void {
-  const here = calls.filter(({ line }) => line.branches.length === 0 || files(scene, line.stations).some(({ file }) => file.born > 0.5));
+  const here = calls.filter(({ line }) => line.branches.length === 0 || filesAt(scene, line.stations).some(({ file }) => file.born > 0.5));
   if (here.length === 0 || laid <= 0) return;
   const k = easeOut(part(laid, 0, 0.4));
   const [top, low] = [(here[0] as { y: number }).y, (here.at(-1) as { y: number }).y];
@@ -191,6 +151,25 @@ function writeRows(g: Brush, scene: Scene, { rows, level }: Station, file: FileS
   }
 }
 
+/** The name of a station on a sign of its own, in the units of the map. */
+export function drawSign(g: Brush, scene: Scene, station: Station, file: FileState, k: number, inks: Inks, color = file.bad > 0.5 ? inks.bad : inks.ink): void {
+  const { x, y, level, rows } = station;
+  const wide = Math.max(...rows.map((row) => measure(g, scene, row, { size: TYPE, weight: 800, font: scene.theme.fonts.display, color: inks.ink })));
+  // At the edge of the frame it only gets as large as it fits.
+  const room = scene.camera.x + (scene.frame.width / 2 - 18) / scene.camera.zoom - x - NAME;
+  const grow = 1 + 0.38 * easeOut(k) * (level ? 1 : part(room / (wide + 7), 1, 1.38));
+  const high = rows.length * LEADING;
+  const box = { x: (level ? -wide / 2 : 0) - 7, y: (level ? 0 : -high / 2) - 3.5, w: wide + 14, h: high + 7 };
+  g.save();
+  g.globalAlpha *= k;
+  g.translate(level ? x : x + NAME + 5 * k, level ? y + 24 + 3 * k : y);
+  g.scale(grow, grow);
+  plate(g, { x: box.x - 2, y: box.y - 2, w: box.w + 4, h: box.h + 4 }, inks.paper, 6);
+  plate(g, box, color, 4.5);
+  writeRows(g, scene, station, file, color === inks.ink ? inks.paper : textOn(color), 800);
+  g.restore();
+}
+
 /** The name of a station. That of the one in use is on a sign, large enough to read at a glance. */
 function drawName(g: Brush, scene: Scene, station: Station, file: FileState, inks: Inks, laid: number): void {
   const there = Math.max(0, file.born) * part(laid, 0.6, 1);
@@ -198,7 +177,7 @@ function drawName(g: Brush, scene: Scene, station: Station, file: FileState, ink
   const known = Math.max(file.seen, file.created ? 1 : 0);
   // The sign goes up and comes down quickly, as nobody can read a name that is half on it.
   const sign = part(file.heat, 0.4, 0.62);
-  const { x, y, level, rows } = station;
+  const { x, y, level } = station;
   g.save();
   g.globalAlpha *= there;
   g.translate(level ? x : x + NAME + 5 * sign, level ? y + 24 + 3 * sign : y);
@@ -208,18 +187,8 @@ function drawName(g: Brush, scene: Scene, station: Station, file: FileState, ink
     writeRows(g, scene, station, file, mix(inks.ink, inks.bad, file.bad), file.touch === "edit" ? 800 : 500);
     g.restore();
   }
-  if (sign > 0) {
-    const grow = 1 + 0.38 * easeOut(sign);
-    const wide = Math.max(...rows.map((row) => measure(g, scene, row, { size: TYPE, weight: 800, font: scene.theme.fonts.display, color: inks.ink })));
-    const high = rows.length * LEADING;
-    const box = { x: (level ? -wide / 2 : 0) - 7, y: (level ? 0 : -high / 2) - 3.5, w: wide + 14, h: high + 7 };
-    g.globalAlpha *= sign;
-    g.scale(grow, grow);
-    plate(g, { x: box.x - 2, y: box.y - 2, w: box.w + 4, h: box.h + 4 }, inks.paper, 6);
-    plate(g, box, file.bad > 0.5 ? inks.bad : inks.ink, 4.5);
-    writeRows(g, scene, station, file, file.bad > 0.5 ? textOn(inks.bad) : inks.paper, 800);
-  }
   g.restore();
+  if (sign > 0) drawSign(g, scene, station, file, sign * there, inks);
 }
 
 /** Water and a park give the map its place. They are as flat as everything else. */
@@ -238,7 +207,7 @@ function ground(g: Brush, scene: Scene): void {
   land(g, scene, service, inks);
   const states = new Map(service.map.lines.map((line): [Line, State] => {
     const color = lineColor(scene, line.group, inks);
-    const open = line.index === 0 ? 1 : Math.max(0, ...files(scene, line.stations).map(({ file }) => Math.max(file.seen, file.created ? file.born : 0)));
+    const open = line.index === 0 ? 1 : Math.max(0, ...filesAt(scene, line.stations).map(({ file }) => Math.max(file.seen, file.created ? file.born : 0)));
     return [line, { line, color, pale: mix(inks.paper, color, 0.34), open }];
   }));
   for (const state of [...states.values()].reverse()) drawLine(g, scene, state, inks, laid);

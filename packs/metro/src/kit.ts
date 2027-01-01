@@ -109,12 +109,14 @@ export function displayOf(shot: Pick<Shot<"edit">, "visits" | "data" | "scene">,
   const isWide = frame.width > frame.height;
   const title = summary(file.path, data);
   const shown = board ? 0 : strip;
-  const style = { title, least: 24, wide: frame.width * (isWide ? 0.455 : 0.88), high: (isWide ? frame.height * 0.72 : frame.height * 0.45) - shown * (isWide ? 0.6 : 0.4) };
+  const style = { title, least: 24, most: isWide ? 38 : 34, wide: frame.width * (isWide ? 0.455 : 0.88), high: (isWide ? frame.height * 0.72 : frame.height * 0.45) - shown * (isWide ? 0.6 : 0.4) };
   const { w, h } = panel(scene, data.lines, style);
   const top = Math.max(36, inset + 20) + shown + BAND;
-  const at = board || !serviceOf(scene)
-    ? besideFile(scene, file, { w, h })
-    : isWide ? { x: (serviceOf(scene)?.aside(file.path) ?? 1) > 0 ? frame.width - 56 - w : 56, y: (frame.height - h + shown) / 2 } : { x: (frame.width - w) / 2, y: frame.height - h - 56 };
+  const service = serviceOf(scene);
+  const side = service?.aside(file.path) ?? 1;
+  // Small ones are in the middle of their half of the frame, and large ones reach to its edge.
+  const x = !isWide ? (frame.width - w) / 2 : side > 0 ? Math.min(frame.width - 56 - w, frame.width * 0.72 - w / 2) : Math.max(56, frame.width * 0.28 - w / 2);
+  const at = board || !service ? besideFile(scene, file, { w, h }) : { x, y: isWide ? (frame.height - h + shown) / 2 : frame.height - h - 56 };
   const box = { x: clamp(at.x, 36, Math.max(36, frame.width - 36 - w)), y: clamp(at.y, Math.min(top, frame.height - 36 - h), frame.height - 36 - h), w, h };
   return { box, strip: { x: box.x, y: box.y - BAND - shown, w, h: shown }, color: colorOf(scene, file), style };
 }
@@ -156,13 +158,46 @@ export function display(g: Brush, shot: Shot<"edit">, strip = 0, draw?: (strip: 
   return box;
 }
 
+/** Whether several agents are at work, so that none of them can have the frame to itself. */
+export const isShared = ({ steps, t, crew }: Scene): boolean => steps.filter(({ start, end }) => start <= t && t < end).length > 1 || (crew?.presence ?? 0) > 0.5;
+
+/** A place next to a station for a picture of what happens there, for when it cannot have the whole frame. */
+export function corner(scene: Scene, file: FileState): Box {
+  const { frame, inset } = scene;
+  const at = stopOf(scene, file);
+  const [w, h] = [380, 236];
+  const isLow = at.y > inset + (frame.height - inset) / 2;
+  return { x: clamp(at.x - w / 2, 30, frame.width - 30 - w), y: clamp(isLow ? at.y - h - 44 : at.y + 44, inset + 20, frame.height - 150 - h), w, h };
+}
+
+/**
+ * Keeps an animation off the code of edits that go on at the same time, when
+ * several agents are at work. Everything it draws after this is cut out there.
+ */
+export function besideCode(g: Brush, scene: Scene): void {
+  const { frame, steps, t } = scene;
+  const boxes = steps.flatMap(({ step, start, end }) => {
+    const file = step.action === "edit" && start <= t && t < end ? scene.file(step.data.path) : undefined;
+    if (!file || step.action !== "edit") return [];
+    if (scene.abstract) return isShared(scene) ? [corner(scene, file)] : [];
+    const place = displayOf({ visits: [{ file, p: 0 }], data: step.data, scene });
+    return place ? [place.box] : [];
+  });
+  if (boxes.length === 0) return;
+  g.beginPath();
+  g.rect(0, 0, frame.width, frame.height);
+  for (const { x, y, w, h } of boxes) g.rect(x - 6, y - BAND - 6, w + 12, h + BAND + 12);
+  g.clip("evenodd");
+}
+
 /** Lets the map step back behind something that is shown in front of it. */
 export function veil(g: Brush, scene: Scene, alpha: number): void {
   if (alpha <= 0) return;
   g.save();
   g.globalAlpha *= alpha;
   g.fillStyle = inksOf(scene).paper;
-  g.fillRect(0, 0, scene.frame.width, scene.frame.height);
+  // The overview of a team stays as it is.
+  g.fillRect(0, scene.inset, scene.frame.width, scene.frame.height - scene.inset);
   g.restore();
 }
 

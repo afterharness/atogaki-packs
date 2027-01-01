@@ -1,8 +1,9 @@
-import { clamp, crewNames, defineAnimation, easeInOut, easeOut, measure, mix, part, pulse, write, type Box, type Brush, type FileState, type Point, type Scene, type Shot } from "@atogaki/stage";
+import { clamp, crewNames, defineAnimation, easeInOut, easeOut, measure, mix, part, pulse, write, type Box, type Brush, type FileState, type Scene, type Shot } from "@atogaki/stage";
+import { extentOf, linesOf, rangeOf } from "./extent.js";
 import { rounded, Track } from "./geometry.js";
-import { colorOf, line, onMap, pop, route, serviceOf, stationOf, veil } from "./kit.js";
+import { line, onMap, pop, serviceOf, stationOf, veil } from "./kit.js";
 import { capsule, cross, disc, inksOf, lineColor, plate, stroke, textOn, tick, trace, type Inks } from "./print.js";
-import { placeOf } from "./rails.js";
+import { placeOf, stretchOf } from "./rails.js";
 import { RADIUS } from "./service.js";
 import { liveryOf, looseTrain, train } from "./trains.js";
 import { drawHub } from "./world.js";
@@ -22,9 +23,8 @@ function miniature(g: Brush, scene: Scene, box: Box, k: number, inks: Inks): voi
   g.scale(size, size);
   g.translate(-bounds.x - bounds.w / 2, -bounds.y - bounds.h / 2);
   const width = 9 / size;
-  for (const own of [...lines].reverse()) {
-    if (own.index > 0 && !own.stations.some(({ path }) => (scene.file(path)?.born ?? 0) > 0.5)) continue;
-    stroke(g, own.track.points, width, lineColor(scene, own.group, inks), { cap: "round" });
+  for (const own of linesOf(scene, lines).reverse()) {
+    stroke(g, stretchOf(own, ...extentOf(scene, own).there), width, lineColor(scene, own.group, inks), { cap: "round" });
   }
   for (const { x, calls } of hubs) {
     const [top, low] = [(calls[0] as { y: number }).y, (calls.at(-1) as { y: number }).y];
@@ -55,8 +55,8 @@ export const newEdition = defineAnimation<"commit">({
     const w = fold * 3;
     const center = { x: frame.width / 2, y: scene.inset + (frame.height - 120 - scene.inset) / 2 };
     const show = easeOut(part(p, 0, 0.16));
-    const printed = easeInOut(part(p, 0.08, 0.42));
-    const [first, second] = [easeInOut(part(p, 0.46, 0.58)), easeInOut(part(p, 0.56, 0.68))];
+    const printed = easeInOut(part(p, 0.04, 0.34));
+    const [first, second] = [easeInOut(part(p, 0.37, 0.48)), easeInOut(part(p, 0.45, 0.56))];
     g.globalAlpha = 1 - out;
     veil(g, scene, 0.8 * show);
     // The middle of what is left of the sheet stays in the middle of the frame.
@@ -93,7 +93,7 @@ export const newEdition = defineAnimation<"commit">({
     if (second >= 1) {
       // The cover: a dark plate with a few lines on it, and a mark that it is done.
       const cover = { x: left + fold, y, w: fold, h };
-      const k = easeOut(part(p, 0.68, 0.78));
+      const k = easeOut(part(p, 0.56, 0.66));
       plate(g, { x: cover.x - 4, y: y - 4, w: fold + 8, h: h + 8 }, border, 5);
       plate(g, cover, mix(shade, colors.panel, k), 3);
       g.save();
@@ -109,10 +109,10 @@ export const newEdition = defineAnimation<"commit">({
         stroke(g, track.slice(0, track.length * part(k, nth * 0.12, 0.6 + nth * 0.12)), pitch * 0.62, lineColor(scene, nth, inks));
       }
       g.restore();
-      const seal = pop(part(p, 0.74, 0.86));
+      const seal = pop(part(p, 0.62, 0.74));
       const at = { x: cover.x + fold / 2, y: y + h * 0.28 };
       disc(g, at, fold * 0.2 * seal, colors.agent);
-      tick(g, at, fold * 0.2 * seal, part(p, 0.8, 0.9), colors.panel);
+      tick(g, at, fold * 0.2 * seal, part(p, 0.68, 0.8), colors.panel);
     }
     subject(g, shot);
   },
@@ -164,7 +164,7 @@ export const stamp = defineAnimation<"commit">({
     g.fillRect(from, box.y + h * 0.14, w * 0.34, 9);
     g.fillRect(from, box.y + h * 0.21, w * 0.2, 9);
     // The stamp comes down from close to the eye, and stays a little crooked.
-    const hit = part(p, 0.44, 0.53);
+    const hit = part(p, 0.53, 0.62);
     if (hit > 0) {
       const size = 1 + 1.3 * (1 - easeOut(hit));
       const r = h * 0.35;
@@ -184,12 +184,12 @@ export const stamp = defineAnimation<"commit">({
         const turn = (mark / 24) * Math.PI * 2;
         stroke(g, [{ x: Math.cos(turn) * r * 0.83, y: Math.sin(turn) * r * 0.83 }, { x: Math.cos(turn) * r * 0.92, y: Math.sin(turn) * r * 0.92 }], 4, colors.panel);
       }
-      tick(g, { x: 0, y: 0 }, r * 0.85, part(p, 0.54, 0.68), colors.panel, r * 0.17);
+      tick(g, { x: 0, y: 0 }, r * 0.85, part(p, 0.63, 0.76), colors.panel, r * 0.17);
       g.restore();
     }
     subject(g, shot);
   },
-  affect: ({ p }) => ({ shake: 5 * part(p, 0.51, 0.53) * (1 - part(p, 0.55, 0.72)) }),
+  affect: ({ p }) => ({ shake: 5 * part(p, 0.59, 0.61) * (1 - part(p, 0.63, 0.78)) }),
 });
 
 /** The depot opens: a track for each subagent fans out of it, and one train after another leaves. */
@@ -205,7 +205,7 @@ export const depot = defineAnimation<"spawn">({
     const high = count * row;
     const middle = scene.inset + (frame.height - scene.inset) / 2;
     const show = easeOut(part(p, 0, 0.14));
-    const left = frame.width * (isWide ? 0.16 : 0.1);
+    const left = Math.max(186, frame.width * 0.14);
     g.globalAlpha = 1 - out;
     veil(g, scene, 0.9 * show);
     const size = Math.min(34, row * 0.42);
@@ -358,7 +358,7 @@ export const rushHour = defineAnimation<"end">({
     const inks = inksOf(scene);
     const { colors } = theme;
     if (service) onMap(g, scene, () => {
-      const all = service.map.lines.filter(({ index, stations }) => index === 0 || stations.some(({ path }) => (scene.file(path)?.born ?? 0) > 0.5));
+      const all = linesOf(scene, service.map.lines);
       for (const [index, own] of all.entries()) {
         const { track, closed } = own;
         const from = service.middleOf(own);
@@ -366,8 +366,7 @@ export const rushHour = defineAnimation<"end">({
         // The line swells once as the first train comes out of the interchange.
         const k = easeInOut(part(p, 0.04 + index * 0.02, 0.34 + index * 0.02));
         const swell = pulse(part(p, 0.04 + index * 0.02, 0.44 + index * 0.02));
-        for (const way of [-1, 1] as const) {
-          const far = closed ? track.length / 2 : way < 0 ? from : track.length - from;
+        for (const { way, far } of rangeOf(scene, own, from)) {
           if (far < 2) continue;
           const points = Array.from({ length: 41 }, (_, at) => placeOf(own, from + way * far * k * (at / 40)));
           stroke(g, points, 11.5 + 5 * swell, mix(color, data.ok ? inks.good : inks.bad, 0.35 * swell), { cap: "round" });
@@ -380,9 +379,10 @@ export const rushHour = defineAnimation<"end">({
           const way = (index + nth) % 2 ? 1 : -1;
           // Without success, everything rolls to a stop.
           const run = data.ok ? age * 95 : 120 * (1 - Math.exp(-age * 1.1));
-          const long = track.length - 52;
+          const [low, high] = extentOf(scene, own).there;
+          const long = Math.max(1, high - low - 52);
           const along = ((nth / count) * long * 2 + run + index * 70) % (long * 2);
-          const s = closed ? (((nth / count) * track.length + way * run) % track.length + track.length) % track.length : 26 + (along < long ? along : long * 2 - along);
+          const s = closed ? (((nth / count) * track.length + way * run) % track.length + track.length) % track.length : low + 26 + (along < long ? along : long * 2 - along);
           const loop = closed ? ({ spot: (d: number) => placeOf(own, d) } as Track) : track;
           g.save();
           g.globalAlpha *= show;

@@ -1,11 +1,13 @@
-import { clamp, defineAnimation, easeInOut, easeOut, mix, panel, part, pulse, scrolled, shortName, streamLines, type Brush, type Point, type Scene, type Shot } from "@atogaki/stage";
+import { clamp, defineAnimation, easeInOut, easeOut, mix, panel, part, pulse, scrolled, streamLines, type Brush, type Point, type Scene, type Shot } from "@atogaki/stage";
+import { extentOf } from "./extent.js";
 import { rounded, Track } from "./geometry.js";
-import { colorOf, display, displayOf, noise, onMap, pop, route, serviceOf, sign, stationOf, stopOf } from "./kit.js";
+import { colorOf, display, displayOf, noise, onMap, pop, route, serviceOf, stationOf, stopOf } from "./kit.js";
 import { capsule, cross, disc, inksOf, plate, stroke, tick } from "./print.js";
 import { placeOf, stretchOf } from "./rails.js";
 import { HALF, RADIUS } from "./service.js";
 import { platforms, TRACKS, WIDTH } from "./shapes.js";
 import { liveryOf, looseTrain, scaleOf, train } from "./trains.js";
+import { drawSign } from "./world.js";
 
 /** Edits: works on the network, next to a display with the code. */
 
@@ -46,7 +48,7 @@ export const newStops = defineAnimation<"edit">({
     g.globalAlpha *= 1 - out;
     if (isWide) {
       const end = { x, y: clamp(at.y, top + 40, low - 30) };
-      route(g, scene, rounded(link(at, end, 36).map((point) => ({ ...point, r: 26 }))), easeInOut(part(p, 0.02, 0.18)), color, 11);
+      route(g, scene, rounded(link(at, end, 41).map((point) => ({ ...point, r: 26 }))), easeInOut(part(p, 0.02, 0.18)), color, 11);
     }
     const { size, rows, visible, head } = panel(scene, data.lines, style);
     const row = size * 1.45;
@@ -141,6 +143,8 @@ export const tunnel = defineAnimation<"edit">({
 export const trackLaying = defineAnimation<"edit">({
   id: "metro/track-laying",
   handles: "edit",
+  // Hidden edits have a picture beside the station instead, and the others make room for it.
+  abstract: false,
   draw(g, shot) {
     const { visits, data, p, out, scene } = shot;
     const file = visits[0]?.file;
@@ -316,12 +320,10 @@ export const relaid = defineAnimation<"edit">({
     const gap = HALF * 2.1;
     const closed = easeInOut(part(p, 0.36, 0.62));
     const show = part(p, 0, 0.12) * alpha;
-    const [first, last] = line.closed ? [s - line.track.length / 2, s + line.track.length / 2] : [0, line.track.length];
-    // Its name steps back with the others, so it gets a sign of its own.
-    const at = stopOf(scene, file);
-    const size = 26 * clamp(scene.camera.zoom / 1.5, 0.9, 1.3);
-    sign(g, scene, shortName(file.path), level ? { x: at.x, y: at.y + 62 } : { x: at.x + 30 * scene.camera.zoom / 1.5, y: at.y }, { size, anchor: level ? "center" : "left", alpha: show, color: mix(inks.bad, theme.colors.panel, closed) });
+    const [first, last] = line.closed ? [s - line.track.length / 2, s + line.track.length / 2] : extentOf(scene, line).there;
     onMap(g, scene, () => {
+      // Its name steps back with the others, so it gets a sign of its own.
+      drawSign(g, scene, station, file, show, inks, closed < 0.5 ? inks.bad : inks.ink);
       g.globalAlpha *= show;
       stroke(g, stretchOf(line, first, last), WIDTH + 12, inks.paper, { cap: "round" });
       stroke(g, stretchOf(line, first, last), WIDTH + 3, color, { cap: "round" });
@@ -333,7 +335,7 @@ export const relaid = defineAnimation<"edit">({
         const long = Math.abs(s - from) * closed;
         if (long <= 0.5) continue;
         stroke(g, stretchOf(line, from, from + way * long), WIDTH + 8, inks.paper);
-        stroke(g, stretchOf(line, from, from + way * long), WIDTH + 3, color);
+        stroke(g, stretchOf(line, from - way * 4, from + way * (long + (closed < 1 ? 0 : 2))), WIDTH + 3, color);
         // The end of the new track is green until both ends meet.
         if (closed < 1) stroke(g, stretchOf(line, from + way * Math.max(0, long - 7), from + way * long), WIDTH + 3, inks.good);
       }

@@ -1,15 +1,12 @@
 import { clamp, defineAnimation, easeInOut, easeOut, measure, mix, part, pulse, write, type AgentState, type Brush, type FileState, type Point, type Scene } from "@atogaki/stage";
-import { colorOf, command, isCheck, onMap, pop, serviceOf, sign, stationOf, stopOf, veil } from "./kit.js";
-import type { Line } from "./map.js";
+import { besideCode, colorOf, command, isCheck, onMap, pop, serviceOf, sign, stationOf, stopOf, veil } from "./kit.js";
+import { linesOf, rangeOf } from "./extent.js";
 import { cross, disc, inksOf, lineColor, plate, stroke, textOn, tick } from "./print.js";
 import { placeOf, stretchOf } from "./rails.js";
-import type { Service } from "./service.js";
 import { WIDTH } from "./shapes.js";
+import { liveryOf, looseTrain } from "./trains.js";
 
 /** Commands: signals along the lines show whether traffic can go on. */
-
-/** The lines that have a station by now. */
-const linesOf = (scene: Scene, service: Service): Line[] => service.map.lines.filter(({ index, stations }) => index === 0 || stations.some(({ path }) => (scene.file(path)?.born ?? 0) > 0.5));
 
 /** The files that a failure is about, or the one that the agent is at if it is about none. */
 function suspects(scene: Scene, agent: AgentState): FileState[] {
@@ -30,8 +27,9 @@ export const allClear = defineAnimation<"run">({
     const service = serviceOf(scene);
     const inks = inksOf(scene);
     const alpha = 1 - out;
+    besideCode(g, scene);
     if (service) onMap(g, scene, () => {
-      const all = linesOf(scene, service);
+      const all = linesOf(scene, service.map.lines);
       const trip = service.tripAt(agent.id, scene.t);
       // A command that checks nothing only concerns the line that the train is on.
       const own = isCheck(data.class) ? all : all.filter((line) => line === (trip?.goal.line ?? all[0]));
@@ -41,8 +39,7 @@ export const allClear = defineAnimation<"run">({
         const start = 0.34 + (index / own.length) * 0.22;
         const k = easeInOut(part(p, start, start + 0.3));
         const color = lineColor(scene, line.group, inks);
-        for (const way of [-1, 1] as const) {
-          const far = closed ? track.length / 2 : way < 0 ? from : track.length - from;
+        for (const { way, far } of rangeOf(scene, line, from)) {
           if (far < 2 || k <= 0) continue;
           const long = 130;
           const head = (far + long) * k;
@@ -71,16 +68,17 @@ export const allClear = defineAnimation<"run">({
 export const goodService = defineAnimation<"run">({
   id: "metro/good-service",
   handles: "run",
-  when: { ok: true },
+  when: { ok: true, class: "test" },
   draw(g, shot) {
-    const { p, out, scene, theme, frame, agent, data } = shot;
+    const { p, out, scene, theme, frame, agent } = shot;
     const { colors, fonts } = theme;
     const service = serviceOf(scene);
+    besideCode(g, scene);
     const inks = inksOf(scene);
     const isWide = frame.width > frame.height;
     const dirs = [...Map.groupBy(scene.files.filter((file) => file.born > 0.5), (file) => file.group).values()].map((files) => files[0] as FileState);
     const names = service
-      ? linesOf(scene, service).map((line) => ({ name: line.name, color: lineColor(scene, line.group, inks), seen: Math.max(...line.stations.map(({ path }) => scene.file(path)?.seen ?? 0)) }))
+      ? linesOf(scene, service.map.lines).map((line) => ({ name: line.name, color: lineColor(scene, line.group, inks), seen: Math.max(...line.stations.map(({ path }) => scene.file(path)?.seen ?? 0)) }))
       : dirs.map((file) => ({ name: file.dir, color: colorOf(scene, file), seen: file.seen }));
     const most = isWide ? 9 : 7;
     const rows = names.filter(({ name }, index) => name && names.findIndex((other) => other.name === name) === index).sort((a, b) => b.seen - a.seen).slice(0, most);
@@ -109,12 +107,52 @@ export const goodService = defineAnimation<"run">({
         write(g, scene, name, box.x + 43, y + 1, { size, weight: 800, font: fonts.display, color: textOn(color), line: index });
         const mark = { x: box.x + w - 50, y };
         disc(g, mark, 18, mix(colors.panel, colors.onPanel, 0.14));
-        disc(g, mark, 18 * pop(k), isCheck(data.class) ? colors.good : colors.look);
+        disc(g, mark, 18 * pop(k), colors.good);
         tick(g, mark, 18, part(k, 0.35, 1), colors.panel, 4.6);
       }
       g.restore();
     }
     command(g, shot);
+  },
+});
+
+/** A goods train rolls over the command while it runs, with a load for every few of its letters. It is green once it is through. */
+export const goodsTrain = defineAnimation<"run">({
+  id: "metro/goods-train",
+  handles: "run",
+  when: { ok: true },
+  draw(g, shot) {
+    const { p, out, scene, data, theme } = shot;
+    const { colors } = theme;
+    const inks = inksOf(scene);
+    besideCode(g, scene);
+    const box = command(g, shot);
+    const rail = box.y - 11;
+    const [left, right] = [Math.min(box.x, scene.frame.width / 2 - 330), Math.max(box.x + box.w, scene.frame.width / 2 + 330)];
+    const show = part(p, 0, 0.1) * clamp(1 - 3 * out);
+    const done = part(p, 0.42, 0.5);
+    g.globalAlpha *= show;
+    stroke(g, [{ x: left, y: rail }, { x: right, y: rail }], 17, inks.paper, { cap: "round" });
+    stroke(g, [{ x: left, y: rail }, { x: right, y: rail }], 10, mix(inks.pale, inks.good, done), { cap: "round" });
+    g.beginPath();
+    g.rect(left - 6, rail - 60, right - left + 12, 90);
+    g.clip();
+    const wagons = clamp(Math.round(data.command.length / 3), 4, 9);
+    const pitch = 66;
+    const long = 92 + wagons * pitch;
+    const head = left + 40 + (right - left + long) * part(p, 0.02, 0.98);
+    for (let nth = 0; nth < wagons; nth++) {
+      const x = head - 92 - (nth + 1) * pitch;
+      const own = lineColor(scene, nth, inks);
+      plate(g, { x: x - 4, y: rail - 25, w: pitch + 2, h: 50 }, inks.paper, 9);
+      plate(g, { x, y: rail - 8, w: pitch - 6, h: 16 }, colors.panel, 3);
+      plate(g, { x: x + 3, y: rail - 20, w: pitch - 12, h: 40 }, own, 5);
+      for (const line of [0.33, 0.66]) {
+        g.fillStyle = mix(own, colors.panel, 0.35);
+        g.fillRect(x + 3 + (pitch - 12) * line - 1.5, rail - 20, 3, 40);
+      }
+    }
+    looseTrain(g, scene, { x: head - 56, y: rail }, 0, 2.5, { ...liveryOf(scene, { id: "main" }), cars: 1 });
   },
 });
 
@@ -145,13 +183,14 @@ export const redSignals = defineAnimation<"run">({
     const alpha = 1 - out;
     const files = suspects(scene, agent);
     const red = part(p, 0.42, 0.46);
+    besideCode(g, scene);
     if (service) onMap(g, scene, () => {
       for (const file of files) {
         const station = stationOf(scene, file);
         if (!station) continue;
         const { line, s } = station;
-        for (const way of [-1, 1] as const) {
-          const end = line.closed ? 380 : Math.min(380, way < 0 ? s : line.track.length - s);
+        for (const { way, far } of rangeOf(scene, line, s)) {
+          const end = Math.min(380, far);
           const first = 34;
           const pitch = 31;
           for (let off = first; off < end - 8; off += pitch) {
@@ -195,6 +234,7 @@ export const barriers = defineAnimation<"run">({
     const inks = inksOf(scene);
     const alpha = 1 - out;
     const files = suspects(scene, agent).slice(0, 4);
+    besideCode(g, scene);
     veil(g, scene, 0.62 * part(p, 0.4, 0.5) * alpha);
     for (const file of files) {
       const at = stopOf(scene, file);

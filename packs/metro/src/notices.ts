@@ -120,24 +120,36 @@ interface Word {
   nth: number;
 }
 
-/** Sets text in the lettering of the map, as large as it fits. */
+/** Breaks text into rows of words that are no wider than a limit. */
+function rowsOf(g: Brush, scene: Scene, text: string, width: number, size: number): { rows: Word[][]; widest: number } {
+  const style = { size, weight: 800, font: scene.theme.fonts.display, color: "#000000" } as const;
+  const rows: Word[][] = [[]];
+  let [x, widest] = [0, 0];
+  for (const [nth, word] of text.split(/\s+/).entries()) {
+    const w = measure(g, scene, word, style);
+    if (x > 0 && x + w > width) {
+      rows.push([]);
+      x = 0;
+    }
+    (rows.at(-1) as Word[]).push({ text: word, x, w, nth });
+    widest = Math.max(widest, x + w);
+    x += w + size * 0.27;
+  }
+  return { rows, widest };
+}
+
+/** Sets text in the lettering of the map, as large as it fits, and in rows of about the same length. */
 function setLarge(g: Brush, scene: Scene, text: string, width: number, height: number, { most, least, pitch }: { most: number; least: number; pitch: number }): { size: number; rows: Word[][] } {
   for (let size = most; ; size -= 2) {
-    const style = { size, weight: 800, font: scene.theme.fonts.display, color: "#000000" } as const;
-    const space = size * 0.27;
-    const rows: Word[][] = [[]];
-    let x = 0;
-    for (const [nth, word] of text.split(/\s+/).entries()) {
-      const w = measure(g, scene, word, style);
-      if (x > 0 && x + w > width) {
-        rows.push([]);
-        x = 0;
-      }
-      (rows.at(-1) as Word[]).push({ text: word, x, w, nth });
-      x += w + space;
+    const { rows, widest } = rowsOf(g, scene, text, width, size);
+    if ((rows.length * size * pitch > height || widest > width) && size > least) continue;
+    let best = rows;
+    for (let share = 0.97; share > 0.5; share -= 0.03) {
+      const tighter = rowsOf(g, scene, text, width * share, size);
+      if (tighter.rows.length > rows.length || tighter.widest > width * share) break;
+      best = tighter.rows;
     }
-    const widest = Math.max(...rows.flat().map((word) => word.x + word.w));
-    if ((rows.length * size * pitch <= height && widest <= width) || size <= least) return { size, rows };
+    return { size, rows: best };
   }
 }
 

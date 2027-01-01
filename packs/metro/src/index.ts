@@ -18,7 +18,7 @@ export default definePack({
     journeys.journeyPlanner, journeys.inspectors,
     works.newStops, works.tunnel, works.trackLaying, works.points, works.opening, works.relaid,
     patterns.loops, patterns.mosaic, patterns.interlacing,
-    signals.allClear, signals.goodService, signals.redSignals, signals.barriers,
+    signals.allClear, signals.goodService, signals.goodsTrain, signals.redSignals, signals.barriers,
     journeys.farTerminal,
     editions.newEdition, editions.stamp,
     editions.depot,

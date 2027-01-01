@@ -44,8 +44,12 @@ export function lineColor(scene: Pick<Scene, "theme">, group: number, { paper, i
   return legible(files[group % files.length] as string, paper, ink, 2.2);
 }
 
-/** Light or dark, whichever is easier to read on a color. */
-export const textOn = (color: string): string => (contrast(color, "#ffffff") > 2.5 ? "#ffffff" : mix(color, "#000000", 0.78));
+/**
+ * Light or dark, whichever is easier to read on a color. The light one is not
+ * quite white: hidden words in the plain color of text would come out in many
+ * colors, which only works on the dark plates.
+ */
+export const textOn = (color: string): string => (contrast(color, "#ffffff") > 3 ? mix("#ffffff", "#000000", 0.012) : mix(color, "#000000", 0.78));
 
 /** Runs along points without stroking them yet. */
 export function trace(g: Brush, points: Point[]): void {
