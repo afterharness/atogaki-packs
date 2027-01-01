@@ -1,0 +1,22 @@
+{
+  "id": "casefile",
+  "start": { "sky": "#150e0a", "horizon": "#5b3a20", "ground": "#77502f", "line": "#3a2415" },
+  "finish": { "sky": "#8a5f38", "horizon": "#d99f58", "ground": "#b88752", "line": "#6b4626" },
+  "colors": {
+    "panel": "#f1e7d3",
+    "onPanel": "#2b2119",
+    "mutedOnPanel": "#6d5d4c",
+    "agent": "#bf1540",
+    "look": "#1d5c86",
+    "good": "#256b39",
+    "bad": "#b23c08",
+    "files": ["#d9a63c", "#6fa39a", "#d08f86", "#7f9fc0", "#a3a85a", "#cf7f4e", "#a893b8", "#cdbb96"]
+  },
+  "fonts": { "display": "Special Elite", "code": "JetBrains Mono" },
+  "files": [
+    { "family": "Special Elite", "weight": 500, "file": "@fontsource/special-elite/files/special-elite-latin-400-normal.woff2" },
+    { "family": "Special Elite", "weight": 800, "file": "@fontsource/special-elite/files/special-elite-latin-400-normal.woff2" },
+    { "family": "JetBrains Mono", "weight": 500, "file": "@fontsource/jetbrains-mono/files/jetbrains-mono-latin-500-normal.woff2" },
+    { "family": "JetBrains Mono", "weight": 800, "file": "@fontsource/jetbrains-mono/files/jetbrains-mono-latin-800-normal.woff2" }
+  ]
+}
