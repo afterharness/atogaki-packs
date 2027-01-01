@@ -1,7 +1,8 @@
-import { clamp, defineAnimation, easeInOut, easeOut, fade, mix, part, pulse, tag, terminal, type Brush, type FileState, type Point, type Scene } from "@atogaki/stage";
+import { clamp, defineAnimation, easeInOut, easeOut, fade, mix, part, pulse, tag, type Brush, type FileState, type Point, type Scene } from "@atogaki/stage";
 import { band } from "./growth.js";
-import { bubble, burst, changed, flower, mote, noise, offCode, pop, spread, tipsOf, totals, traceFish } from "./kit.js";
+import { bubble, burst, changed, flower, mote, noise, pop, spread, tipsOf, totals, traceFish } from "./kit.js";
 import { Reef } from "./reef.js";
+import { offCode, typed } from "./room.js";
 import { hullOf, vessel } from "./vessel.js";
 import { surfaceAt } from "./water.js";
 
@@ -54,13 +55,16 @@ function capsule(g: Brush, scene: Scene, at: Point, size: number, open: number, 
 export const vial = defineAnimation<"commit">({
   id: "abyss/vial",
   handles: "commit",
-  draw(g, { data, p, out, scene, theme, frame }) {
+  draw(g, shot) {
+    const { data, p, out, scene, theme, frame } = shot;
     offCode(g, scene, () => {
       const { colors } = theme;
       const alpha = 1 - out;
       const isWide = frame.width > frame.height;
       const size = isWide ? 50 : 46;
-      const home = { x: frame.width * 0.5, y: Math.max(frame.height * 0.46, scene.inset + 190) };
+      // It rises where the reef leaves the most open water.
+      const open = scene.course instanceof Reef ? frame.width / 2 + (scene.course.channel - scene.camera.x) * scene.camera.zoom : frame.width / 2;
+      const home = { x: clamp(open, frame.width * 0.25, frame.width * 0.75), y: Math.max(frame.height * 0.46, scene.inset + 190) };
       const go = part(p, 0.58, 1.02);
       const sway = Math.sin(scene.t * 3.1);
       const at = { x: home.x + sway * 16 * go, y: home.y + 9 * pulse(part(p, 0.46, 0.6)) - (home.y + 200) * go ** 2.1 };
@@ -87,7 +91,7 @@ export const vial = defineAnimation<"commit">({
         }
       }
     });
-    terminal(g, scene, data.subject, part(p, 0, 0.35), { alpha: 1 - out, from: "●", mark: theme.colors.agent });
+    typed(g, shot, data.subject, part(p, 0, 0.35), { alpha: 1 - out, from: "●", mark: theme.colors.agent });
   },
 });
 

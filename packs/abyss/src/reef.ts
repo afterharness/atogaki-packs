@@ -31,6 +31,8 @@ interface Errand {
   kind: "read" | "edit" | "rest" | "rise";
   /** Whether there is code to read next to it, which needs room. */
   isCode?: boolean;
+  /** Whether something rises through the open water meanwhile, which needs it to be free. */
+  isRising?: boolean;
   spot?: Spot;
 }
 
@@ -77,6 +79,8 @@ export class Reef implements Course {
   /** World height of the surface, which is just in view at the end of the film. */
   readonly surface: number;
   private readonly center: number;
+  /** World x of the most open water near the middle of the reef, through which something can rise without hiding much. */
+  readonly channel: number;
   /** Where drones go first when they are sent out. */
   readonly posts = new Map<string, Point>();
   /** When the submarine gets to the surface, at the end of a film that went well. */
@@ -96,6 +100,7 @@ export class Reef implements Course {
     this.floor = FACE;
     this.overall = clamp(Math.min((frame.width * 0.94) / width, (frame.height - 300) / (this.floor - this.top)), 0.3, 1.6);
     this.center = [...spots.values()].reduce((sum, { x }) => sum + x, 0) / Math.max(1, spots.size);
+    this.channel = this.widest();
     this.errands = this.list();
     this.judge();
     this.film();
@@ -108,6 +113,15 @@ export class Reef implements Course {
     const rise = plan.steps.find(({ step }) => step.action === "end" && step.data.ok);
     const at = rise ? main.findIndex(({ y }, index) => index / RATE > rise.start && y < this.surface + 26 / end.zoom) : -1;
     this.surfaced = at < 0 ? Infinity : at / RATE;
+  }
+
+  /** Finds the open water. Only the upper half of the reef counts, as what rises does so from the middle of the frame. */
+  private widest(): number {
+    const upper = [...this.spots.values()].filter(({ y }) => y < (this.top + this.floor) / 2 + 60);
+    const reach = (this.plan.frame.width * 0.22) / this.overall;
+    const ways = Array.from({ length: 41 }, (_, index) => (index / 20 - 1) * reach);
+    const cost = (x: number) => Math.abs(x) * 0.12 + upper.reduce((sum, spot) => sum + Math.max(0, Math.max(52, 10 + spot.high * 0.3) + 58 - Math.abs(spot.x - x)), 0);
+    return ways.reduce((best, x) => (cost(x) < cost(best) ? x : best), 0);
   }
 
   /** Everything that sends somebody somewhere, in order of time. */
@@ -124,7 +138,7 @@ export class Reef implements Course {
     for (const { step, start, end } of steps) {
       if (step.action === "end" && known(step.agent) === "main") all.push({ agent: "main", start, end, kind: "rise" });
       // While something goes on in the whole reef, it lies back where it hides nothing.
-      else if (known(step.agent) === "main" && ["search", "run", "web", "commit", "spawn"].includes(step.action)) all.push({ agent: "main", start, end, kind: "rest" });
+      else if (known(step.agent) === "main" && ["search", "run", "web", "commit", "spawn"].includes(step.action)) all.push({ agent: "main", start, end, kind: "rest", isRising: step.action === "commit" });
       for (const [agent, deeds] of Map.groupBy(step.meanwhile ?? [], (deed) => deed.agent)) {
         const each = (end - start) / deeds.length;
         for (const [nth, { action, text }] of deeds.entries()) {
@@ -198,7 +212,7 @@ export class Reef implements Course {
       if (Math.abs(spot.x - x) > 150 || y < spot.y - spot.high - 60 || y > spot.y + 100) continue;
       const wide = 10 + spot.high * 0.3;
       const name = spot.y + 18 + (spot.nth % 2) * 24;
-      for (const [half, top, bottom] of [[wide, spot.y - spot.high, spot.y], [52, name - 8, name + 18]] as const) {
+      for (const [half, top, bottom] of [[wide, spot.y - spot.high - 18, spot.y], [52, name - 8, name + 18]] as const) {
         const [over, under] = [half + size - Math.abs(spot.x - x), Math.min(y + size - top, bottom + size - y)];
         if (over > 0 && under > 0) sum += Math.min(over, under);
       }
@@ -211,12 +225,12 @@ export class Reef implements Course {
    * that its light falls on it. Of all such places it takes the one in which
    * it hides the least, and which is not far from where it comes from.
    */
-  private berth({ spot, kind, isCode = false }: Errand, from: Point, nth: number): Point {
+  private berth({ spot, kind, isCode = false, isRising = false }: Errand, from: Point, nth: number): Point {
     const { width, height } = this.plan.frame;
     const isWide = width > height;
     const edge = this.width / 2 + (kind === "edit" ? 130 : 20);
     const places: { at: Point; cost: number }[] = [];
-    const add = (at: Point, cost: number) => places.push({ at, cost: cost + 3.2 * this.clash(at) + (Math.abs(at.x) > edge ? 900 : 0) });
+    const add = (at: Point, cost: number) => places.push({ at, cost: cost + 3.2 * this.clash(at) + (Math.abs(at.x) > edge ? 900 : 0) + (isRising && Math.abs(at.x - this.channel) < 130 ? 400 : 0) });
     if (!spot) {
       for (let x = -10; x <= 10; x++) for (let y = -6; y <= 5; y++) add({ x: from.x + x * 28, y: from.y + y * 24 }, Math.hypot(x * 28, y * 24) * 0.55);
     } else {
@@ -230,7 +244,7 @@ export class Reef implements Course {
         for (let x = -2; x <= 6; x++) {
           for (let y = -3; y <= 5; y++) {
             const at = { x: spot.x + way * (off + x * 24), y: spot.y - up - y * 20 };
-            add(at, Math.abs(at.x - from.x) * (isCode && isWide ? 0 : 0.5) + Math.abs(x) * 14 + Math.abs(y) * 12 + (spot.y - at.y > most ? 500 : 0));
+            add(at, Math.abs(at.x - from.x) * (isCode && isWide ? 0 : 0.36) + Math.abs(x) * 19 + Math.abs(y) * 12 + (spot.y - at.y > most ? 500 : 0));
           }
         }
       }
@@ -315,6 +329,8 @@ export class Reef implements Course {
         goal.x += point.x / 6;
         goal.y += point.y / 6;
       }
+      // On its way past a growth it goes over it.
+      goal.y -= Math.min(90, 0.9 * this.clash(goal));
       if (mother && t < from && main) [x.value, y.value, x.speed, y.speed] = [main.x, main.y, 0, 0];
       const now = own.findLast((errand) => errand.start - 0.05 <= t);
       const target = now && now.spot && t < now.end + 0.25 ? now.spot : undefined;
@@ -415,7 +431,8 @@ export class Reef implements Course {
     const over: View = { x: 0, y: this.floor - (height / 2 - below - spare * 0.36) / wide, zoom: wide };
     if (first?.step.action === "prompt" && t < first.end - 0.1) return { x: over.x, y: over.y, zoom: over.zoom * 1.06 };
     const visits = stops.filter((stop) => (stop.kind === "read" || stop.kind === "edit") && stop.end > t && active.some((slot) => slot.index === stop.step));
-    if (visits.length === 0) return over;
+    // A team works all over the reef at once, so there is no part of it to look at more closely.
+    if (visits.length === 0 || (isWide && inset > 0)) return over;
     const spots = [...new Set(visits.slice(0, active.length > 1 ? 4 : 3).map((stop) => stop.path))].map((path) => this.spots.get(path) as Spot);
     const [left, right] = [Math.min(...spots.map(({ x }) => x)) - 90, Math.max(...spots.map(({ x }) => x)) + 90];
     const [up, down] = [Math.min(...spots.map(({ y, high }) => y - high)) - 60, Math.max(...spots.map(({ y }) => y)) + FACE];

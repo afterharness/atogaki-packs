@@ -1,6 +1,7 @@
 import { besideFile, clamp, codeBeside, defineAnimation, easeInOut, easeOut, fade, keepInside, middle, mix, panel, part, pulse, rounded, shortName, type Box, type Brush, type FileState, type Point, type PanelStyle, type Scene, type Shot } from "@atogaki/stage";
-import { glowing, label, mote, noise, offCode, pop, regrow, spread, summary, tipsOf } from "./kit.js";
+import { glowing, label, mote, noise, pop, regrow, spread, summary, tipsOf } from "./kit.js";
 import { isReef } from "./reef.js";
+import { offCode } from "./room.js";
 import { cone, hullOf, lampAt, poseOf, vessel } from "./vessel.js";
 import { nameAgain } from "./world.js";
 

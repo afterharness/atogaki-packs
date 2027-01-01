@@ -1,9 +1,11 @@
 import { clamp, defineAnimation, easeInOut, easeOut, fade, keepInside, mix, part, pulse, tag, type AgentState, type Brush, type FileState, type Point, type Scene } from "@atogaki/stage";
 import { band } from "./growth.js";
-import { bubble, burst, command, glowing, isCheck, known, mote, noise, offCode, pop, regrow, spread, tipsOf } from "./kit.js";
+import { bubble, burst, command, glowing, isCheck, known, mote, noise, pop, regrow, spread, tipsOf } from "./kit.js";
 import { isReef } from "./reef.js";
+import { offCode } from "./room.js";
 import { blowAt, crack, hullOf, lampOf, vessel } from "./vessel.js";
 import { passage, passerAt } from "./water.js";
+import { besideName } from "./world.js";
 
 /** Commands and the web: what goes through the whole sea at once. */
 
@@ -89,7 +91,7 @@ export const daybreak = defineAnimation<"run">({
       const k = part(p, 0.22, 0.86);
       const show = Math.min(1, k * 6, (1 - k) * 5) * alpha;
       // Without a check it only comes down on the submarine.
-      const head = check ? frame.width * (-0.08 + 1.3 * easeInOut(k)) : agent.x + frame.height * 0.06;
+      const head = check ? frame.width * (-0.08 + 1.3 * easeInOut(k)) : agent.x + 0.2 * (agent.y - top);
       const wide = check ? Math.min(frame.width * 0.17, 250) : 110;
       const lean = -0.2;
       const foot = (y: number) => head + lean * (y - top);
@@ -116,8 +118,8 @@ export const daybreak = defineAnimation<"run">({
         const reached = clamp((head - (at.x - lean * (at.y - top))) / 260 + 0.25);
         if (reached <= 0) continue;
         band(g, scene, file, -0.1 + 1.3 * reached, 0.3, mix(colors.good, "#ffffff", 0.35), 0.75 * alpha * pulse(reached));
-        const mark = { x: at.x, y: at.y - 24 - 6 * pop(reached) };
-        const own = part(reached, 0.3, 1) * alpha;
+        const mark = besideName(scene, file) ?? { x: at.x, y: at.y - 26, clear: 1 };
+        const own = part(reached, 0.3, 1) * alpha * mark.clear;
         if (own <= 0) continue;
         g.beginPath();
         g.arc(mark.x, mark.y, 15 * pop(part(reached, 0.3, 0.9)), 0, Math.PI * 2);

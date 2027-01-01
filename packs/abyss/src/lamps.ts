@@ -1,5 +1,6 @@
-import { clamp, defineAnimation, easeInOut, easeOut, fade, middle, mix, part, pulse, shortName, terminal, type Brush, type FileState, type Point, type Shot } from "@atogaki/stage";
-import { flower, glowing, label, mote, noise, offCode, pop, regrow, spread, tipsOf, traceFish } from "./kit.js";
+import { clamp, defineAnimation, easeInOut, easeOut, fade, middle, mix, part, pulse, shortName, type Brush, type FileState, type Point, type Shot } from "@atogaki/stage";
+import { flower, glowing, label, mote, noise, pop, regrow, spread, tipsOf, traceFish } from "./kit.js";
+import { offCode, typed } from "./room.js";
 import { lampAt } from "./vessel.js";
 
 /** Reading and searching: light and sound that go out into the water, and what they find. */
@@ -106,9 +107,10 @@ export const polyps = defineAnimation<"read">({
 });
 
 /** What was looked for, with the number of matches when there is one. */
-function asked(g: Brush, { data, p, out, scene, theme }: Shot<"search">): void {
+function asked(g: Brush, shot: Shot<"search">): void {
+  const { data, p, out, theme } = shot;
   const found = data.hits !== null && p > 0.6 ? [{ text: `${data.hits} ${data.hits === 1 ? "match" : "matches"}`, color: theme.colors.look }] : [];
-  terminal(g, scene, data.query, part(p, 0, 0.35), { from: "/", mark: theme.colors.look, lines: found, alpha: 1 - out });
+  typed(g, shot, data.query, part(p, 0, 0.35), { from: "/", mark: theme.colors.look, lines: found, alpha: 1 - out });
 }
 
 /** Lights a growth up as a whole, as an echo shows only its outline. */

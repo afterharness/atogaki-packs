@@ -1,5 +1,6 @@
-import { besideFile, clamp, easeBack, easeOut, fade, keepInside, middle, mix, panel, part, shortName, tag, terminal, type Box, type Brush, type FileState, type Point, type Scene, type Shot } from "@atogaki/stage";
+import { clamp, easeBack, easeOut, fade, middle, mix, part, shortName, tag, type Brush, type FileState, type Point, type Scene, type Shot } from "@atogaki/stage";
 import { Reef } from "./reef.js";
+import { typed } from "./room.js";
 import { drawPlant, type Look } from "./species.js";
 import { lookOf } from "./world.js";
 
@@ -23,10 +24,11 @@ export function label(g: Brush, scene: Scene, text: string, file: FileState, alp
 }
 
 /** The command of a step, with what it said once it is done. */
-export function command(g: Brush, { data, p, out, scene, theme }: Pick<Shot<"run">, "data" | "p" | "out" | "scene" | "theme">): void {
+export function command(g: Brush, shot: Shot<"run">): void {
+  const { data, p, out, theme } = shot;
   const color = data.ok ? theme.colors.good : theme.colors.bad;
   const said = data.output.length > 0 ? data.output : data.ok ? [] : [data.exit === null ? "failed" : `exit ${data.exit}`];
-  terminal(g, scene, data.command, part(p, 0, 0.3), { alpha: 1 - out, ...(p > 0.42 ? { mark: color, lines: said.map((text) => ({ text, color })) } : {}) });
+  typed(g, shot, data.command, part(p, 0, 0.3), { alpha: 1 - out, ...(p > 0.42 ? { mark: color, lines: said.map((text) => ({ text, color })) } : {}) });
 }
 
 /** The numbers at the end of a film. */
@@ -156,67 +158,4 @@ export function flower(g: Brush, at: Point, size: number, turn: number, petals: 
   g.arc(at.x, at.y, size * 0.3, 0, Math.PI * 2);
   g.fillStyle = fade(heart, alpha);
   g.fill();
-}
-
-/** Seconds that code lingers after its step. */
-const LINGER = 0.35;
-
-/**
- * Where code is on screen right now, for everybody who writes some. While
- * several subagents edit, the stage gives each a lane of its own, so this has
- * to share the room in the same way.
- */
-function codeBoxes(scene: Scene): Box[] {
-  if (scene.abstract) return [];
-  const { width, height } = scene.frame;
-  const edits = scene.steps.flatMap(({ step, start, end }) => (step.action === "edit" && step.data.lines.length > 0 ? [{ data: step.data, start, end }] : []));
-  // Edits that overlap, also by way of others, are one group.
-  const groups: { edit: (typeof edits)[number]; lane: number }[][] = [];
-  let ends: number[] = [];
-  for (const edit of edits) {
-    if (ends.every((end) => end <= edit.start + 0.01)) {
-      ends = [];
-      groups.push([]);
-    }
-    const free = ends.findIndex((end) => end <= edit.start + 0.01);
-    const lane = free < 0 ? ends.length : free;
-    ends[lane] = edit.end;
-    groups.at(-1)?.push({ edit, lane });
-  }
-  return groups.flatMap((group) => {
-    const count = Math.max(...group.map(({ lane }) => lane)) + 1;
-    return group.flatMap(({ edit: { data, start, end }, lane }) => {
-      const file = scene.file(data.path);
-      if (!file || scene.t < start || scene.t > end + LINGER) return [];
-      const top = Math.max(36, scene.inset);
-      const wide = Math.min((width - 72 - 24 * (count - 1)) / count, width * 0.36);
-      const high = (height * 0.6 - 60 - 24 * (count - 1)) / count;
-      const board = width > height
-        ? { x: 36 + (lane * (width - 72 - wide)) / (count - 1), y: top + 10, w: wide, h: Math.min(height * 0.7, height - top - 150) }
-        : { x: 36, y: height * 0.4 + lane * (high + 24), w: width - 72, h: high };
-      const own = count > 1 ? { ...scene, board } : scene;
-      const fit = panel(own, data.lines, { title: `${shortName(data.path)}  +${data.added}${data.removed ? ` −${data.removed}` : ""}` });
-      const box = keepInside(own, { ...besideFile(own, file, fit), w: fit.w, h: fit.h });
-      return [{ x: box.x - 11, y: box.y - 11, w: box.w + 22, h: box.h + 22 }];
-    });
-  });
-}
-
-/**
- * Draws everywhere but over code and over the overview of a team, as others
- * may be writing while something goes on in the whole reef. `least` is how
- * many panels it takes: an edit itself only has to keep clear of the others.
- */
-export function offCode(g: Brush, scene: Scene, draw: () => void, least = 1): void {
-  const boxes = codeBoxes(scene);
-  const top = scene.crew ? scene.inset : 0;
-  g.save();
-  if (boxes.length >= least || top > 0) {
-    g.beginPath();
-    g.rect(0, top, scene.frame.width, scene.frame.height - top);
-    for (const { x, y, w, h } of boxes.length >= least ? boxes : []) g.roundRect(x, y, w, h, 20);
-    g.clip("evenodd");
-  }
-  draw();
-  g.restore();
 }
