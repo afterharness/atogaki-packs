@@ -168,8 +168,15 @@ function growth(g: Brush, scene: Scene, reef: Reef, file: FileState, spot: Spot)
   g.restore();
 }
 
+/**
+ * Rounds a size of text. Browsers keep fonts by their size in hundredths of a
+ * pixel, and take the one they have for a size that is nearly the same. With
+ * sizes that glide, a frame would then depend on those drawn before it.
+ */
+const step = (size: number): number => Math.round(size * 20) / 20;
+
 /** Size of names in world units. They are large enough in the widest view of a film, and grow less than the rest when the camera comes closer. */
-const nameSize = ({ overall }: Reef, { camera }: Scene): number => clamp(18 / overall, 15, 23) / Math.max(1, camera.zoom / overall) ** 0.5;
+const nameSize = ({ overall }: Reef, { camera }: Scene): number => step(clamp(18 / overall, 15, 23) / Math.max(1, camera.zoom / overall) ** 0.5);
 
 /** How much a file is in use, as far as its name goes: that of a file that somebody is at comes forward. */
 const calledOut = (file: FileState): number => easeInOut(part(file.heat, 0.3, 0.85)) * knownOf(file);
@@ -194,7 +201,7 @@ function names(g: Brush, scene: Scene, reef: Reef, { dir, x, y, w, tier }: Ledge
   const parts = dir.split("/").filter((name) => name !== "src");
   const folder = parts.slice(-2).join("/");
   const seen = Math.max(0, ...own.map(({ file }) => knownOf(file)));
-  if (folder) write(g, scene, folder, x + w / 2, y + FACE - 15, { size: size * 0.88, weight: 800, align: "center", color: mix(rock, mix(colors.onPanel, colors.files[(own[0]?.file.group ?? 0) % colors.files.length] as string, 0.6), 0.3 + 0.5 * seen), scenery: true });
+  if (folder) write(g, scene, folder, x + w / 2, y + FACE - 15, { size: step(size * 0.88), weight: 800, align: "center", color: mix(rock, mix(colors.onPanel, colors.files[(own[0]?.file.group ?? 0) % colors.files.length] as string, 0.6), 0.3 + 0.5 * seen), scenery: true });
 }
 
 /** The name of a file in use, large enough to read at a glance, on a dark glass. It stays in view as long as its growth does. */
@@ -204,7 +211,7 @@ function callOut(g: Brush, scene: Scene, reef: Reef, file: FileState, spot: Spot
   const show = calledOut(file) * part(inside, 10, 50);
   if (show <= 0.01) return;
   const small = nameSize(reef, scene);
-  const size = small + (Math.max(small, 27 / camera.zoom) - small) * show;
+  const size = step(small + (Math.max(small, 27 / camera.zoom) - small) * show);
   const text = shorten(typeOnly(shortName(file.path)), 34);
   const [wide, high] = [text.length * size * 0.6 + size * 1.1, size * 1.56];
   const edge = frame.width / 2 / camera.zoom - 24 / camera.zoom - wide / 2;

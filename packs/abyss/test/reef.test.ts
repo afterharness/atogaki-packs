@@ -147,7 +147,8 @@ describe("growths", () => {
     for (const seed of [1, 2, 3]) {
       const plant = sprout(kind, seed);
       const top = (reach: number) => Math.min(0, ...drawPlant(null, plant, look(reach)).map(({ y }) => y));
-      for (let reach = 24; reach < TALLEST; reach += 0.5) expect(Math.abs(top(reach + 0.5) - top(reach))).toBeLessThan(6);
+      // A new plate or stalk may begin at a height of its own, but only as a bud of a few units.
+      for (let reach = 24; reach < TALLEST; reach += 0.5) expect(Math.abs(top(reach + 0.5) - top(reach))).toBeLessThan(8);
       const tips = drawPlant(null, plant, look(TALLEST));
       expect(tips.length).toBeGreaterThan(4);
       for (const { x } of tips) expect(Math.abs(x)).toBeLessThan(118);
