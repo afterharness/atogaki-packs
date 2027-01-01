@@ -1,4 +1,4 @@
-import { clamp, measure, middle, part, shortName, terminal, write, type Brush, type FileState, type Point, type Scene, type Shot } from "@atogaki/stage";
+import { clamp, measure, middle, part, safeArea, safeBottom, shortName, terminal, write, type Brush, type FileState, type Point, type Scene, type Shot } from "@atogaki/stage";
 import { CHAR, shades } from "./grid.js";
 import { Transcript, type Block } from "./transcript.js";
 
@@ -106,6 +106,6 @@ export function nameOf(g: Brush, scene: Scene, file: FileState, step: Shot["step
   }
   const text = shortName(file.path);
   const w = measure(g, scene, text, { size: 24, color: "" });
-  const { width, height } = scene.frame;
-  return { text, x: clamp(middle(file.view).x - w / 2, 36, width - 36 - w), y: clamp(file.view.y + file.view.h + 30, scene.inset + 40, height - 60), w, size: 24 };
+  const area = safeArea(scene.frame);
+  return { text, x: clamp(middle(file.view).x - w / 2, area.x, area.x + area.w - w), y: clamp(file.view.y + file.view.h + 30, scene.inset + 40, safeBottom(scene.frame, 60)), w, size: 24 };
 }

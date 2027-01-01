@@ -1,4 +1,4 @@
-import { clamp, defineAnimation, easeInOut, easeOut, fade, mix, part, pulse, tag, write, type Brush, type Point, type Shot } from "@atogaki/stage";
+import { clamp, defineAnimation, easeInOut, easeOut, fade, mix, part, pulse, safeBottom, tag, write, type Brush, type Point, type Shot } from "@atogaki/stage";
 import { CHAR, fold, gridOf, shades } from "./grid.js";
 import { groundOf, homeLine, onScreen, scriptOf } from "./kit.js";
 import { rule, sign } from "./signs.js";
@@ -41,7 +41,7 @@ function setting({ data, scene, frame, step, agent }: Shot<"prompt">) {
   const wide = grid.right - grid.left;
   let size = Math.round(grid.size * 2.7);
   let lines = fold(data.text, Math.floor(wide / (size * CHAR)));
-  while (size > grid.size && (lines.length * size * 1.32 > frame.height * 0.56 || lines.some((line) => line.length * size * CHAR > wide))) {
+  while (size > grid.size && (lines.length * size * 1.32 > frame.safe.h * 0.56 || lines.some((line) => line.length * size * CHAR > wide))) {
     size -= 2;
     lines = fold(data.text, Math.floor(wide / (size * CHAR)));
   }
@@ -164,7 +164,7 @@ export const branch = defineAnimation<"spawn">({
       if (script && job) return { ...onScreen(scene, { x: grid.sign - grid.size * 0.42, y: script.jobY(job, scene.t) + job.team.row / 2 }), name: "" };
       if (script && block) return { ...onScreen(scene, { x: grid.sign - grid.size * 0.42, y: block.y + (nth + 0.5) * grid.row }), name: "" };
       const high = Math.min(64, (frame.height * 0.62) / count);
-      return { x: clamp(agent.x + 90, 60, frame.width - 420), y: clamp(agent.y, 120, frame.height - 120 - high * count) + (nth + 1) * high, name };
+      return { x: clamp(agent.x + 90, 60, frame.width - 420), y: clamp(agent.y, 120, safeBottom(frame, 0) - 120 - high * count) + (nth + 1) * high, name };
     });
     const first = ends[0];
     if (!first) return;
@@ -201,7 +201,7 @@ export const ledger = defineAnimation<"end">({
       return;
     }
     const sum = [data.files, data.added ? `+${data.added.toLocaleString("en-US")}` : "", data.removed ? `−${data.removed.toLocaleString("en-US")}` : ""].filter(Boolean).join("  ");
-    const y = frame.height - 46;
+    const y = safeBottom(frame, 46);
     tag(g, scene, sum, { x: frame.width / 2, y: y - 24 }, { size: 36, anchor: "center", alpha: part(p, 0.2, 0.34), color: data.ok ? theme.colors.onPanel : theme.colors.bad });
   },
 });
