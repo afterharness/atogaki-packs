@@ -213,7 +213,7 @@ export const splice = defineAnimation<"edit">({
 /** A section through the lock, seen from the front: pins in their shafts, with the line they have to reach. */
 function section(g: Brush, dial: Dial, seat: Seat, file: FileState, shot: Shot<"edit">, set: number): void {
   const { p, out, scene, theme } = shot;
-  const { good, bad, agent, panel, mutedOnPanel, onPanel } = theme.colors;
+  const { good, bad, agent, panel, mutedOnPanel } = theme.colors;
   const alpha = part(p, 0.02, 0.16) * (1 - out);
   const { r, a } = seat;
   const count = 7;
@@ -250,6 +250,7 @@ function section(g: Brush, dial: Dial, seat: Seat, file: FileState, shot: Shot<"
     const near = isLast ? (set > 0 ? set : 0.15 + 0.3 * Math.abs(Math.sin(tries * Math.PI * 4)) * (1 - 0.3 * tries)) : easeOut(part(p, 0.05 + pin * 0.02, 0.17 + pin * 0.02));
     const sunk = 30 * (1 - near);
     const color = isLast ? mix(bad, good, set) : mix(mutedOnPanel, good, 0.35 + 0.65 * set);
+    g.lineCap = "butt";
     g.beginPath();
     cut(g, dial, turned + off, line - 2 - long + sunk * (isLast ? 1 : 0.5), line - 2 + sunk * (isLast ? 1 : 0));
     g.lineWidth = 11 * dial.zoom;
@@ -269,7 +270,7 @@ function section(g: Brush, dial: Dial, seat: Seat, file: FileState, shot: Shot<"
     g.lineWidth = 1.5;
     g.strokeStyle = fade(mutedOnPanel, 0.7 * alpha);
     g.stroke();
-    if (scene.abstract && !isLast) glyph(g, spot(dial, r - 20, turned + off), 15, Math.floor(noise(pin, file.index) * 5000), fade(onPanel, 0.8 * alpha));
+    if (scene.abstract && !isLast) glyph(g, spot(dial, line - 2 - long / 2, turned + off), 15, Math.floor(noise(pin, file.index) * 5000), fade(panel, alpha));
   }
   curve(g, dial, line, a - half, a + half, 2.4, fade(mix(agent, good, set), alpha));
   const flash = part(p, 0.78, 0.96);

@@ -239,7 +239,7 @@ export const opened = defineAnimation<"end">({
         if (reached <= 0) continue;
         g.beginPath();
         piece(g, seat.dial, seat.r - seat.tall / 2, seat.r + seat.tall / 2, seat.a - seat.half, seat.a + seat.half);
-        g.fillStyle = fade(mix(paint(scene, file), onPanel, 0.12), 0.7 * reached);
+        g.fillStyle = fade(mix(paint(scene, file), onPanel, 0.12), 0.45 * reached);
         g.fill();
         curve(g, seat.dial, seat.r + seat.tall / 2 + 5, seat.a - seat.half * reached, seat.a + seat.half * reached, 2.6, main);
       }
@@ -282,12 +282,14 @@ export const tally = defineAnimation<"end">({
     const main = data.ok ? good : bad;
     const show = part(p, 0.02, 0.16);
     const inner = face.core + 9;
-    const outer = Math.min((face.lanes[0] as number) + 6, inner + 110);
+    const outer = Math.min((face.lanes[0] as number) + 6, inner + 98);
     const base = inner + (outer - inner) * 0.3;
     // The bars of the vault that are there make room, and the channel stays free.
-    const edge = spread(CHANNEL + 1, inner);
+    const [edge, rim] = [spread(CHANNEL + 1, inner), spread(CHANNEL + 1, outer)];
     g.beginPath();
-    piece(g, face, inner, outer, NORTH + edge, NORTH + TURN - edge);
+    g.arc(face.x, face.y, outer * face.zoom, NORTH + rim, NORTH + TURN - rim);
+    g.arc(face.x, face.y, inner * face.zoom, NORTH + TURN - edge, NORTH + edge, true);
+    g.closePath();
     g.fillStyle = fade(panel, 0.94 * show);
     g.fill();
     g.lineWidth = 1.4;
