@@ -1,6 +1,6 @@
 import { clamp, defineAnimation, easeInOut, easeOut, fade, mix, part, pulse, rounded, type Box, type Brush, type Point, type Shot } from "@atogaki/stage";
 import { disc, line, paint, plate } from "./hardware.js";
-import { ahead, below, command, headOf, ownColor, shared, sideOf, songOf, tapeOf } from "./kit.js";
+import { ahead, below, command, headOf, left, ownColor, shared, sideOf, songOf, tapeOf } from "./kit.js";
 import { VERDICT } from "./song.js";
 import { hash, noise, traceWave } from "./wave.js";
 
@@ -25,7 +25,7 @@ export const overload = defineAnimation<"run">({
     const { p, out, seconds, scene, theme } = shot;
     const { colors } = theme;
     const { metal } = paint(scene);
-    const alpha = easeOut(p / 0.1) * (1 - out);
+    const alpha = easeOut(p / 0.1) * left(out);
     const folders = [...Map.groupBy(scene.files, (file) => file.group).entries()].sort(([a], [b]) => a - b).slice(0, 10);
     const count = Math.max(4, folders.length);
     const box = stand(shot, 700, 400);
@@ -175,17 +175,17 @@ export const playback = defineAnimation<"run">({
     if (swept < 1) {
       const band = g.createLinearGradient(x - 120, 0, x, 0);
       band.addColorStop(0, fade(good, 0));
-      band.addColorStop(1, fade(good, 0.3 * (1 - out)));
+      band.addColorStop(1, fade(good, 0.3 * left(out)));
       g.fillStyle = band;
       g.fillRect(Math.max(from, x - 120), tape.y - 8, Math.min(120, x - from), tape.h + 8);
-      plate(g, { x: x - 2, y: tape.y - 14, w: 4, h: tape.h + 14 }, 2, fade(good, 1 - out));
+      plate(g, { x: x - 2, y: tape.y - 14, w: 4, h: tape.h + 14 }, 2, fade(good, left(out)));
     } else if (!shared(shot)) {
       // It goes on over the empty tape, and gets lost there.
       const on = easeOut(after / 0.7);
       const far = head.x + (scene.frame.width - head.x) * on;
       const wave = g.createLinearGradient(head.x, 0, Math.max(head.x + 1, far), 0);
       wave.addColorStop(0, fade(good, 0));
-      wave.addColorStop(1, fade(good, 0.24 * (1 - on) * (1 - out)));
+      wave.addColorStop(1, fade(good, 0.24 * (1 - on) * left(out)));
       g.fillStyle = wave;
       g.fillRect(head.x, tape.y - 8, far - head.x, tape.h + 8);
     }
@@ -201,7 +201,7 @@ export const inPhase = defineAnimation<"run">({
   draw(g, shot) {
     const { p, out, scene, theme } = shot;
     const { colors } = theme;
-    const alpha = easeOut(p / 0.1) * (1 - out);
+    const alpha = easeOut(p / 0.1) * left(out);
     const box = stand(shot, 760, 360);
     const joined = easeInOut(part(p, 0.12, VERDICT));
     const grown = easeOut(part(p, VERDICT - 0.02, 0.62));
@@ -264,7 +264,7 @@ export const metronome = defineAnimation<"run">({
     const foot = { x, y: tape.y + tape.h - 20 + (1 - come) * 60 };
     const done = part(p, VERDICT, VERDICT + 0.08);
     g.save();
-    g.globalAlpha *= come * (1 - out);
+    g.globalAlpha *= come * left(out);
     g.translate(foot.x, foot.y);
     g.scale(size, size);
     const body = (grow: number) => {

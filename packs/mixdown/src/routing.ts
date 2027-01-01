@@ -1,6 +1,6 @@
 import { clamp, defineAnimation, easeBack, easeInOut, easeOut, fade, mix, part, rounded, tail, wrap, write, type Box, type Brush, type Point, type Scene, type Shot } from "@atogaki/stage";
 import { cap, disc, line, paint, plate } from "./hardware.js";
-import { ahead, crop, headOf, label, ownColor, pop, readout, sideOf, songOf, tapeOf } from "./kit.js";
+import { ahead, crop, headOf, label, left, ownColor, pop, readout, sideOf, songOf, tapeOf } from "./kit.js";
 import { hash, noise, traceWave } from "./wave.js";
 
 /** Everything that plugs in, goes out, or is shared out: the web, commits, and subagents. */
@@ -51,7 +51,7 @@ export const patch = defineAnimation<"web">({
     const tape = tapeOf(scene);
     const head = headOf(scene, agent);
     const side = sideOf(shot, head);
-    const alpha = 1 - out;
+    const alpha = left(out);
     const wide = frame.width > frame.height;
     const jack = { x: head.x + side * 130, y: tape.y + Math.min(150, tape.h * 0.24) };
     const from = { x: side > 0 ? frame.width + 40 : tape.x - 30, y: tape.y + tape.h * 0.2 };
@@ -96,7 +96,7 @@ export const tuner = defineAnimation<"web">({
     const { colors } = theme;
     const { deck, metal, dark, cream } = paint(scene);
     const space = ahead(shot);
-    const alpha = easeOut(p / 0.12) * (1 - out);
+    const alpha = easeOut(p / 0.12) * left(out);
     const { text, ok } = caller(shot);
     const color = ok ? colors.look : colors.bad;
     if (space.h < 330) {
@@ -188,7 +188,7 @@ export const bounce = defineAnimation<"commit">({
     const fall = easeInOut(part(p, 0.68, 0.92));
     const x = wide && song ? space.x + 130 : side > 0 ? head.x + 150 : head.x - 150 - w;
     const y = tape.y + tape.h * 0.42 - h / 2 + (frame.height - 90 - tape.y - tape.h * 0.42) * fall;
-    const alpha = 1 - out;
+    const alpha = left(out);
     const merged = easeInOut(part(p, 0.5, 0.72));
     g.save();
     g.globalAlpha *= alpha;
@@ -257,7 +257,7 @@ export const cassette = defineAnimation<"commit">({
     const center = { x: space.x + space.w / 2, y: space.y + space.h * 0.44 - (1 - come) * 90 + leave * 26 };
     const box = { x: center.x - w / 2, y: center.y - h / 2, w, h };
     g.save();
-    g.globalAlpha *= come * (1 - out);
+    g.globalAlpha *= come * left(out);
     plate(g, { x: box.x - 6, y: box.y - 6, w: w + 12, h: h + 12 }, 26, fade(dark, 0.9));
     plate(g, box, 22, mix(deck, metal, 0.42));
     for (const [dx, dy] of [[22, 22], [w - 22, 22], [22, h - 22], [w - 22, h - 22]] as const) {
@@ -353,7 +353,7 @@ export const arm = defineAnimation<"spawn">({
       const near = side > 0 ? x : x + w;
       const own = state && state.presence > 0.2 ? state.y : agent.y;
       g.save();
-      g.globalAlpha *= k * (1 - out);
+      g.globalAlpha *= k * left(out);
       line(g, [{ x: head.x + side * 20, y: own }, { x: near - side * 26, y: own }, { x: near - side * 26, y: y + h / 2 }, { x: near, y: y + h / 2 }], 3, fade(color, 0.85));
       plate(g, { x: x - 3, y: y - 3, w: w + 6, h: h + 6 }, 13, fade(dark, 0.9));
       plate(g, { x, y, w, h }, 11, mix(deck, color, 0.13));
@@ -393,7 +393,7 @@ export const patchbay = defineAnimation<"spawn">({
     const come = easeOut(p / 0.14);
     const box = { x: space.x + (space.w - w) / 2, y: space.y + Math.max(10, (space.h - h) * 0.4) + 30 * (1 - come), w, h };
     g.save();
-    g.globalAlpha *= come * (1 - out);
+    g.globalAlpha *= come * left(out);
     plate(g, { x: box.x - 4, y: box.y - 4, w: w + 8, h: h + 8 }, 20, dark);
     plate(g, box, 17, mix(deck, metal, 0.16));
     const inner = { x: box.x + 34, w: w - 68 };

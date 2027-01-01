@@ -1,6 +1,6 @@
 import { clamp, defineAnimation, easeInOut, easeOut, fade, mix, part, pulse, rounded, shortName, type Box, type Brush, type FileState, type Point, type Scene, type Shot } from "@atogaki/stage";
 import { disc, line, paint, plate, reel } from "./hardware.js";
-import { ahead, headOf, label, ownColor, pop, readout, shared, sideOf, solos, songOf, tapeOf, trackOf } from "./kit.js";
+import { ahead, headOf, label, left, ownColor, pop, readout, shared, sideOf, solos, songOf, tapeOf, trackOf } from "./kit.js";
 import { hash, loudness, motifOf, noise, traceWave } from "./wave.js";
 
 /** Reads and searches: an agent listens to a track, or to all of them for one sound. */
@@ -15,7 +15,7 @@ export const solo = defineAnimation<"read">({
   draw(g, shot) {
     const { visits, agent, scene, theme, p, out } = shot;
     const { colors } = theme;
-    const alpha = easeOut(p / 0.12) * (1 - out);
+    const alpha = easeOut(p / 0.12) * left(out);
     const states = visits.map(({ file, p: own }) => ({ file, own, on: easeOut(own / 0.3) * (1 - 0.75 * easeInOut(part(own, 1.05, 1.5))) }));
     // Others who are at work at the same time stay in sight.
     const among = shared(shot);
@@ -72,7 +72,7 @@ export const scope = defineAnimation<"read">({
     const at = Math.max(0, visits.findLastIndex((visit) => visit.p > 0));
     const visit = visits[at];
     if (!visit) return;
-    const alpha = easeOut(p / 0.1) * (1 - out);
+    const alpha = easeOut(p / 0.1) * left(out);
     const head = headOf(scene, agent);
     const tape = tapeOf(scene);
     const space = ahead(shot);
@@ -142,7 +142,7 @@ export const reels = defineAnimation<"read">({
     for (const [index, { file, p: own }] of visits.entries()) {
       const come = pop(own / 0.35);
       const gone = index < count - 1 ? easeInOut(part(own, 1, 1.35)) : out;
-      const alpha = (1 - gone) * (own > 0 ? 1 : 0) * (1 - out);
+      const alpha = (1 - gone) * (own > 0 ? 1 : 0) * left(out);
       if (alpha <= 0) continue;
       const r = Math.min(46 + 58 * clamp(Math.log10(1 + file.lines) / 3), tape.h * 0.27);
       const track = trackOf(scene, file);
@@ -207,7 +207,7 @@ export const sweep = defineAnimation<"search">({
     const song = songOf(scene);
     const swept = part(p, 0.12, 0.88);
     const y = song ? song.agent(agent.id, scene.t).y : tape.y + tape.h * swept;
-    const alpha = part(p, 0.04, 0.14) * (1 - part(p, 0.86, 1)) * (1 - out);
+    const alpha = part(p, 0.04, 0.14) * (1 - part(p, 0.86, 1)) * left(out);
     const wave = (x: number, high: number) => {
       const k = (x - tape.x) / tape.w;
       return Math.sin(k * 22 + k * k * k * 130 - scene.t * 16) * high * (0.35 + 0.65 * Math.sin(k * Math.PI));
@@ -227,7 +227,7 @@ export const sweep = defineAnimation<"search">({
     }
     for (const { file, p: own } of visits) {
       const track = trackOf(scene, file);
-      const k = pulse(part(own, 0, 2.2)) * (1 - out);
+      const k = pulse(part(own, 0, 2.2)) * left(out);
       if (k <= 0) continue;
       const at = track.y + track.h / 2;
       const high = Math.min(track.h * 0.42, 34) * k;
@@ -240,7 +240,7 @@ export const sweep = defineAnimation<"search">({
     for (const { file, p: own } of visits) {
       const track = trackOf(scene, file);
       const head = headOf(scene, agent);
-      label(g, scene, shortName(file.path), { x: Math.min(head.x + 170, scene.frame.width - 170), y: track.y + track.h / 2 }, easeOut(own / 0.3) * (1 - out), { anchor: "center", color: look });
+      label(g, scene, shortName(file.path), { x: Math.min(head.x + 170, scene.frame.width - 170), y: track.y + track.h / 2 }, easeOut(own / 0.3) * left(out), { anchor: "center", color: look });
     }
     query(g, { data, p, out, scene, theme });
   },
@@ -255,7 +255,7 @@ export const spectrum = defineAnimation<"search">({
     const { colors } = theme;
     const tape = tapeOf(scene);
     const space = ahead(shot);
-    const alpha = easeOut(p / 0.1) * (1 - out);
+    const alpha = easeOut(p / 0.1) * left(out);
     const wide = scene.frame.width > scene.frame.height;
     const box: Box = { x: space.x, y: tape.y + tape.h * (wide ? 0.24 : 0.3), w: space.w, h: Math.min(wide ? 380 : 320, tape.h * 0.5) };
     g.save();
@@ -264,7 +264,7 @@ export const spectrum = defineAnimation<"search">({
     const inner = { x: box.x + 26, y: box.y + 54, w: box.w - 52, h: box.h - 78 };
     const files = [...scene.files].sort((a, b) => a.group - b.group || a.index - b.index);
     const each = inner.w / Math.max(6, files.length);
-    const left = inner.x + (inner.w - each * files.length) / 2;
+    const first = inner.x + (inner.w - each * files.length) / 2;
     const bell = part(p, 0.08, 0.9) * 1.3 - 0.15;
     const width = 0.11;
     for (let row = 1; row <= 3; row++) line(g, [{ x: inner.x, y: inner.y + (inner.h * row) / 4 }, { x: inner.x + inner.w, y: inner.y + (inner.h * row) / 4 }], 1, fade(scene.scenery.line, 0.25));
@@ -281,10 +281,10 @@ export const spectrum = defineAnimation<"search">({
       // Lamps on top of each other, as on a machine, and not solid bars.
       const step = inner.h / 22;
       g.beginPath();
-      for (let lamp = 0; lamp < Math.round(high / step); lamp++) g.rect(left + index * each + each * 0.12, inner.y + inner.h - (lamp + 1) * step + 1.5, each * 0.76, step - 3);
+      for (let lamp = 0; lamp < Math.round(high / step); lamp++) g.rect(first + index * each + each * 0.12, inner.y + inner.h - (lamp + 1) * step + 1.5, each * 0.76, step - 3);
       g.fillStyle = color;
       g.fill();
-      if (hit && hit.p > 0) tops.push({ file, at: { x: left + (index + 0.5) * each, y: inner.y + inner.h - high }, k: easeOut(hit.p / 0.4) });
+      if (hit && hit.p > 0) tops.push({ file, at: { x: first + (index + 0.5) * each, y: inner.y + inner.h - high }, k: easeOut(hit.p / 0.4) });
     }
     g.beginPath();
     for (let step = 0; step <= 80; step++) {

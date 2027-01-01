@@ -8,6 +8,12 @@ import { Song } from "./song.js";
 /** `easeBack` for sizes: rounding can put its start a hair below zero, which no circle can have. */
 export const pop = (k: number): number => Math.max(0, easeBack(k));
 
+/**
+ * How much is left of a picture after its step. It is gone in half the time
+ * there is, as the next one often comes up in the same place.
+ */
+export const left = (out: number): number => clamp(1 - 2 * out);
+
 /** The song, if this film happens in this pack's world. Animations can also join the worlds of other packs, which have none. */
 export const songOf = (scene: Scene): Song | undefined => (scene.course instanceof Song ? scene.course : undefined);
 
@@ -166,7 +172,7 @@ export function readout(g: Brush, scene: Scene, { text, typed = 1, sign, color, 
 /** A command in the window of the deck: a triangle while it runs, and then a lamp in the color of how it went, with what it said. */
 export function command(g: Brush, { data, p, out, scene, theme }: Pick<Shot<"run">, "data" | "p" | "out" | "scene" | "theme">): Box {
   const { colors } = theme;
-  const known = part(p, 0.42, 0.5);
+  const known = part(p, 0.42, 0.46);
   const color = data.ok ? colors.good : colors.bad;
   const said = data.output.length > 0 ? data.output : data.ok || data.exit === null ? [] : [String(data.exit)];
   return readout(g, scene, {
@@ -213,7 +219,7 @@ export interface Bench {
 export function bench(g: Brush, shot: Shot<"edit">, tallest: number, most = 32): Bench {
   const { visits, data, p, out, age, scene, theme, agent, frame } = shot;
   const file = visits[0]?.file;
-  const show = easeOut(p / 0.1) * (1 - out);
+  const show = easeOut(p / 0.1) * left(out);
   const typed = (p - 0.1) / 0.68;
   if (!file || show <= 0) return { picture: null, show: 0, typed };
   const song = songOf(scene);

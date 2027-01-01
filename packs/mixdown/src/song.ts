@@ -112,7 +112,7 @@ export class Song implements Course {
     for (const { step, start, end } of steps) {
       if (step.action !== "edit") continue;
       const last = this.edits.at(-1);
-      if (last && start - last.end < 1.3) last.end = Math.max(last.end, end);
+      if (last && start - last.end < 1.8) last.end = Math.max(last.end, end);
       else this.edits.push({ start, end });
     }
     this.frames = Math.ceil((duration + 2) * RATE);
@@ -226,8 +226,9 @@ export class Song implements Course {
     return (this.plan.frame.width - this.desk.names) / this.view(t).span;
   }
 
+  /** Where the playhead is. When the tape runs back faster than the view opens, it waits at the edge. */
   headX(t: number): number {
-    return this.x(this.head(t), t);
+    return Math.max(this.desk.names, this.x(this.head(t), t));
   }
 
   /** The first and the last place on the tape that are in the frame. */
@@ -546,7 +547,9 @@ export class Song implements Course {
     const path = this.handles.get(id) ?? (this.handles.get("main") as Float32Array);
     const at = clamp(t * RATE, 0, this.frames - 1.001);
     const [a, b] = [path[Math.floor(at)] as number, path[Math.floor(at) + 1] as number];
-    return { x: this.headX(Math.max(0, t)), y: a + (b - a) * (at % 1) };
+    // The tracks may move up faster than a handle can follow.
+    const { top, bottom } = this.area(t);
+    return { x: this.headX(Math.max(0, t)), y: clamp(a + (b - a) * (at % 1), top, bottom) };
   }
 
   /** What other packs take for the file: the name of its track, which never leaves the frame. */

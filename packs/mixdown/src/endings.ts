@@ -131,7 +131,7 @@ export const pressing = defineAnimation<"end">({
         g.lineCap = "butt";
         g.lineJoin = "round";
         g.lineWidth = Math.max(2, wide);
-        g.strokeStyle = fade(ownColor(scene, file.group), clip.kind === "listen" ? 0.6 : 1);
+        g.strokeStyle = fade(ownColor(scene, file.group), (clip.kind === "listen" ? 0.6 : 1) * part(wound, 0, 0.12));
         g.stroke();
       }
       for (const mark of song.marks) {
