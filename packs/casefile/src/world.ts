@@ -193,18 +193,19 @@ function strings(g: Brush, scene: Scene, course: Case, tones: Tones): void {
 function lamplight(g: Brush, scene: Scene, course: Case): void {
   const { scenery, camera, frame: { width, height }, light, mood, theme } = scene;
   const trouble = Math.max(clamp(-mood), ...scene.files.map((file) => file.bad));
-  const { x, y, reach, power } = course.lamp(scene.t);
+  const { x, y, reach, power, beam } = course.lamp(scene.t);
   const far = reach * (1 + 0.5 * light);
   const view = { x: camera.x - width / 2 / camera.zoom, y: camera.y - height / 2 / camera.zoom, w: width / camera.zoom, h: height / camera.zoom };
   // Trouble takes the warmth out of the light.
   const cold = mix(scenery.sky, mix(theme.colors.look, scenery.sky, 0.55), 0.7 * trouble);
   const tone = (strength: number) => mix(mix(cold, "#000000", 0.25 * (1 - light)), "#ffffff", clamp(strength));
-  const rim = (0.19 + 0.47 * light) * (1 - 0.35 * trouble) * (0.45 + 0.55 * power);
+  const rim = (0.19 + 0.47 * light) * (1 - 0.35 * trouble) * (0.45 + 0.55 * power) * (1 - 0.2 * beam);
   const core = (1 - 0.2 * trouble) * (0.25 + 0.75 * power);
   const shade = g.createRadialGradient(x, y, 0, x, y, far);
   shade.addColorStop(0, tone(core));
-  shade.addColorStop(0.3, tone(rim + (core - rim) * 0.86));
-  shade.addColorStop(0.62, tone(rim + (core - rim) * 0.36));
+  // A beam is bright up to its edge, and that is where the dark begins.
+  shade.addColorStop(0.3 + 0.26 * beam, tone(rim + (core - rim) * (0.86 + 0.04 * beam)));
+  shade.addColorStop(0.62 + 0.1 * beam, tone(rim + (core - rim) * (0.36 - 0.2 * beam)));
   shade.addColorStop(1, tone(rim));
   g.save();
   g.globalCompositeOperation = "multiply";

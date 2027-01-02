@@ -1,4 +1,4 @@
-import { clamp, easeInOut, easeOut, part, pulse, stripRoom, type Box, type Course, type CoursePlan, type FileInfo, type Point } from "@atogaki/stage";
+import { clamp, easeInOut, easeOut, part, phaseShares, pulse, stripRoom, type Box, type Course, type CoursePlan, type FileInfo, type Point } from "@atogaki/stage";
 import { arrange, heightOf, PIN, type Layout, type Spot } from "./layout.js";
 
 /** Share of a prompt after which it has been read, and goes up on the board. */
@@ -9,6 +9,13 @@ export const FILED = 0.94;
 
 /** Share of the turning point at which the string that had snapped is tied and tight. */
 export const TIED = 0.42;
+
+/** Seconds that exploring has to last for the lamp to become a beam. */
+const SEARCH = 2;
+
+/** The share of its reach that the lamp loses as a beam: on sheets, which it is close to already, and with the whole board in view. */
+const CLOSE = 0.4;
+const WIDE = 0.56;
 
 /** How far apart the paths of the camera and the lamp are worked out, per second. */
 const RATE = 60;
@@ -51,6 +58,8 @@ interface Aim extends Point {
   lampX: number;
   lampY: number;
   reach: number;
+  /** From 0 to 1, how much of a beam with an edge its light is. */
+  beam: number;
 }
 
 const pinOf = (box: Box): Point => ({ x: box.x + box.w / 2, y: box.y + PIN });
@@ -228,17 +237,17 @@ export class Case implements Course {
   }
 
   /**
-   * The lamp at a moment: where it points, how far its light reaches, and how
-   * strong it is. It is turned on once the first prompt hangs on the board,
+   * The lamp at a moment: where it points, how far its light reaches, how
+   * strong it is, and how much of a beam. It is turned on once the first prompt hangs on the board,
    * and dips a single time when something fails.
    */
-  lamp(t: number): Point & { reach: number; power: number } {
-    const { lampX, lampY, reach } = this.at(t);
+  lamp(t: number): Point & { reach: number; power: number; beam: number } {
+    const { lampX, lampY, reach, beam } = this.at(t);
     const on = this.opening > 0 ? 0.3 + 0.7 * easeOut(part(t, this.opening * READ, this.opening * (READ + 0.14))) : 1;
     const failure = this.verdicts.findLast((item) => item.at <= t && !item.ok);
     const since = failure ? t - failure.at : 9;
     const dip = 0.62 * part(since, 0, 0.1) * (1 - easeInOut(part(since, 0.16, 0.5)));
-    return { x: lampX, y: lampY, reach, power: on * (1 - dip) };
+    return { x: lampX, y: lampY, reach, power: on * (1 - dip), beam: clamp(beam) };
   }
 
   /** Pixels that the overview of several subagents takes up at the top of the safe part. */
@@ -251,8 +260,39 @@ export class Case implements Course {
     return count > 1 ? stripRoom(this.plan.frame, count) - this.plan.frame.safe.y : 0;
   }
 
-  /** What the camera and the lamp should point at. */
+  /**
+   * How far the lamp is still a beam that looks for something, from 0 to 1.
+   * That is over with the first lasting change, as by then it is known where
+   * the trouble is. A team needs light everywhere.
+   */
+  private seeking(t: number): number {
+    return this.inset(t) > 0 ? 0 : phaseShares({ steps: this.plan.steps, t }, { least: SEARCH, fade: 0.5 }).explore;
+  }
+
+  /**
+   * What the camera and the lamp should point at. While the agent explores,
+   * the lamp is a narrow beam. It sways a little around the sheets that are
+   * read, and in a search it wanders over the board until there are matches,
+   * and then goes from one to the next.
+   */
   private aim(t: number): Aim {
+    const aim = this.sight(t);
+    const seeking = this.seeking(t);
+    if (seeking <= 0) return aim;
+    const now = this.plan.stops.filter(({ kind, start, end }) => kind !== "also" && start <= t && t < end).at(-1);
+    const found = now?.kind === "search" ? this.spot(now.path) : undefined;
+    const [x, y] = found ? [found.x + found.w / 2, found.y + found.h / 2] : [aim.lampX, aim.lampY];
+    const reach = aim.reach * (1 - (now && !found ? CLOSE : WIDE) * seeking);
+    const far = seeking * reach * (now ? 0.1 : 0.5);
+    return {
+      ...aim, beam: seeking, reach,
+      lampX: aim.lampX + (x - aim.lampX) * seeking + far * Math.sin(t * 1.9),
+      lampY: aim.lampY + (y - aim.lampY) * seeking + far * 0.6 * Math.sin(t * 2.7 + 0.8),
+    };
+  }
+
+  /** What they point at when nobody is looking for anything. */
+  private sight(t: number): Aim {
     const { frame, steps, stops } = this.plan;
     const { width, height, safe } = frame;
     const { board, view } = this.layout;
@@ -263,7 +303,7 @@ export class Case implements Course {
     // While a team is at work the view stays as it is, as there is something to see everywhere.
     if (visits.length === 0 || inset > 0) {
       const zoom = view.zoom * (1 - (inset * 0.86) / safe.h);
-      return { x: view.x, y: view.y - inset / 2 / zoom, zoom, lampX: view.x, lampY: view.y - height * 0.04 / zoom, reach: Math.hypot(width, height) * 0.56 / zoom };
+      return { x: view.x, y: view.y - inset / 2 / zoom, zoom, lampX: view.x, lampY: view.y - height * 0.04 / zoom, reach: Math.hypot(width, height) * 0.56 / zoom, beam: 0 };
     }
     const spots = [...new Set(visits.slice(0, active.length > 1 ? 4 : 2).map((stop) => stop.path))].map((path) => this.spot(path));
     const [left, right] = [Math.min(...spots.map((spot) => spot.x)), Math.max(...spots.map((spot) => spot.x + spot.w))];
@@ -290,7 +330,7 @@ export class Case implements Course {
       x: kept + lacking,
       y: above ? box.y + above : keep(box.y + lower / zoom, board.y, board.h, half.h) - inset / 2 / zoom,
       zoom,
-      lampX: box.x, lampY: box.y, reach: (height * 0.5) / zoom + Math.max(box.w, box.h) * 0.5,
+      lampX: box.x, lampY: box.y, reach: (height * 0.5) / zoom + Math.max(box.w, box.h) * 0.5, beam: 0,
     };
   }
 
@@ -299,7 +339,7 @@ export class Case implements Course {
     const state = this.aim(0);
     const speed = Object.fromEntries(Object.keys(state).map((key) => [key, 0])) as unknown as Aim;
     // The lamp is quicker than the camera, so that the eye is led to where the view goes next.
-    const stiff: Aim = { x: 6.2, y: 6.2, zoom: 4.6, lampX: 9, lampY: 9, reach: 5 };
+    const stiff: Aim = { x: 6.2, y: 6.2, zoom: 4.6, lampX: 9, lampY: 9, reach: 5, beam: 5 };
     for (let at = 0; at <= Math.ceil((this.plan.duration + 1) * RATE) + 1; at++) {
       const goal = this.aim(Math.min(this.plan.duration - 0.01, at / RATE + 0.12));
       for (const key of Object.keys(stiff) as (keyof Aim)[]) {
