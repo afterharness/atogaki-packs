@@ -1,4 +1,4 @@
-import { clamp, crewStrip, easeOut, measure, mix, part, rounded, stripRoom, write, type Box, type Brush, type Crew, type FileState, type Scene, type World } from "@atogaki/stage";
+import { clamp, crewStrip, easeOut, measure, mix, part, phaseShares, rounded, stripRoom, write, type Box, type Brush, type Crew, type FileState, type Scene, type World } from "@atogaki/stage";
 import { extentOf, filesAt, isThere, reachOf } from "./extent.js";
 import type { Hub, Line, Station } from "./map.js";
 import { LEADING, NAME, PLATE, TYPE } from "./names.js";
@@ -55,7 +55,11 @@ function drawPlates(g: Brush, scene: Scene, { line, color, open }: State, laid: 
   }
 }
 
-/** An interchange over all lines that are there, with a signal for each, which shows how the last check went. */
+/**
+ * An interchange over all lines that are there, with a signal for each. While
+ * the agent checks its work they are larger and blink, and then they show how
+ * it went.
+ */
 export function drawHub(g: Brush, scene: Scene, { x, calls }: Hub, states: Map<Line, Pick<State, "color" | "open">>, inks: Inks, laid: number): void {
   const here = calls.filter(({ line }) => line.branches.length === 0 || filesAt(scene, line.stations).some(({ file }) => file.born > 0.5));
   if (here.length === 0 || laid <= 0) return;
@@ -64,9 +68,17 @@ export function drawHub(g: Brush, scene: Scene, { x, calls }: Hub, states: Map<L
   const middle = (top + low) / 2;
   const high = ((low - top) / 2 + 11) * k;
   capsule(g, { x: x - 11 * k, y: middle - high, w: 22 * k, h: high * 2 }, mix(inks.paper, "#ffffff", 0.6), inks.ink, OUTLINE + 0.6);
-  const { mood } = scene;
+  const { mood, theme: { colors } } = scene;
   const signal = mood < 0 ? inks.bad : inks.good;
-  for (const { line, y } of here) disc(g, { x, y }, (3 + 1.6 * Math.abs(mood)) * k, mix(mix(inks.paper, states.get(line)?.color ?? inks.ink, 0.25 + 0.75 * (states.get(line)?.open ?? 0)), signal, Math.min(1, 1.4 * Math.abs(mood))));
+  const told = Math.min(1, 1.4 * Math.abs(mood));
+  const waiting = phaseShares(scene, { fade: 0.2 }).verify * (1 - told);
+  for (const [nth, { line, y }] of here.entries()) {
+    const own = mix(inks.paper, states.get(line)?.color ?? inks.ink, 0.25 + 0.75 * (states.get(line)?.open ?? 0));
+    // They blink in turns, as the lights of a crossing do.
+    const lit = 0.5 + 0.5 * Math.sin(scene.t * 11 + nth * Math.PI);
+    if (waiting > 0) disc(g, { x, y }, 6.4 * waiting * k, colors.panel);
+    disc(g, { x, y }, (3 + 1.6 * Math.max(Math.abs(mood), waiting)) * k, mix(mix(own, mix(colors.panel, colors.agent, 0.25 + 0.75 * lit), waiting), signal, told));
+  }
 }
 
 /** The shape of a station with a number of platforms on top of its first. */
