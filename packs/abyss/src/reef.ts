@@ -1,4 +1,4 @@
-import { clamp, easeInOut, easeOut, part, safeBottom, stripRoom, type Box, type Course, type CoursePlan, type FileInfo, type Point, type Scene } from "@atogaki/stage";
+import { clamp, easeInOut, easeOut, part, phaseShares, safeBottom, stripRoom, type Box, type Course, type CoursePlan, type FileInfo, type Point, type Scene } from "@atogaki/stage";
 import { FACE, terrace, type Ledge, type Spot, type Tier } from "./ledges.js";
 import { heightOf } from "./species.js";
 
@@ -8,6 +8,9 @@ const RATE = 60;
 /** Seconds by which a vessel sets off before it is needed, and over which it weighs what comes next. */
 const AHEAD = 0.22;
 const SPAN = 0.55;
+
+/** Seconds that exploring has to last for the lamp to be a searchlight. */
+const SEARCH = 2;
 
 /** How a vessel lies in the water at one moment, in world units. */
 export interface Pose extends Point {
@@ -290,7 +293,18 @@ export class Reef implements Course {
     }
   }
 
-  /** Works out the way of one vessel through the whole film. */
+  /** The growth that was changed last, which the lamp goes back to while it turns out whether the change worked. */
+  private changed(t: number): Spot | undefined {
+    const stop = this.plan.stops.findLast(({ kind, start }) => kind === "edit" && start <= t);
+    return stop ? this.spots.get(stop.path) : undefined;
+  }
+
+  /**
+   * Works out the way of one vessel through the whole film. The lamp of the
+   * submarine is a searchlight as long as the agent explores: wide, and sweeping
+   * over the reef when it has nothing to look at. For a change it is a narrow
+   * work light.
+   */
   private steer(id: string): Pose[] {
     const { duration, steps, frame } = this.plan;
     const own = this.errands.filter((errand) => errand.agent === id);
@@ -334,16 +348,24 @@ export class Reef implements Course {
       if (mother && t < from && main) [x.value, y.value, x.speed, y.speed] = [main.x, main.y, 0, 0];
       const now = own.findLast((errand) => errand.start - 0.05 <= t);
       const target = now && now.spot && t < now.end + 0.25 ? now.spot : undefined;
+      const moment = { steps, t };
+      const searching = mother ? 0 : phaseShares(moment, { least: SEARCH }).explore;
+      const checked = mother || target || phaseShares(moment).verify < 0.5 ? undefined : this.changed(t);
       const bob = { x: Math.sin(t * 0.6 + nth * 1.9) * 7, y: Math.sin(t * 0.95 + nth * 2.7) * 6 };
       const spot = { x: x.to(goal.x), y: y.to(goal.y) };
       const ahead = target ? target.x - spot.x : x.speed * 0.4;
       const way = Math.abs(ahead) > (target ? 24 : 16) ? Math.sign(ahead) : Math.sign(facing.value || 1);
       facing.to(way);
       const grown = target ? heightOf(this.linesAt(target.path, t)) : 0;
-      const look = target ? { x: target.x, y: target.y - grown * 0.48 } : { x: spot.x + Math.sign(facing.value || 1) * 250, y: spot.y + 120 };
+      const sweep = Math.sin(t * 2.1);
+      const look = target
+        ? { x: target.x + 26 * searching * sweep, y: target.y - grown * 0.48 }
+        : checked
+          ? { x: checked.x, y: checked.y - heightOf(this.linesAt(checked.path, t)) * 0.48 }
+          : { x: spot.x + Math.sign(facing.value || 1) * (250 + 90 * searching * sweep), y: spot.y + 120 + 130 * searching * Math.cos(t * 2.1) };
       const pose: Pose = {
         x: spot.x + bob.x, y: spot.y + bob.y, facing: clamp(facing.value, -1, 1), vx: x.speed, vy: y.speed,
-        aim: { x: aimX.to(look.x), y: aimY.to(look.y) }, beam: clamp(beam.to(target ? 1 : 0)), spot: size.to(target ? 30 + grown * 0.5 : 74),
+        aim: { x: aimX.to(look.x), y: aimY.to(look.y) }, beam: clamp(beam.to(target || checked ? 1 : 0.8 * searching)), spot: size.to((target ? 30 + grown * 0.5 : 74) * (1 + 0.7 * searching)),
       };
       poses.push(pose);
     }

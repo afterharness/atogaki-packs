@@ -64,9 +64,34 @@ describe("the rain", () => {
     return (share: number) => start + (end - start) * share;
   };
 
+  /** The steps of the sample, without the phases if nobody is to know them. */
+  const check = (isKnown: boolean) => {
+    const [test, pass] = [boards.full.steps.find((step) => step.action === "edit"), boards.full.steps.find((step) => step.action === "run" && step.data.ok && step.data.class === "test")] as [Storyboard["steps"][number], Storyboard["steps"][number]];
+    const steps = [{ ...test, phase: "change" }, { ...test, seconds: 2, phase: "verify" }, { ...pass, seconds: 1, phase: "verify" }, { ...test, phase: "change" }].map((step, index) => ({ ...step, id: `c${index}`, phase: isKnown ? step.phase : undefined }) as Storyboard["steps"][number]);
+    const { film, weather } = make({ ...boards.full, steps });
+    const [writing, running] = [film.slots[1], film.slots[2]] as [{ start: number }, { start: number }];
+    return { writing: weather.at(writing.start + 1).pace, waiting: weather.at(running.start + 0.35).pace, told: weather.at(running.start + 0.75).pace };
+  };
+
+  test("hangs in the air while a result is waited for, and comes down with a good one", () => {
+    const { writing, waiting, told } = check(true);
+    for (const pace of [writing, waiting]) {
+      expect(pace).toBeGreaterThan(0.15);
+      expect(pace).toBeLessThan(0.3);
+    }
+    expect(told).toBeGreaterThan(1.5);
+  });
+
+  test("goes by the steps alone in a film without phases", () => {
+    const { writing, waiting, told } = check(false);
+    expect(writing).toBeCloseTo(0.62, 1);
+    expect(waiting).toBeGreaterThan(0.9);
+    expect(told).toBeCloseTo(1, 1);
+  });
+
   test("falls up after a failure", () => {
     const at = stepAt((step) => step.action === "run" && !step.data.ok);
-    expect(weather.at(at(0.2)).pace).toBeGreaterThan(0.5);
+    expect(weather.at(at(0.2)).pace).toBeGreaterThan(0.2);
     expect(weather.at(at(0.95)).pace).toBeLessThan(-0.5);
     expect(weather.at(at(0.95)).clock).toBeLessThan(weather.at(at(0.75)).clock);
   });

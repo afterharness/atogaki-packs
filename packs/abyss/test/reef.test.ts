@@ -156,3 +156,28 @@ describe("growths", () => {
     }
   });
 });
+
+describe("the lamp", () => {
+  const { full } = boards;
+  const plain: Storyboard = { ...full, steps: full.steps.map(({ phase: _, ...step }) => step as Storyboard["steps"][number]) };
+  const startOf = (film: Film, match: (step: Storyboard["steps"][number]) => boolean) => film.slots[full.steps.findIndex(match)] as { start: number; end: number };
+
+  test("is a wide searchlight until the first change", () => {
+    const { film, reef } = make(full);
+    const before = make(plain).reef;
+    const change = startOf(film, ({ phase }) => phase === "change");
+    const search = startOf(film, ({ action }) => action === "search");
+    expect(reef.pose("main", search.end - 0.1).beam).toBeGreaterThan(before.pose("main", search.end - 0.1).beam + 0.3);
+    expect(reef.pose("main", change.start - 0.3).spot).toBeGreaterThan(before.pose("main", change.start - 0.3).spot * 1.4);
+    expect(reef.pose("main", change.end - 0.05).spot).toBeCloseTo(before.pose("main", change.end - 0.05).spot, 0);
+  });
+
+  test("goes back to what was changed last while a check runs", () => {
+    const { film, reef } = make(full);
+    const check = startOf(film, ({ action, phase }) => action === "run" && phase === "verify");
+    const { aim, beam } = reef.pose("main", check.end - 0.1);
+    const changed = reef.spots.get("src/api/router.ts") as { x: number };
+    expect(Math.abs(aim.x - changed.x)).toBeLessThan(20);
+    expect(beam).toBeGreaterThan(0.8);
+  });
+});

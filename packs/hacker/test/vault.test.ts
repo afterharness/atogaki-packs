@@ -114,3 +114,18 @@ test("a film without files still has a vault", () => {
   const { film } = make({ ...boards.full, steps });
   expect(Number.isFinite(film.at(1).agents[0]?.x)).toBe(true);
 });
+
+test("the bars creep towards the open way while a check runs, and no further than almost", () => {
+  const { full } = boards;
+  const plain: Storyboard = { ...full, steps: full.steps.map(({ phase: _, ...step }) => step as Storyboard["steps"][number]) };
+  const { film, vault } = make(full);
+  const before = make(plain).vault;
+  const off = (item: Vault, t: number) => Math.abs(turnTo(-Math.PI / 2, item.gap(0, t).a));
+  const at = film.slots[full.steps.findIndex(({ phase }) => phase === "verify")] as { start: number; end: number };
+  const known = at.start + (at.end - at.start) * 0.45;
+  expect(off(vault, at.start)).toBeCloseTo(off(before, at.start));
+  expect(off(vault, known)).toBeLessThan(off(before, known) * 0.6);
+  expect(off(vault, known)).toBeGreaterThan(0.01);
+  expect(off(vault, at.end + 0.3)).toBeCloseTo(off(before, at.end + 0.3));
+  for (let t = 0; t < film.duration; t += 1 / 60) expect(Math.abs(turnTo(vault.gap(0, t).a, vault.gap(0, t + 1 / 60).a))).toBeLessThan(0.35);
+});

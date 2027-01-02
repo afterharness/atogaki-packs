@@ -145,3 +145,27 @@ test("names are broken where they can be, and keep their ends", () => {
   expect(folderName("src")).toBe("src");
   expect(folderName("")).toBe("");
 });
+
+describe("the lamp while the agent explores", () => {
+  const { full } = boards;
+  const plain: Storyboard = { ...full, steps: full.steps.map(({ phase: _, ...step }) => step as Storyboard["steps"][number]) };
+  const lamps = (board: Storyboard, size: (typeof SIZES)[number]) => {
+    const { film, course } = make(board, size);
+    return Array.from({ length: Math.floor(film.duration * 30) }, (_, index) => course.lamp(index / 30));
+  };
+
+  test.each(SIZES)("is a beam until the first change, and never jumps, at %s", (size) => {
+    const { film } = make(full, size);
+    const change = film.slots[full.steps.findIndex(({ phase }) => phase === "change")]?.start as number;
+    const [now, before] = [lamps(full, size), lamps(plain, size)];
+    const at = (t: number) => Math.round(t * 30);
+    expect(now[at(change - 0.5)]?.beam).toBeGreaterThan(0.9);
+    expect(now[at(change - 0.5)]?.reach).toBeLessThan((before[at(change - 0.5)]?.reach ?? 0) * 0.75);
+    for (const key of ["x", "y", "reach"] as const) expect(now[at(change + 2)]?.[key]).toBeCloseTo(before[at(change + 2)]?.[key] as number, 0);
+    for (const [index, lamp] of now.entries()) expect(Math.abs(lamp.beam - (now[index - 1] ?? lamp).beam)).toBeLessThan(0.15);
+  });
+
+  test("is as it was in a film without phases", () => {
+    for (const { beam } of lamps(plain, "16:9")) expect(beam).toBe(0);
+  });
+});

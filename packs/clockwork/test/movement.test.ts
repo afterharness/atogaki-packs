@@ -167,3 +167,13 @@ test("a film without files still has a movement", () => {
   expect(Number.isFinite(film.at(1).agents[0]?.x)).toBe(true);
   expect(Number.isFinite(film.at(1).camera.zoom)).toBe(true);
 });
+
+test("the balance swings weakly until the first change, and keeps its beat", () => {
+  const { full } = boards;
+  const plain: Storyboard = { ...full, steps: full.steps.map(({ phase: _, ...step }) => step as Storyboard["steps"][number]) };
+  const [{ film, movement: { clock } }, { movement: { clock: before } }] = [make(full), make(plain)];
+  const change = film.slots[full.steps.findIndex(({ phase }) => phase === "change")] as { start: number };
+  expect(clock.swing(change.start - 0.1)).toBeLessThan(before.swing(change.start - 0.1) * 0.5);
+  expect(clock.swing(change.start + 1)).toBeCloseTo(before.swing(change.start + 1));
+  for (let t = 0; t < film.duration; t += 0.05) expect([clock.ticks(t), clock.teeth(t)]).toEqual([before.ticks(t), before.teeth(t)]);
+});

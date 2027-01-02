@@ -1,7 +1,10 @@
-import { clamp, easeInOut, fade, mix, part, type Brush, type Scene } from "@atogaki/stage";
+import { clamp, easeInOut, fade, mix, part, phaseShares, type Brush, type Scene } from "@atogaki/stage";
 import { dial, disc, paint, plate, transport } from "./hardware.js";
 import { ownColor } from "./kit.js";
 import type { Song } from "./song.js";
+
+/** What the agent is busy with. Lamps are small and quick, so they also tell of a check or a commit that is over in less than a second. */
+const busy = (scene: Scene) => phaseShares(scene, { fade: 0.2 });
 
 /**
  * The song so far in the window of the deck: every clip is a dash in the color
@@ -45,6 +48,8 @@ function overview(g: Brush, scene: Scene, song: Song): void {
 /**
  * The keys of the machine, in the corner above the names: back, stop, play,
  * and record. They show what the tape is doing, so a failure is told here too.
+ * Only play is lit while the agent looks around. As long as it changes
+ * things, record is armed, and lights up fully with each take.
  */
 export function keys(g: Brush, scene: Scene, song: Song): void {
   const { t, theme: { colors } } = scene;
@@ -55,9 +60,15 @@ export function keys(g: Brush, scene: Scene, song: Song): void {
   const w = (names - 18 - 14 - 3 * gap) / 4;
   const speed = (song.head(t + 0.03) - song.head(Math.max(0, t - 0.03))) / 0.04;
   const taking = Math.max(0, ...song.clips.map(({ kind, start, end }) => (kind === "take" ? part(t, start, start + 0.12) * (1 - part(t, end, end + 0.2)) : 0)));
-  const states = [[clamp(-speed), colors.agent], [song.halted(t), colors.bad], [clamp(speed), colors.agent], [taking, colors.agent]] as const;
-  for (const [index, [on, color]] of states.entries()) {
-    const box = { x: 18 + index * (w + gap), y: y + 2 * on, w, h: 34 };
+  const { change, verify, ship } = busy(scene);
+  const playing = clamp(speed);
+  // How far each key is down, and how much of its light is on.
+  const states = [
+    [clamp(-speed), clamp(-speed), colors.agent], [song.halted(t), song.halted(t), colors.bad],
+    [playing, playing * (1 - 0.65 * (change + verify + ship)), colors.agent], [Math.max(taking, change), Math.max(taking, 0.6 * change), colors.agent],
+  ] as const;
+  for (const [index, [down, on, color]] of states.entries()) {
+    const box = { x: 18 + index * (w + gap), y: y + 2 * down, w, h: 34 };
     plate(g, { ...box, y: y + 3 }, 7, dark);
     plate(g, box, 7, mix(mix(column, metal, 0.24), color, 0.16 * on));
     const [x, middle, r] = [box.x + w / 2, box.y + 17, 8];
@@ -78,7 +89,11 @@ export function keys(g: Brush, scene: Scene, song: Song): void {
   }
 }
 
-/** The machine along the bottom of the frame: reels, the window, and the meters. */
+/**
+ * The machine along the bottom of the frame: reels, the window, and the
+ * meters. The meters are lit while the agent checks its work, as somebody
+ * listens to what was recorded, and the window while it commits.
+ */
 export function deck(g: Brush, scene: Scene, song: Song): void {
   const { frame, theme, t } = scene;
   const { deck: top, dials } = song.desk;
@@ -89,6 +104,7 @@ export function deck(g: Brush, scene: Scene, song: Song): void {
   g.fillRect(0, top, frame.width, 2);
   // Where the window needs the whole deck, the rest of it sinks out of sight.
   const away = 170 * song.credited(t);
+  const { verify, ship } = busy(scene);
   g.save();
   g.translate(0, away);
   transport(g, scene, song.desk, song);
@@ -97,10 +113,10 @@ export function deck(g: Brush, scene: Scene, song: Song): void {
   for (const [index, face] of dials.entries()) {
     let sum = 0;
     for (let back = 0; back < 4; back++) sum += song.master(Math.max(0, t - index * 0.03 - back * 0.035)) / 4;
-    dial(g, scene, { ...face, y: face.y + away }, clamp(sum * (1 - 0.06 * index), 0, 1.06));
+    dial(g, scene, { ...face, y: face.y + away }, clamp(sum * (1 - 0.06 * index), 0, 1.06), verify);
   }
   const box = song.display(t);
-  plate(g, { x: box.x - 4, y: box.y - 4, w: box.w + 8, h: box.h + 8 }, 14, mix(color, metal, 0.3));
+  plate(g, { x: box.x - 4, y: box.y - 4, w: box.w + 8, h: box.h + 8 }, 14, mix(mix(color, metal, 0.3), theme.colors.agent, 0.85 * ship));
   plate(g, { x: box.x - 2, y: box.y - 2, w: box.w + 4, h: box.h + 4 }, 12, dark);
   plate(g, box, 10, theme.colors.panel);
   overview(g, scene, song);

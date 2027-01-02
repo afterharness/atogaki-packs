@@ -1,4 +1,4 @@
-import { clamp, createRng, crewStrip, easeOut, fade, glow, mix, part, rounded, shortName, stripRoom, typeOnly, write, type AgentState, type Box, type Brush, type Crew, type FileState, type Point, type Scene, type World } from "@atogaki/stage";
+import { clamp, createRng, crewStrip, easeOut, fade, glow, mix, part, phaseShares, rounded, shortName, stripRoom, typeOnly, write, type AgentState, type Box, type Brush, type Crew, type FileState, type Point, type Scene, type World } from "@atogaki/stage";
 import { pop } from "./kit.js";
 import { along, Network, radius, type Link } from "./network.js";
 import { dot } from "./wires.js";
@@ -116,6 +116,45 @@ function connection(g: Brush, scene: Scene, network: Network, link: Link): void 
   }
 }
 
+/** Seconds that a pulse takes along a link. */
+const TRIP = 0.7;
+
+/**
+ * While the agent checks its work, pulses come in from all around to what it
+ * has changed so far, as if the network tried out whether that holds. They
+ * take the color of the result as soon as there is one.
+ */
+function pulses(g: Brush, scene: Scene, network: Network): void {
+  const strength = phaseShares(scene, { fade: 0.2 }).verify;
+  if (strength <= 0) return;
+  const { colors } = scene.theme;
+  const changed = new Set(scene.steps.flatMap(({ step, start }) => (step.action === "edit" && start <= scene.t ? [step.data.path] : [])));
+  const color = mix(mix(colors.agent, "#ffffff", 0.35), scene.mood < 0 ? colors.bad : colors.good, clamp(Math.abs(scene.mood) * 1.5));
+  for (const [nth, link] of network.links.entries()) {
+    if (network.reach(link, scene.t) < 1) continue;
+    for (const isBack of [false, true]) {
+      if (!changed.has(isBack ? link.a : link.b)) continue;
+      const [from, to] = [spot(scene, network, link.a), spot(scene, network, link.b)];
+      if (Math.min(from.grown, to.grown) < 1) continue;
+      for (const late of [0, 0.5]) {
+        const k = (scene.t / TRIP + late + (nth % 5) * 0.13) % 1;
+        const at = (share: number) => along(from, to, link.bend, isBack ? 1 - share : share);
+        const shine = strength * Math.sin(k * Math.PI) ** 0.6;
+        g.beginPath();
+        for (let step = 0; step <= 5; step++) {
+          const point = at(Math.max(0, k - 0.22 + step * 0.044));
+          step === 0 ? g.moveTo(point.x, point.y) : g.lineTo(point.x, point.y);
+        }
+        g.lineWidth = 3;
+        g.lineCap = "round";
+        g.strokeStyle = fade(color, 0.5 * shine);
+        g.stroke();
+        dot(g, at(k), 3.6, fade(color, shine));
+      }
+    }
+  }
+}
+
 /**
  * One file: a plain disc, so that a crowd of them stays calm. One that nobody
  * has opened is only an outline without a name. New lines are buds around it,
@@ -228,6 +267,7 @@ export const world: World = {
     const network = scene.course;
     if (!(network instanceof Network)) return;
     for (const link of network.links) connection(g, scene, network, link);
+    pulses(g, scene, network);
     for (const file of [...scene.files].sort((a, b) => a.heat - b.heat)) node(g, scene, network, file);
   },
   agent: spark,

@@ -1,4 +1,4 @@
-import { clamp, crewStrip, fade, glow, mix, stripRoom, write, type AgentState, type Box, type Brush, type Crew, type FileInfo, type FileState, type Scene, type World } from "@atogaki/stage";
+import { clamp, crewStrip, fade, glow, mix, phaseShares, stripRoom, write, type AgentState, type Box, type Brush, type Crew, type FileInfo, type FileState, type Scene, type World } from "@atogaki/stage";
 
 /** Room for a folder's name above its files. */
 const HEAD = 24;
@@ -130,20 +130,52 @@ function room(g: Brush, scene: Scene, file: FileState): void {
   }
 }
 
-/** A drafting cursor: hair lines across the whole sheet, and a small compass. */
+/** Distance between two marks on the hair lines, in pixels, and how many of them make a long one. */
+const MARK = 24;
+const LONG = 5;
+
+/**
+ * A drafting cursor: hair lines across the whole sheet, and a small compass.
+ * The lines of the main one show what it is used for. They are dashed, like
+ * those of a sketch, while the agent looks around, and solid while it draws.
+ * When it checks what it has drawn, they are rulers.
+ */
 function cursor(g: Brush, agent: AgentState, scene: Scene): void {
   const { colors } = scene.theme;
   const { width, height } = scene.frame;
   const main = agent.id === "main";
   const color = main ? colors.agent : (agent.color ?? colors.look);
-  g.beginPath();
-  g.moveTo(agent.x, 0);
-  g.lineTo(agent.x, height);
-  g.moveTo(0, agent.y);
-  g.lineTo(width, agent.y);
-  g.lineWidth = main ? 2 : 1.2;
-  g.strokeStyle = fade(color, (main ? 0.55 : 0.3) * agent.presence);
-  g.stroke();
+  const { explore, verify } = phaseShares(scene, { fade: 0.25 });
+  const [sketched, measured] = main ? [explore, verify] : [0, 0];
+  for (const [dash, strength] of [[[], 1 - sketched], [[16, 13], sketched]] as const) {
+    if (strength <= 0) continue;
+    g.beginPath();
+    // From the middle outwards, so that the dashes move along with it.
+    for (const end of [{ x: agent.x, y: 0 }, { x: agent.x, y: height }, { x: 0, y: agent.y }, { x: width, y: agent.y }]) {
+      g.moveTo(agent.x, agent.y);
+      g.lineTo(end.x, end.y);
+    }
+    g.setLineDash([...dash]);
+    g.lineWidth = main ? 2 : 1.2;
+    g.strokeStyle = fade(color, (main ? 0.55 : 0.3) * agent.presence * strength);
+    g.stroke();
+  }
+  g.setLineDash([]);
+  if (measured > 0) {
+    g.beginPath();
+    for (let nth = 2; nth * MARK < Math.max(width, height); nth++) {
+      const long = (nth % LONG === 0 ? 17 : 8) * measured;
+      for (const side of [-1, 1]) {
+        g.moveTo(agent.x + side * nth * MARK, agent.y);
+        g.lineTo(agent.x + side * nth * MARK, agent.y - long);
+        g.moveTo(agent.x, agent.y + side * nth * MARK);
+        g.lineTo(agent.x + long, agent.y + side * nth * MARK);
+      }
+    }
+    g.lineWidth = 2;
+    g.strokeStyle = fade(color, 0.85 * agent.presence * measured);
+    g.stroke();
+  }
   const size = (main ? 26 : 18) * agent.presence;
   glow(g, agent, size * 3.4, color, 0.7);
   g.lineWidth = 4;

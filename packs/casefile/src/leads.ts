@@ -1,5 +1,6 @@
 import { clamp, defineAnimation, easeInOut, easeOut, fade, middle, mix, part, pulse, safeBottom, shortName, type Brush, type FileState, type Point, type Scene, type Shot } from "@atogaki/stage";
 import { between, held, label, magnified, name, pencil, pinAt, slip, tally } from "./kit.js";
+import { Case } from "./case.js";
 import { kindOf } from "./layout.js";
 import { cord, grease, loop, noise, pin, slack, tonesOf } from "./material.js";
 
@@ -197,7 +198,11 @@ function asked(g: Brush, { data, p, out, scene, theme }: Shot<"search">): { x: n
   return box;
 }
 
-/** The lamp goes down, and the beam of a torch wanders over the board. What it finds is circled and stays lit. */
+/**
+ * The lamp goes down, and the beam of a torch wanders over the board. What it
+ * finds is circled and stays lit. While the agent explores, the lamp of the
+ * board is that beam, and takes the place of the torch.
+ */
 export const torch = defineAnimation<"search">({
   id: "casefile/torch",
   handles: "search",
@@ -205,7 +210,8 @@ export const torch = defineAnimation<"search">({
     const { visits, p, out, scene, theme, frame } = shot;
     const { width, height } = frame;
     const tones = tonesOf(scene);
-    const dim = easeInOut(part(p, 0, 0.16)) * (1 - easeInOut(part(p, 0.88, 1))) * (1 - out);
+    const own = scene.course instanceof Case ? 1 - scene.course.lamp(scene.t).beam : 1;
+    const dim = own * easeInOut(part(p, 0, 0.16)) * (1 - easeInOut(part(p, 0.88, 1))) * (1 - out);
     const goals = visits.map(({ file }) => middle(file.view));
     // Without any matches it looks into all corners.
     const stops = [{ x: width * 0.2, y: height * 0.34 }, { x: width * 0.44, y: height * 0.6 }, ...(goals.length > 0 ? goals : [{ x: width * 0.66, y: height * 0.3 }, { x: width * 0.84, y: height * 0.56 }])];

@@ -1,13 +1,13 @@
 {
   "name": "abyss",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "A reef in the deep sea. Every file is a coral on a ledge, dark until the submarine's lamp finds it, and the water gets brighter as the work goes on",
   "author": "AfterHarness",
   "license": "MIT",
   "private": true,
   "type": "module",
   "atogaki": {
-    "api": 4,
+    "api": 5,
     "entry": "src/index.ts",
     "theme": "theme.json",
     "sounds": "sounds.json",

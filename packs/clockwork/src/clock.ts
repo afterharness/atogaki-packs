@@ -1,4 +1,4 @@
-import { clamp, easeInOut, type Scene } from "@atogaki/stage";
+import { clamp, easeInOut, phaseShares, type Scene } from "@atogaki/stage";
 
 /** The time that the movement keeps: when it ticks, when it is jammed, and how far its wheels have turned. */
 
@@ -61,7 +61,7 @@ export class Clock {
   readonly jams: Jam[] = [];
   private readonly beats: Beat[] = [];
 
-  constructor(steps: Scene["steps"], duration: number) {
+  constructor(private readonly steps: Scene["steps"], duration: number) {
     this.listen(steps, duration);
     this.plan(steps, duration);
   }
@@ -173,8 +173,22 @@ export class Clock {
     return index + clamp((Math.min(t, stop) - beat.at) / (beat.next - beat.at));
   }
 
+  /**
+   * How little the movement is wound, from 0 to 1. It only just runs while the
+   * agent looks around, and gets its full strength with the first lasting
+   * change. It keeps its beat, as the sounds do.
+   */
+  slack(t: number): number {
+    return phaseShares({ steps: this.steps, t }, { least: 2, fade: 0.7 }).explore;
+  }
+
   /** How far the balance swings, from 0 to 1. It dies down in a jam, and gets going again slowly. */
   swing(t: number): number {
+    return this.driven(t) * (1 - 0.62 * this.slack(t));
+  }
+
+  /** How far it would swing in a movement that is fully wound. */
+  private driven(t: number): number {
     const jam = this.jams.findLast(({ start }) => start <= t);
     if (!jam) return since(t, 0, 0.5);
     const stopped = jam.isCheck ? 1 - easeInOut(since(t, jam.start, 0.5)) : 1 - 0.7 * since(t, jam.start, 0.2);

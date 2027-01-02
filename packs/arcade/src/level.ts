@@ -99,12 +99,76 @@ function backdrop(g: Brush, scene: Scene): void {
 /** Whether a tile has no ground under it, and why. */
 const holeAt = (level: Level, x: number): Hole | undefined => level.holes.find((hole) => x >= hole.from && x < hole.to);
 
-/** Things beside the road that nobody has to jump over. */
+/** What stands around on a building site: a scaffold, a crate, a cone, or a heap of sand. */
+function onSite(g: Brush, scene: Scene, x: number, kind: number): void {
+  const { scenery: { ground }, theme: { colors } } = scene;
+  const wood = mix(ground, "#a8753f", 0.75);
+  const dark = mix(wood, "#000000", 0.45);
+  if (kind < 0.3) {
+    const pole = mix(ground, "#8d97a8", 0.7);
+    for (const dx of [0, 96]) block(g, mix(pole, "#000000", 0.3), x + dx, -232, 10, 232);
+    for (const high of [76, 152, 228]) {
+      block(g, dark, x - 14, -high - 2, 134, 16);
+      block(g, wood, x - 14, -high - 2, 134, 8);
+    }
+    for (let step = 0; step < 6; step++) block(g, mix(pole, "#000000", 0.45), x + 12 + step * 14, -68 + step * 10, 14, 8);
+  } else if (kind < 0.55) {
+    for (const [dx, high] of [[0, 0], [66, 0], [32, 60]] as const) {
+      block(g, dark, x + dx, -high - 60, 60, 60);
+      block(g, wood, x + dx + 6, -high - 54, 48, 48);
+      block(g, dark, x + dx + 6, -high - 34, 48, 8);
+    }
+  } else if (kind < 0.8) {
+    const bright = mix(colors.agent, ground, 0.12);
+    for (const dx of [0, 70]) {
+      block(g, mix(bright, "#000000", 0.4), x + dx, -8, 46, 8);
+      for (const [row, half] of [[0, 17], [1, 13], [2, 9], [3, 5]] as const) block(g, row % 2 ? "#ffffff" : bright, x + dx + 23 - half, -20 - row * 12, half * 2, 12);
+    }
+  } else {
+    const sand = mix(ground, "#d9b36c", 0.7);
+    for (const [row, half] of [[0, 66], [1, 50], [2, 32], [3, 14]] as const) block(g, mix(sand, "#ffffff", row * 0.08), x + 66 - half, -14 - row * 14, half * 2, 14);
+  }
+}
+
+/** What stands around in the castle: a piece of wall with a torch on it, a pillar, or a banner. */
+function inCastle(g: Brush, scene: Scene, x: number, kind: number): void {
+  const { scenery: { ground }, theme: { colors }, t } = scene;
+  const stone = mix(mix(ground, "#6d7186", 0.8), "#000000", 0.18);
+  const [dark, light] = [mix(stone, "#000000", 0.35), mix(stone, "#ffffff", 0.16)];
+  if (kind < 0.55) {
+    block(g, dark, x, -214, 168, 214);
+    for (let row = 0; row < 6; row++) for (let brick = 0; brick < 3; brick++) block(g, row % 2 === brick % 2 ? stone : mix(stone, dark, 0.35), x + 4 + brick * 55, -208 + row * 35, 50, 30);
+    for (const dx of [0, 64, 128]) {
+      block(g, dark, x + dx, -250, 40, 40);
+      block(g, light, x + dx + 4, -246, 32, 6);
+    }
+    const flicker = Math.floor(t * 9 + x) % 2;
+    block(g, mix("#6b4a2f", "#000000", 0.2), x + 78, -124, 12, 40);
+    block(g, colors.bad, x + 70, -154 - flicker * 4, 28, 30);
+    block(g, colors.agent, x + 76, -148 - flicker * 8, 16, 24);
+  } else if (kind < 0.8) {
+    block(g, dark, x, -20, 64, 20);
+    block(g, stone, x + 8, -190, 48, 170);
+    block(g, light, x + 14, -190, 10, 170);
+    block(g, dark, x, -208, 64, 20);
+  } else {
+    block(g, dark, x + 24, -216, 8, 216);
+    block(g, colors.bad, x + 32, -210, 62, 72);
+    block(g, mix(colors.bad, "#000000", 0.3), x + 32, -138, 18, 18);
+    block(g, mix(colors.bad, "#000000", 0.3), x + 76, -138, 18, 18);
+    block(g, colors.agent, x + 54, -188, 18, 26);
+  }
+}
+
+/** Things beside the road that nobody has to jump over. They tell which area it goes through. */
 function scenery(g: Brush, scene: Scene, level: Level, x: number): void {
   const rng = rngAt(x, 1);
   const kind = rng();
   if (holeAt(level, x) || holeAt(level, x + TILE * 2)) return;
   const { ground } = scene.scenery;
+  const { site, castle } = level.area(x);
+  if (site > 0.5) return onSite(g, scene, x, kind);
+  if (castle > 0.5) return inCastle(g, scene, x, kind);
   const leaf = mix(ground, "#ffffff", 0.16);
   const dark = mix(ground, "#000000", 0.35);
   if (kind < 0.3) {
@@ -137,17 +201,20 @@ function ground(g: Brush, scene: Scene): void {
   const { theme } = scene;
   const [from, to] = span(scene);
   const deep = scene.camera.y + scene.frame.height / 2 / scene.camera.zoom + 60;
-  const grass = scene.scenery.ground;
-  const earth = mix(mix(grass, "#5a3423", 0.6), "#000000", 0.25);
+  const meadow = scene.scenery.ground;
   for (let slot = Math.floor(from / 380); slot * 380 < to; slot++) scenery(g, scene, level, slot * 380 + Math.floor(rngAt(slot, 2)() * 160));
   for (const { x, name } of level.signs) {
     if (x < from - 200 || x > to || holeAt(level, x)) continue;
     const wide = name.length * 13.5 + 40;
-    block(g, mix("#6b4a2f", grass, 0.2), x - 6, -70, 12, 70);
-    plate(g, scene, mix("#a8753f", grass, 0.15), x - wide / 2, -124, wide, 58);
+    block(g, mix("#6b4a2f", meadow, 0.2), x - 6, -70, 12, 70);
+    plate(g, scene, mix("#a8753f", meadow, 0.15), x - wide / 2, -124, wide, 58);
     write(g, scene, name, x, -94, { size: 22, color: theme.colors.panel, weight: 800, align: "center", scenery: true });
   }
   for (let x = Math.floor(from / TILE) * TILE; x < to; x += TILE) {
+    // Nothing grows on a building site, and a castle has a floor of stone.
+    const { site, castle } = level.area(x);
+    const grass = mix(mix(meadow, "#b98a52", 0.55 * site), "#7d8196", 0.72 * castle);
+    const earth = mix(mix(mix(meadow, "#5a3423", 0.6), "#3d4054", 0.75 * castle), "#000000", 0.25);
     const hole = holeAt(level, x + 1);
     if (hole) {
       block(g, mix(earth, "#000000", 0.75), x, 14, TILE + 1, deep);
@@ -164,7 +231,7 @@ function ground(g: Brush, scene: Scene): void {
     for (let stone = 0; stone < 5; stone++) block(g, mix(earth, stone % 2 ? "#ffffff" : "#000000", 0.13), x + snap(rng() * 36, 6), 36 + stone * 46 + snap(rng() * 24, 6), rng.pick([12, 18]), 12);
     block(g, grass, x, 0, TILE + 1, 20);
     block(g, mix(grass, "#ffffff", 0.3), x, 0, TILE + 1, 6);
-    for (let blade = 0; blade < 4; blade++) block(g, grass, x + blade * 12, 18, 12, rng.pick([4, 10, 16]));
+    for (let blade = 0; blade < 4; blade++) block(g, grass, x + blade * 12, 18, 12, castle > 0.5 ? 6 : rng.pick([4, 10, 16]));
     if (holeAt(level, x - 1)) block(g, mix(earth, "#000000", 0.4), x, 20, 8, deep);
     if (holeAt(level, x + TILE + 1)) block(g, mix(earth, "#000000", 0.4), x + TILE - 8, 20, 8, deep);
   }

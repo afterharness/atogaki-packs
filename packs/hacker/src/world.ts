@@ -1,4 +1,4 @@
-import { clamp, crewStrip, easeInOut, easeOut, fade, mix, part, safeArea, safeBottom, stripRoom, write, type AgentState, type Box, type Brush, type Crew, type FileState, type Scene, type World } from "@atogaki/stage";
+import { clamp, crewStrip, easeInOut, easeOut, fade, mix, part, phaseShares, safeArea, safeBottom, stripRoom, write, type AgentState, type Box, type Brush, type Crew, type FileState, type Scene, type World } from "@atogaki/stage";
 import { NORTH, TURN, curve, cut, line, piece, spot, type Dial } from "./dial.js";
 import { PIN, depth, engraved, paint, pinLength, pinsFor } from "./kit.js";
 import { CHANNEL, spread, type Note, type Plate } from "./plan.js";
@@ -28,6 +28,34 @@ function backdrop(g: Brush, scene: Scene): void {
   for (let ring = 0; ring < 5; ring++) curve(g, dial, vault.floor.size + 120 + ring * 96, 0, TURN, 1, fade(scenery.line, (0.13 - ring * 0.02) * k));
 }
 
+/** Seconds that exploring has to last for a scan. */
+const SCAN = 2;
+
+/** While the agent looks for a way in, a beam goes around the vault, with an afterglow behind it like that of a radar. */
+function scan(g: Brush, scene: Scene, { floor }: Vault): void {
+  const strength = phaseShares(scene, { least: SCAN, fade: 0.5 }).explore;
+  if (strength <= 0) return;
+  const { look } = scene.theme.colors;
+  const head = NORTH + scene.t * 1.7;
+  const wide = 0.95;
+  const [inner, outer] = [floor.core + 10, floor.size - 22];
+  const glowing = g.createConicGradient(head - wide, 0, 0);
+  glowing.addColorStop(0, fade(look, 0));
+  glowing.addColorStop((wide * 0.5) / TURN, fade(look, 0.05 * strength));
+  glowing.addColorStop(wide / TURN, fade(look, 0.2 * strength));
+  glowing.addColorStop(1, fade(look, 0));
+  g.beginPath();
+  piece(g, DIAL, inner, outer, head - wide, head);
+  g.fillStyle = glowing;
+  g.fill();
+  g.beginPath();
+  cut(g, DIAL, head, inner, outer);
+  g.lineWidth = 2;
+  g.lineCap = "butt";
+  g.strokeStyle = fade(look, 0.75 * strength);
+  g.stroke();
+}
+
 /** What does not change with the files: the channel, the tracks of the rings, and the scale around it all. */
 function ground(g: Brush, scene: Scene): void {
   const vault = scene.course;
@@ -51,6 +79,8 @@ function ground(g: Brush, scene: Scene): void {
   g.lineWidth = 1;
   g.strokeStyle = fade(scenery.line, 0.2 * wake);
   g.stroke();
+
+  scan(g, scene, vault);
 
   // The channel: a faint way that nobody can take, until it lights up.
   const [top, bottom] = [size - 20, floor.core + 10];
