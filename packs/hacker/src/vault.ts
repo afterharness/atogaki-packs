@@ -11,6 +11,10 @@ export const VERDICT = 0.45;
 /** Seconds that the bars take to line up, and to close, and that an alarm takes to go off. */
 const [LINING, CLOSING, CALMING] = [0.5, 0.35, 0.2];
 
+/** How close the bars come to lining up by themselves while a result is waited for, and the longest time that takes. */
+const ALMOST = 0.6;
+const CREEPING = 1.6;
+
 /** How far a bar turns when it clicks on by one notch. */
 const NOTCH = TURN / 40;
 
@@ -86,6 +90,8 @@ export class Vault implements Course {
   /** Whether the film opens with a prompt, which the vault waits for. */
   private readonly asked: boolean;
   private readonly turns: Turn[] = [];
+  /** When the agent sees whether its work holds, each up to the moment at which that is known. */
+  private readonly trials: { start: number; end: number }[] = [];
   private readonly trips = new Map<string, Trip[]>();
   /** Where each subagent comes in, as a direction. */
   private readonly doors = new Map<string, number>();
@@ -134,6 +140,15 @@ export class Vault implements Course {
       if (lasts || !step.data.ok) this.marks.push({ at, kind: step.data.ok ? "pass" : "fail" });
     }
     this.turns.sort((a, b) => a.at - b.at);
+    for (const { step, start, end } of steps) {
+      if (step.phase !== "verify") continue;
+      const isRun = step.action === "run";
+      const last = this.trials.at(-1);
+      const until = isRun ? start + (end - start) * VERDICT : end;
+      // Writing a test and running it is one trial, and the next run is another.
+      if (last && Math.abs(last.end - start) < 0.01) last.end = until;
+      else this.trials.push({ start, end: until });
+    }
   }
 
   private state(key: "open" | "alarm", t: number): number {
@@ -148,6 +163,15 @@ export class Vault implements Course {
 
   /** How far the way to the core is open, from 0 to 1. */
   open = (t: number): number => this.state("open", t);
+
+  /**
+   * How far the bars have crept towards the open way while the agent checks its
+   * work, from 0 to 1. They never get there on their own: the result either
+   * lines them up or lets go of them.
+   */
+  private tried(t: number): number {
+    return this.trials.reduce((most, { start, end }) => Math.max(most, ALMOST * easeInOut((t - start) / Math.min(CREEPING, end - start + 0.1)) * (1 - easeInOut((t - end) / CLOSING))), 0);
+  }
 
   /** How far the vault is locked down, from 0 to 1. */
   alarm = (t: number): number => this.state("alarm", t);
@@ -166,7 +190,8 @@ export class Vault implements Course {
       return sum + (Math.floor(index / locks.length) % 2 ? -1 : 1) * easeOut((t - start) / 0.3);
     }, 0);
     // The outermost bar goes first, and the others follow it in.
-    const open = this.open(t - lock * 0.035);
+    const late = t - lock * 0.035;
+    const open = 1 - (1 - this.open(late)) * (1 - this.tried(late));
     const winding = (1 - easeOut(this.risen(t))) * (lock % 2 ? 1.6 : -1.6);
     const off = (this.loose[lock] as number) + clicks * NOTCH + winding;
     return { a: NORTH + off * (1 - open), half: spread(CHANNEL, locks[lock] as number) * (1 - this.alarm(t)) };
