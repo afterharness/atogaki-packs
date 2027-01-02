@@ -10,6 +10,13 @@ const HOVER = 26;
 /** Pixels at the bottom of the frame that commands and the credit take up. */
 const LOW = 164;
 
+/** Share of a command after which its result is in. */
+const VERDICT = 0.4;
+
+/** Pace of the rain while a result is waited for, and right after a good one. */
+const WAITING = 0.24;
+const BURST = 2;
+
 type View = Point & { zoom: number };
 
 /** One stretch of an agent's way: a leap in an arc, a fall through a column, or a glide. */
@@ -109,13 +116,20 @@ export class Weather implements Course {
     return { x: place.x + place.w / 2, y: place.y + 2 };
   }
 
-  /** What the rain is meant to do at a moment, before it takes its time to get there. */
+  /**
+   * What the rain is meant to do at a moment, before it takes its time to get
+   * there. While the agent checks its work, which begins with writing a test,
+   * the rain nearly hangs in the air until the result is in. Then it comes down
+   * all at once, or falls up. It never quite stops, as it does for a commit.
+   */
   private wish(t: number): Omit<Sky, "clock"> {
     const wish = { pace: 1, wind: 0.03, hush: 0, code: 0, dry: 0 };
     for (const [index, slot] of this.plan.steps.entries()) {
       const { step, start, end } = slot;
       const p = (t - start) / (end - start);
-      if (step.action === "run" && !step.data.ok && p > 0.4 && t < Math.max(end + 0.15, start + (end - start) * 0.4 + 1)) wish.pace = -0.85;
+      const isOut = step.action === "run" && p > VERDICT;
+      if (step.action === "run" && step.data.ok && step.phase === "verify" && isOut && t < start + (end - start) * VERDICT + 0.55) wish.pace = BURST;
+      if (step.action === "run" && !step.data.ok && isOut && t < Math.max(end + 0.15, start + (end - start) * VERDICT + 1)) wish.pace = -0.85;
       if (step.action === "commit") {
         if (p > 0.24 && p < 0.72) wish.pace = 0;
         else if (p >= 0.72 && t < end + 0.25) wish.pace = 2.1;
@@ -124,6 +138,7 @@ export class Weather implements Course {
       if (p < 0 || p >= 1) continue;
       if (step.action === "search") wish.wind = (index % 2 ? -1 : 1) * 0.42 * (p > 0.06 && p < 0.66 ? 1 : 0.1);
       if (step.action === "edit") [wish.hush, wish.pace] = [step.spotlight ? 0.55 : 0.7, Math.min(wish.pace, 0.62)];
+      if (step.phase === "verify" && !isOut) wish.pace = Math.min(wish.pace, WAITING);
       if (hasCode(slot)) wish.code = 1;
       if (step.action === "prompt") [wish.hush, wish.pace] = [0.45, 0.8];
     }
