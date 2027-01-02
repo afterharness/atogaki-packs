@@ -71,3 +71,15 @@ test("the storyboard alone decides what the level is like", () => {
   expect(kinds(long[0])).toEqual(kinds(long[0]));
   expect(kinds(long[0])).not.toEqual(kinds(long[1]));
 });
+
+test("phases that last are areas of the level, and do not change how the hero runs", () => {
+  const steps = [{ ...edit("a.ts"), phase: "explore" }, { ...edit("b.ts"), phase: "change" }, { ...run(true), phase: "verify" }, { ...edit("c.ts"), phase: "change" }, { ...edit("c.test.ts"), phase: "verify" }];
+  const [{ made, level }, { level: plain }] = [film(board(steps)), film(board(steps.map(({ phase: _, ...step }) => step)))];
+  const areas = made.slots.map(({ start, end }) => level.area(level.x((start + end) / 2)));
+  // The check in the middle is over too soon to be a castle.
+  expect(areas).toEqual([{ site: 0, castle: 0 }, { site: 1, castle: 0 }, { site: 1, castle: 0 }, { site: 1, castle: 0 }, { site: 0, castle: 1 }]);
+  for (let t = 0; t < made.duration; t += 0.1) {
+    expect(level.x(t)).toBe(plain.x(t));
+    expect(plain.area(plain.x(t))).toEqual({ site: 0, castle: 0 });
+  }
+});

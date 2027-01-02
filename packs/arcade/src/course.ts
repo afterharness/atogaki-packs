@@ -1,4 +1,4 @@
-import { clamp, createRng, safeBottom, type Box, type Course, type CoursePlan, type FileInfo, type Frame, type Point, type Rng, type Stop } from "@atogaki/stage";
+import { clamp, createRng, phaseShares, safeBottom, type Box, type Course, type CoursePlan, type FileInfo, type Frame, type Point, type Rng, type Stop } from "@atogaki/stage";
 
 /** Width of a tile of the ground, in world units. The hero is two tiles tall. */
 export const TILE = 48;
@@ -65,6 +65,17 @@ interface Ledge { from: number; to: number; high: number }
 
 /** What the hero is up against during an edit. */
 type Challenge = "bridge" | "battle" | "gauntlet" | "rails" | "duel" | "star";
+
+/** Seconds that a phase has to last to be an area of the level. At the hero's speed that is about half a frame. */
+const AREA = 2;
+
+/** What kind of area a place in the level is in, each from 0 to 1. */
+export interface Area {
+  /** A building site, where the code changes. */
+  site: number;
+  /** The castle, where it is checked. */
+  castle: number;
+}
 
 /** How long the hero stays inside a warp pipe. */
 export interface Warp { down: number; up: number }
@@ -175,6 +186,15 @@ export class Level implements Course {
       else high = middle;
     }
     return low * TICK - EARLY;
+  }
+
+  /**
+   * The area that a place is in. A phase of the film is a stretch of the level,
+   * as the hero never stops for long. Without phases all of it is a meadow.
+   */
+  area(x: number): Area {
+    const { change, verify } = phaseShares({ steps: this.plan.steps, t: this.when(x) }, { least: AREA, fade: 0.3 });
+    return { site: change, castle: verify };
   }
 
   private placeFiles(): void {
