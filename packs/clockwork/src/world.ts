@@ -21,7 +21,7 @@ export function lookOf(scene: Scene, movement: Movement, file: FileState, wheel:
   const { colors } = scene.theme;
   const { blank, pocket, gold, steel } = metals(scene);
   const known = file.seen;
-  const still = movement.stalled(wheel, scene.t);
+  const still = Math.max(movement.stalled(wheel, scene.t), 0.8 * movement.clock.slack(scene.t));
   const waking = movement.waking(wheel, scene.t);
   const lines = Math.max(file.before, file.after, 1);
   const cut = Movement.cut(file, file.lines) * wheel.teeth;
