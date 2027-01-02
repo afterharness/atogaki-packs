@@ -1,4 +1,4 @@
-import { clamp, crewStrip, easeOut, fade, measure, mix, stripRoom, write, type Box, type Brush, type Crew, type Scene, type World } from "@atogaki/stage";
+import { clamp, crewStrip, easeOut, fade, measure, mix, phaseShares, stripRoom, write, type Box, type Brush, type Crew, type Scene, type World } from "@atogaki/stage";
 import { GUTTER, LABEL, type Section } from "./grid.js";
 import { folio, headline } from "./headline.js";
 import { Page } from "./page.js";
@@ -102,6 +102,73 @@ function ground(g: Brush, scene: Scene): void {
   for (const section of sections) label(g, scene, page, section, stock);
 }
 
+/** Seconds that exploring has to last for the lamp to be pulled down. */
+const CLOSE = 2;
+
+/** While the editor looks for what the story is about, the lamp is pulled down over the pencil, and the rest of the page lies in the shade. */
+function lamp(g: Brush, scene: Scene, { x, y, w, h }: Box): void {
+  const close = phaseShares(scene, { least: CLOSE, fade: 0.7 }).explore;
+  const main = scene.agents.find(({ id }) => id === "main");
+  if (close <= 0 || !main || scene.crew) return;
+  const { camera, frame } = scene;
+  const at = { x: camera.x + (main.x - frame.width / 2) / camera.zoom, y: camera.y + (main.y - frame.height / 2) / camera.zoom };
+  const reach = Math.min(frame.width, frame.height) / camera.zoom;
+  const { table } = stockOf(scene);
+  const shade = g.createRadialGradient(at.x, at.y, reach * 0.3, at.x, at.y, reach * 0.95);
+  shade.addColorStop(0, fade(table, 0));
+  shade.addColorStop(0.5, fade(table, 0.22 * close));
+  shade.addColorStop(1, fade(table, 0.42 * close));
+  g.fillStyle = shade;
+  g.fillRect(x, y, w, h);
+}
+
+/** How far a mark of the second color is off, in world units, until it is known that the page is right. */
+const OFF = 7;
+
+/**
+ * Register marks in the corners of the page, or of what is in view of it, as
+ * printers have them to see whether the colors lie on top of each other. They
+ * are there while the agent checks its work, with the second color a little
+ * off. It falls into place when the check passes, and stays off when it fails.
+ */
+function register(g: Brush, scene: Scene, page: Box): void {
+  const shown = phaseShares(scene, { fade: 0.2 }).verify;
+  if (shown <= 0) return;
+  const { mood, t, theme: { colors } } = scene;
+  const { ink, paper } = stockOf(scene);
+  const { camera, frame: { width, height, safe }, inset } = scene;
+  const top = Math.max(safe.y, inset);
+  const world = (px: number, py: number) => ({ x: camera.x + (px - width / 2) / camera.zoom, y: camera.y + (py - height / 2) / camera.zoom });
+  const [low, high] = [world(0, top), world(width, safe.y + safe.h)];
+  const [left, right] = [Math.max(page.x, low.x) + 25, Math.min(page.x + page.w, high.x) - 25];
+  const [upper, lower] = [Math.max(page.y, low.y) + 25, Math.min(page.y + page.h, high.y) - 25];
+  const off = OFF * (1 - clamp(mood * 1.6));
+  const loose = clamp(1 - Math.abs(mood) * 2);
+  const second = mood > 0 ? mix(colors.look, colors.good, clamp(mood * 1.6)) : mix(colors.look, colors.bad, clamp(-mood * 1.6));
+  const mark = (at: { x: number; y: number }, color: string, width: number) => {
+    g.beginPath();
+    g.moveTo(at.x - 17, at.y);
+    g.lineTo(at.x + 17, at.y);
+    g.moveTo(at.x, at.y - 17);
+    g.lineTo(at.x, at.y + 17);
+    g.moveTo(at.x + 9.5, at.y);
+    g.arc(at.x, at.y, 9.5, 0, Math.PI * 2);
+    g.lineWidth = width;
+    g.lineCap = "butt";
+    g.strokeStyle = fade(color, shown);
+    g.stroke();
+  };
+  for (const [index, [cx, cy]] of ([[left, upper], [right, upper], [left, lower], [right, lower]] as const).entries()) {
+    // Articles may lie below it when the camera is close.
+    g.fillStyle = fade(paper, 0.92 * shown);
+    g.beginPath();
+    g.arc(cx, cy, 21, 0, Math.PI * 2);
+    g.fill();
+    mark({ x: cx + off + 1.5 * loose * Math.sin(t * 7 + index), y: cy + off * 0.6 + 1.5 * loose * Math.cos(t * 6 + index * 2) }, second, 3.2);
+    mark({ x: cx, y: cy }, ink, 1.7);
+  }
+}
+
 /** The corner of the room that the lamp does not reach, which gets smaller as it gets brighter. */
 function dusk(g: Brush, scene: Scene, { x, y, w, h }: Box): void {
   const deep = 1 - scene.light;
@@ -147,6 +214,8 @@ export const world: World = {
     const stock = stockOf(scene);
     if (page.laid(scene.t) > 0) for (const file of scene.files) story(g, scene, page, file, stock);
     dusk(g, scene, page.sheet.page);
+    lamp(g, scene, page.sheet.page);
+    register(g, scene, page.sheet.page);
   },
   agent: editor,
   crew: { room: stripRoom, draw: desk },
