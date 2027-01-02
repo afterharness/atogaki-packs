@@ -102,11 +102,13 @@ export function transport(g: Brush, scene: Scene, desk: Desk, song: Song): void 
   plate(g, { x: middle - 4, y: low - 15, w: 8, h: 10 }, 2, halted > 0.02 ? mix(dark, bad, halted) : mix(dark, agent, scene.t > 0 && song.tape(scene.t) > 0 ? 0.9 : 0.1));
 }
 
-/** A meter with a needle. The last quarter of its scale is red, and only failures get there. */
-export function dial(g: Brush, scene: Scene, box: Box, level: number): void {
+/** A meter with a needle. The last quarter of its scale is red, and only failures get there. `lamp` is how bright the lamp behind its face is, from 0 to 1. */
+export function dial(g: Brush, scene: Scene, box: Box, level: number, lamp = 0): void {
   const { colors } = scene.theme;
   const { cream, metal, dark } = paint(scene);
-  const face = mix(mix(cream, colors.agent, 0.35), dark, 0.42 - 0.2 * scene.light);
+  const shade = 0.42 - 0.2 * scene.light;
+  const face = mix(mix(cream, colors.agent, 0.35 - 0.2 * lamp), dark, shade * (1 - 0.9 * lamp));
+  if (lamp > 0) plate(g, { x: box.x - 9, y: box.y - 9, w: box.w + 18, h: box.h + 18 }, 16, fade(mix(cream, colors.agent, 0.35), 0.3 * lamp));
   const lit = scene.mood < 0 ? mix(face, colors.bad, -0.42 * scene.mood) : mix(face, colors.good, 0.4 * scene.mood);
   plate(g, { x: box.x - 4, y: box.y - 4, w: box.w + 8, h: box.h + 8 }, 11, dark);
   plate(g, box, 8, lit);
