@@ -1,13 +1,13 @@
 {
   "name": "clockwork",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "description": "The movement of a brass watch. Every file is a wheel with teeth for its lines, and a failing check jams the train until it is mended",
   "author": "AfterHarness",
   "license": "MIT",
   "private": true,
   "type": "module",
   "atogaki": {
-    "api": 3,
+    "api": 4,
     "entry": "src/index.ts",
     "theme": "theme.json",
     "sounds": "sounds.json",
@@ -21,6 +21,11 @@
       "commit": ["bridge", "rubies"],
       "spawn": ["hands"],
       "end": ["dial", "casing"]
+    },
+    "openings": {
+      "descent": "Down into the movement, past layers of turning wheels",
+      "midnight": "The hands race around the dial and hit twelve",
+      "first-tick": "The balance is let go, and all wheels start to turn"
     }
   }
 }

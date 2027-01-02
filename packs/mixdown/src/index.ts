@@ -3,6 +3,7 @@ import * as endings from "./endings.js";
 import * as levels from "./levels.js";
 import * as listening from "./listening.js";
 import * as openings from "./openings.js";
+import * as opens from "./opens.js";
 import * as patterns from "./patterns.js";
 import * as routing from "./routing.js";
 import * as takes from "./takes.js";
@@ -25,4 +26,5 @@ export default definePack({
     routing.arm, routing.patchbay,
     endings.fromTheTop, endings.pressing,
   ],
+  openings: [opens.needle, opens.speaker, opens.drop],
 });

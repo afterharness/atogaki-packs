@@ -221,5 +221,30 @@
       { "voice": "cello", "when": { "ok": false }, "from": 0.2 },
       { "voice": "snap", "when": { "ok": false }, "from": 0.18, "gain": 0.4 }
     ]
+  },
+  "openings": {
+    "red-string": [
+      { "voice": ["pluck", "pin"], "follow": "pace", "pace": 0.1, "from": 0, "to": 0.6, "every": 0.06, "climb": [0, 1, 3, 5, 7, 8, 10, 12], "gain": 1.2 },
+      { "voice": "stretch", "from": 0.35, "gain": 1 },
+      { "voice": "twang", "from": 0.68, "gain": 1.4 },
+      { "voice": "cello", "from": 0.7, "gain": 1.2 },
+      { "voice": "pencil", "from": 0.78, "gain": 1.2 }
+    ],
+    "match": [
+      { "voice": "tension", "from": 0, "gain": 0.9 },
+      { "voice": "strike-out", "from": 0, "gain": 1.8 },
+      { "voice": "snap", "from": 0.22, "gain": 1.2 },
+      { "voice": "light", "from": 0.24, "gain": 1.5 },
+      { "voice": "cello", "from": 0.45, "gain": 1.2 },
+      { "voice": "stop", "from": 0.93, "gain": 1 }
+    ],
+    "shadow": [
+      { "voice": "room", "from": 0, "gain": 1.2 },
+      { "voice": "tension", "from": 0, "gain": 1.2 },
+      { "voice": ["key-low", "pin"], "follow": "pace", "pace": 0.3, "from": 0, "to": 0.6, "every": 0.2, "gain": 1.4 },
+      { "voice": "switch", "from": 0.68, "gain": 1.3 },
+      { "voice": "stretch", "from": 0.78, "gain": 1.6 },
+      { "voice": "cello", "from": 0.8, "gain": 1.5 }
+    ]
   }
 }

@@ -246,5 +246,35 @@
       { "voice": "slam", "when": { "ok": false }, "from": 0.56, "gain": 0.75 },
       { "voice": "caught", "when": { "ok": false }, "from": 0.62, "gain": 0.8 }
     ]
+  },
+  "openings": {
+    "door": [
+      { "voice": ["bolt", "latch"], "follow": "pace", "pace": 0.1, "from": 0, "to": 0.4, "every": 0.06, "gain": 0.6 },
+      { "voice": "wind", "from": 0, "to": 0.4, "stretch": true, "gain": 0.9 },
+      { "voice": "slam", "from": 0.49, "gain": 1.1 },
+      { "voice": "strain", "from": 0.52, "gain": 0.6 },
+      { "voice": "lift", "from": 0.62 }
+    ],
+    "corridor": [
+      { "voice": "drop", "from": 0, "gain": 1.4 },
+      { "voice": "whirr", "from": 0, "to": 0.95, "stretch": true, "gain": 3.6 },
+      { "voice": ["slide", "slide-back"], "follow": "pace", "pace": 0.2, "from": 0.02, "to": 0.9, "every": 0.1, "gain": 1.8 },
+      { "voice": "bolt", "from": 0.84, "gain": 1.1 }
+    ],
+    "lock": [
+      { "voice": "set", "from": 0.05 },
+      { "voice": "set", "from": 0.19 },
+      { "voice": "set", "from": 0.33 },
+      { "voice": ["scrape", "feeler"], "follow": "pace", "pace": 0.11, "from": 0.38, "to": 0.62, "every": 0.08, "gain": 0.7 },
+      { "voice": "last", "from": 0.66, "gain": 1.2 },
+      { "voice": "latch", "from": 0.75, "gain": 1.3 }
+    ],
+    "last-number": [
+      { "voice": ["detent", "detent-low", "ratchet"], "follow": "pace", "pace": 0.1, "from": 0, "to": 0.62, "every": 0.04, "gain": 0.8 },
+      { "voice": "wind", "from": 0, "to": 0.62, "stretch": true },
+      { "voice": "latch", "from": 0.66, "gain": 1.3 },
+      { "voice": "clear", "when": { "ok": true }, "from": 0.68 },
+      { "voice": "caught", "when": { "ok": false }, "from": 0.68 }
+    ]
   }
 }

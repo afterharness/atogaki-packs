@@ -1,13 +1,13 @@
 {
   "name": "graph",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "description": "A living network. Every file is a node, the agent travels along the links between them, and new files sprout from where it was",
   "author": "AfterHarness",
   "license": "MIT",
   "private": true,
   "type": "module",
   "atogaki": {
-    "api": 3,
+    "api": 4,
     "entry": "src/index.ts",
     "theme": "theme.json",
     "sounds": "sounds.json",
@@ -21,6 +21,11 @@
       "commit": ["snapshot", "chain"],
       "spawn": ["fork", "hive"],
       "end": ["overview", "constellation"]
+    },
+    "openings": {
+      "big-bang": "One node holds its breath and bursts into a network",
+      "signal": "Right behind a signal on its way through the network",
+      "mind": "Loose nodes find each other and turn out to be a head"
     }
   }
 }

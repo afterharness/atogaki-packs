@@ -1,6 +1,7 @@
 import { definePack } from "@atogaki/stage";
 import * as edits from "./edits.js";
 import * as newsroom from "./newsroom.js";
+import * as opens from "./opens.js";
 import * as ornaments from "./ornaments.js";
 import * as press from "./press.js";
 import * as prompts from "./prompts.js";
@@ -24,4 +25,5 @@ export default definePack({
     newsroom.assignments,
     newsroom.fold, newsroom.dryingLine,
   ],
+  openings: [opens.extra, opens.halftone, opens.nightRun],
 });

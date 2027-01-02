@@ -6,6 +6,7 @@ import * as messages from "./messages.js";
 import * as tides from "./tides.js";
 import * as voyages from "./voyages.js";
 import { world } from "./world.js";
+import * as opens from "./opens.js";
 
 /** Abyss: a session as the way of a small submarine from the deep sea up into the light. */
 export default definePack({
@@ -24,4 +25,5 @@ export default definePack({
     voyages.launch,
     voyages.surfacing, voyages.homecoming,
   ],
+  openings: [opens.eye, opens.lanterns, opens.shoalBall],
 });

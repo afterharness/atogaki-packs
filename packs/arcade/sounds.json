@@ -240,5 +240,26 @@
       { "voice": "hurt", "when": { "ok": false }, "from": 0.2, "gain": 1.1 },
       { "voice": "boom", "when": { "ok": false }, "from": 0.12, "gain": 0.6 }
     ]
+  },
+  "openings": {
+    "boss-night": [
+      { "voice": "blip-low", "from": 0 },
+      { "voice": "blip-low", "from": 0.24, "gain": 0.8 },
+      { "voice": "boom", "from": 0.4, "gain": 1.3 },
+      { "voice": "snap", "from": 0.4 },
+      { "voice": "leap", "from": 0.72 },
+      { "voice": "boom", "from": 0.93, "gain": 1.2 }
+    ],
+    "comet": [
+      { "voice": "fall", "from": 0, "gain": 1.4 },
+      { "voice": "boom", "from": 0.4, "gain": 1.5 },
+      { "voice": ["crumble", "brick"], "follow": "pace", "pace": 0.1, "from": 0.42, "to": 0.85, "every": 0.06, "gain": 0.7 },
+      { "voice": "ok", "from": 0.72 }
+    ],
+    "warp": [
+      { "voice": "tunnel", "from": 0, "gain": 2.6 },
+      { "voice": "coin", "follow": "pace", "pace": 0.17, "from": 0, "to": 0.8, "every": 0.1, "gain": 2, "climb": [0, 2, 4, 5, 7, 9, 11, 12] },
+      { "voice": "warp", "from": 0.45, "gain": 2.6 }
+    ]
   }
 }

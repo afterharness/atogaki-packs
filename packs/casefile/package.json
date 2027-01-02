@@ -1,13 +1,13 @@
 {
   "name": "casefile",
-  "version": "1.0.2",
+  "version": "1.1.0",
   "description": "A corkboard under a lamp, at night. Every file is a sheet pinned to it, the agent winds red string from clue to clue, and in the end the case is solved",
   "author": "AfterHarness",
   "license": "MIT",
   "private": true,
   "type": "module",
   "atogaki": {
-    "api": 3,
+    "api": 4,
     "entry": "src/index.ts",
     "theme": "theme.json",
     "sounds": "sounds.json",
@@ -21,6 +21,11 @@
       "commit": ["dossier", "bundle"],
       "spawn": ["assigned", "unravel"],
       "end": ["solved", "archived"]
+    },
+    "openings": {
+      "red-string": "Red string runs from pin to pin, and all of it leads to one photo",
+      "match": "A match is struck in the dark and lights a wall of evidence",
+      "shadow": "A shadow comes up to the frosted glass, and the handle turns"
     }
   }
 }

@@ -1,13 +1,13 @@
 {
   "name": "terminal",
-  "version": "1.1.1",
+  "version": "1.2.0",
   "description": "A code editor with a file tree, tabs, and a shell. Subagents get windows of their own",
   "author": "AfterHarness",
   "license": "MIT",
   "private": true,
   "type": "module",
   "atogaki": {
-    "api": 3,
+    "api": 4,
     "entry": "src/index.ts",
     "theme": "theme.json",
     "sounds": "sounds.json",
@@ -21,6 +21,11 @@
       "commit": ["log", "push", "journal"],
       "spawn": ["split", "multiplex"],
       "end": ["stat", "history"]
+    },
+    "openings": {
+      "keys": "Over a dark keyboard that lights up, to the key that sends it",
+      "splits": "One pane splits again and again until the screen is full",
+      "shaft": "Down a shaft of code towards one cursor"
     }
   }
 }

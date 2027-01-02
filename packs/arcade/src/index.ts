@@ -3,6 +3,7 @@ import * as bonus from "./bonus.js";
 import { level } from "./level.js";
 import * as moves from "./moves.js";
 import * as tiles from "./tiles.js";
+import * as opens from "./opens.js";
 
 /** Arcade: a session as a run through an old platform game. */
 export default definePack({
@@ -20,4 +21,5 @@ export default definePack({
     bonus.parade, bonus.yoYo, bonus.cartridge, bonus.combo,
     bonus.saveSlot, bonus.hatchling, bonus.subway, bonus.select,
   ],
+  openings: [opens.bossNight, opens.comet, opens.warp],
 });

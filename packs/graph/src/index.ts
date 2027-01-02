@@ -1,6 +1,7 @@
 import { definePack } from "@atogaki/stage";
 import * as ciphers from "./ciphers.js";
 import * as growth from "./growth.js";
+import * as opens from "./opens.js";
 import * as signals from "./signals.js";
 import * as walks from "./walks.js";
 import { world } from "./world.js";
@@ -22,4 +23,5 @@ export default definePack({
     signals.fork, signals.hive,
     signals.overview, signals.constellation,
   ],
+  openings: [opens.bigBang, opens.signal, opens.mind],
 });

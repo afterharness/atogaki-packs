@@ -221,5 +221,25 @@
       { "voice": "finale", "when": { "ok": true }, "from": 0.3 },
       { "voice": "fail", "when": { "ok": false }, "from": 0.3 }
     ]
+  },
+  "openings": {
+    "keys": [
+      { "voice": ["key", "space", "key"], "follow": "pace", "pace": 0.1, "from": 0, "to": 0.6, "every": 0.045, "gain": 1.3 },
+      { "voice": "motor", "from": 0, "gain": 1 },
+      { "voice": "return", "from": 0.64, "gain": 1.8 },
+      { "voice": "deep", "from": 0.65, "gain": 1.4 }
+    ],
+    "splits": [
+      { "voice": ["open", "window"], "follow": "pace", "pace": 0.1, "from": 0.03, "to": 0.64, "every": 0.05, "climb": [0, 2, 4, 7, 9, 12, 14], "gain": 2.0 },
+      { "voice": "churn", "from": 0.1, "gain": 2.0 },
+      { "voice": "pass", "from": 0.74, "gain": 2.3 },
+      { "voice": "done", "from": 0.78, "gain": 1.8 }
+    ],
+    "shaft": [
+      { "voice": "fan", "from": 0, "gain": 1.3 },
+      { "voice": ["scan", "scan-down"], "follow": "pace", "pace": 0.15, "from": 0, "to": 0.9, "every": 0.08, "climb": [0, 2, 4, 7, 9], "gain": 1.2 },
+      { "voice": "rise", "from": 0.3, "gain": 1.4 },
+      { "voice": "deep", "from": 0.55, "gain": 1.5 }
+    ]
   }
 }
